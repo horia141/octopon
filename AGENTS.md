@@ -69,7 +69,9 @@ has the steps. The ones that matter most:
 
 ## Running it
 
-An instance is a running copy with data of its own. This needs Docker. Checks and tests do not.
+An instance is a running copy with data of its own. Here it is always in the universe `dev` and
+the environment `local`. [This ADR](changes/0002.scaffold/adrs/environments-and-instances.md) says
+what those are. Running one needs Docker. Checks and tests do not.
 
 | Task | What it does |
 | --- | --- |
