@@ -39,6 +39,9 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Compile Postgres on every core, for when mise.toml has changed and it is not in the cache.
+      MAKEFLAGS: -j4
     steps:
       - uses: actions/checkout@v7
       - name: Install what Postgres is compiled with
@@ -49,6 +52,6 @@ jobs:
         with:
           version: 2026.12.22
           # The compiled Postgres is kept with the tools, for the next run.
-          cache_key_prefix: mise-v1-test
+          cache_key_prefix: mise-v2-test
       - run: mise run install
       - run: mise run test
