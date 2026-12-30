@@ -2,7 +2,8 @@
 
 A tool to build, iterate on and operate software with AI agents, from a living spec.
 
-It is at its very start: there is nothing to run yet.
+It is at its very start: there is nothing to run yet. What it is to be is in the
+[spec](spec/README.md), and how work on it goes in [`changes`](changes/README.md).
 
 ## License
 
