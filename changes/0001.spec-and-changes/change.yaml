@@ -6,4 +6,4 @@ approved:
     prd.md: 40a55510eb7b7ec54e5c38ca960d98f04aaccc762c04b11e9542974c0d4c0422
     adrs/description-next-to-code.md: c6657d86f4e40eb3e0b97ede148b683b85238612d97d1d80248e91efd4903b7d
     adrs/elastic-license.md: e932f0d6cb9a444ba76134243a603fc0a5dc7cf37278eecc9fcbe5644572d7f5
-    adrs/work-moves-in-changes.md: 836a92d4557f6db4acf2db52c5a151e0746023ac8bae3803fcd9aff346c96aa7
+    adrs/work-moves-in-changes.md: 3de37df5b18c15e2576df7b80ace5449ea0790969ae88544549f10468ffab43b

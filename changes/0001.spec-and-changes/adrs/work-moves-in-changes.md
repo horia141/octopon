@@ -18,7 +18,7 @@ and if the build is given up, it never is. It also:
 ## Decision
 
 - Every piece of work has a folder in `changes`, with the steps and statuses in its
-  [README](../../changes/README.md).
+  [README](../../README.md).
 - Approval updates `spec`, `stack`, `design` and `legal`, before any code. What is not built is
   marked as such ([ADR](description-next-to-code.md)).
 - ADRs are only in the folder of the change that made the decision, in `adrs`, and are `Proposed`
