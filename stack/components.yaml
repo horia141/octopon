@@ -1,6 +1,106 @@
 ---
-# For each component: its status, type, path, description, tech and connections.
-components: {}
+# For each component: its status, type, path, description, tech and connections. What the
+# statuses mean is in changes/README.md. Versions are in the files of each component.
+
+components:
+  framework:
+    status: planned
+    change: "0002"
+    type: library
+    path: src/alib/py/framework
+    description: >-
+      What use cases, entities, storage and services are built on. It is copied from Thrive,
+      and knows nothing of ThoughtForge.
+    tech:
+      language: python
+      server: fastapi
+      database-access: sqlalchemy
+    connections: []
+
+  core:
+    status: planned
+    change: "0002"
+    type: library
+    path: src/core
+    description: The product itself, with its use cases, entities and migrations.
+    tech:
+      language: python
+      migrations: alembic
+    connections:
+      - to: framework
+        how: builds on it
+      - to: postgres
+        how: keeps everything in it
+
+  webapi:
+    status: planned
+    change: "0002"
+    type: server
+    path: src/webapi/srv
+    description: The one server process, which serves the use cases of the core.
+    tech:
+      language: python
+      server: fastapi
+    connections:
+      - to: core
+        how: runs its use cases
+
+  webapi-client:
+    status: planned
+    change: "0002"
+    type: library
+    path: gen/ts/webapi-client
+    description: What TypeScript code calls the web API with. It is generated, and not edited.
+    tech:
+      language: typescript
+    connections:
+      - to: webapi
+        how: http, with code generated from its OpenAPI description
+
+  webui:
+    status: planned
+    change: "0002"
+    type: web-app
+    path: src/webui
+    description: The app that people use in the browser.
+    tech:
+      language: typescript
+      framework: react-router
+      user-interface: react
+    connections:
+      - to: webapi-client
+        how: calls the web API through it
+
+  landing:
+    status: planned
+    change: "0002"
+    type: static-site
+    path: src/landing
+    description: The public site, with every page made when it is built.
+    tech:
+      language: typescript
+      framework: react-router
+      user-interface: react
+    connections: []
+
+  itests:
+    status: planned
+    change: "0002"
+    type: tests
+    path: itests
+    description: The tests that go through a browser and everything behind it.
+    tech:
+      browser: playwright
+    connections:
+      - to: webui
+        how: uses it as a person would
 
 # What the components use, but is not part of ThoughtForge.
-external: {}
+external:
+  postgres:
+    type: database
+    description: The only database.
+
+  redis:
+    type: message-broker
+    description: Runs locally with the rest. Nothing uses it before there are agent runs.
