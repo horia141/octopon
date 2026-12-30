@@ -17,7 +17,8 @@ lang="${usage_lang:-all}"
 failed=()
 
 if [[ "$lang" != "ts" ]]; then
-  mapfile -t packages < <(python_packages)
+  packages=()
+  while IFS= read -r package; do packages+=("$package"); done < <(python_packages)
   if [[ ${#packages[@]} -eq 0 ]]; then
     echo "No Python packages to test yet."
   else
@@ -30,7 +31,8 @@ if [[ "$lang" != "ts" ]]; then
 fi
 
 if [[ "$lang" != "python" ]]; then
-  mapfile -t packages < <(ts_test_packages)
+  packages=()
+  while IFS= read -r package; do packages+=("$package"); done < <(ts_test_packages)
   if [[ ${#packages[@]} -eq 0 ]]; then
     echo "No TypeScript packages to test yet."
   else

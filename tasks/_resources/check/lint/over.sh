@@ -14,7 +14,8 @@ while [[ "$1" != "--" ]]; do
 done
 shift
 
-mapfile -t files < <(repo_files "${specs[@]}")
+files=()
+while IFS= read -r file; do files+=("$file"); done < <(repo_files "${specs[@]}")
 if [[ ${#files[@]} -eq 0 ]]; then
   echo "Nothing to check yet."
   exit 0
