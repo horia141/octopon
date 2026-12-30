@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed.
+Accepted (2026-12-30).
 
 ## Context
 
@@ -26,9 +26,9 @@ themselves, which nobody does with ThoughtForge.
 
 Different from Thrive:
 
-- Names in pm2 and Docker start with `forge:` or `forge-`, and `dev` has other ports. pm2 has one
-  list for the whole machine, and there a `dev:webui` of ThoughtForge would take the place of
-  Thrive's.
+- Names in pm2 and Docker start with `octopon`, such as `octopon:dev:webui`, and `dev` has other
+  ports. pm2 has one list for the whole machine, and there a `dev:webui` of ThoughtForge would
+  take the place of Thrive's.
 - Only the same machine can reach Postgres and Redis. Thrive's Postgres listens to the network.
 
 ## Consequences
