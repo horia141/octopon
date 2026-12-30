@@ -20,3 +20,7 @@ browser ── landing
 
 mise installs the tools and runs the tasks. uv manages the Python packages, and pnpm the
 TypeScript ones.
+
+On a developer's machine, ThoughtForge runs as an instance: a copy with data of its own, of which
+there can be several at once. pm2 runs its processes, with Postgres and Redis in Docker, and only
+the same machine can reach those two.

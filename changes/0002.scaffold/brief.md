@@ -25,3 +25,14 @@ the name `jupiter.framework`, product code in `forge.core`, Postgres only, one s
 with modules, the agent worker as a separate program, and React Router for both sites.
 
 Asked about how much of the framework to copy, the owner agreed to remove only SQLite.
+
+Asked again after the approval, about how to run it:
+
+> Can we use the same patterns as in Thrive. We won't need universes, just environments and
+> instances basically, but we should be able to do mise run:srv --instance foo and run these
+> things (including the services)
+
+And on approving that:
+
+> Yes, we should have an octopon prefix here for all these so pm2 doesn't get confused. Ditto,
+> the Config.global and the structure of config and secrets files is something to replicate

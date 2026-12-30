@@ -13,13 +13,13 @@ service with other parts around it, and is not meant to be run that way.
 ## Decision
 
 - Postgres is the only database, for running and for tests.
-- Running locally uses the Postgres from Docker Compose.
+- Each instance that runs locally has a Postgres of its own, in Docker.
 - Tests start throwaway servers of their own, as the framework's do already, from the Postgres
-  that mise installs. They do not use the one from Compose.
+  that mise installs. They do not use that of an instance.
 
 ## Consequences
 
 - One implementation of each repository, and what is tested is what runs.
 - Tests need no Docker, and cannot touch the data somebody works with.
 - mise may build Postgres from source, which makes the first install slow. CI has to cache it.
-- Compose and mise each name a version of Postgres. A check keeps the two the same.
+- The instances and mise each name a version of Postgres. A check keeps the two the same.

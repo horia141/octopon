@@ -9,6 +9,11 @@ run = "uv sync --all-packages"
 hide = true
 run = "pnpm install"
 
+# For the keys that tasks need. Nothing has one yet.
+["install:secrets"]
+hide = true
+run = "mkdir -p secrets && touch secrets/Config.secrets"
+
 ["lint:black"]
 hide = true
 run = "bash tasks/_resources/check/lint/over.sh '*.py' -- black --check --quiet"

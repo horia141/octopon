@@ -12,7 +12,7 @@ built the way projects built with it are to be, starting with how it is describe
 | [`design`](design/README.md) | What everything that people see has in common |
 | [`legal`](legal/README.md) | The license, privacy policy and the like |
 | [`changes`](changes/README.md) | Each piece of work: what was asked, what was approved, and the decisions made, as ADRs in `changes/*/adrs` |
-| `src` | The code, with a folder for each package. Nothing there yet |
+| `src` | The code, with a folder for each package. Only the config is there yet |
 | `mise.toml` and `tasks` | The tools, and the everyday tasks |
 
 ## Working on a change
@@ -66,3 +66,36 @@ has the steps. The ones that matter most:
 - A new package needs no tasks of its own. List it in `pyproject.toml` or `pnpm-workspace.yaml`,
   and the tasks find it.
 - A tool in `mise.toml` has a fixed version.
+
+## Running it
+
+An instance is a running copy with data of its own. This needs Docker. Checks and tests do not.
+
+| Task | What it does |
+| --- | --- |
+| `mise run run:srv` | Runs an instance until you quit. `--clear-first` deletes its data first |
+| `mise run run:stop` | Stops one from elsewhere |
+| `mise run run:dev:logs <service>` | Follows what one of its processes says |
+| `mise run run:db:clear` | Deletes its data. It asks first |
+| `mise run run:instance:list` | Lists the instances, and the addresses of those that run |
+| `mise run run:instance:remove <instance>` | Deletes one. It asks first |
+
+- They take `--instance <name>`, and use `dev` without it. **Use one of your own for your work**,
+  such as one named after the branch. Somebody may have work in `dev`, so don't clear it unless
+  you are asked to.
+- All that an instance has is in `.build-cache/run/<instance>`: data, `<service>.log`, and
+  `<service>.url` with the address.
+- A new process goes in `tasks/_resources/run/pm2.config.cjs`. Its name starts with
+  `octopon:<instance>:`, as pm2 has one list for the whole machine.
+
+## Config and secrets
+
+| File | In git | What it has |
+| --- | --- | --- |
+| `src/Config.global` | Yes | What is the same for every program |
+| `Config.project` in a package | Yes | What only that program needs, with `FAKEFAKE` for a key |
+| `Config.project.secret` next to it | No | The real keys of that program |
+| `secrets/Config.secrets` | No | The keys that tasks need |
+
+A variable that is set already wins over the two that are in git. The repository is public, so a
+real key never goes in those.

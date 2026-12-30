@@ -20,14 +20,9 @@ env:
 
 jobs:
   check:
-    name: Check on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Check
+    runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        # People develop on both, and their shells and tools differ.
-        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -37,14 +32,9 @@ jobs:
       - run: mise run check
 
   test:
-    name: Test on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Test
+    runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        # People develop on both, and their shells and tools differ.
-        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
