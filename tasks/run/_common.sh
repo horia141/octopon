@@ -69,6 +69,45 @@ require_stopped() {
   fi
 }
 
+require_docker() {
+  if ! docker info >/dev/null 2>&1; then
+    log error "Postgres and Redis run in Docker, and it is not running"
+    return 1
+  fi
+}
+
+# Everything that an instance needs before its processes can start, and that it is stopped again
+# when the task that called this quits.
+prepare_instance() {
+  local folder="${RUN_ROOT:?}/${1:?}" image
+  mkdir -p "$folder/pgdata" "$folder/redisdata"
+  rm -f "$folder"/*.log "$folder"/*.url
+
+  export INSTANCE="$1"
+  export RUN_FOLDER="$PWD/$folder"
+  # On Linux what a container writes belongs to its own user, and we could not delete it. Docker
+  # on macOS takes care of that itself.
+  CONTAINER_USER=""
+  if [[ "$(uname -s)" == "Linux" ]]; then CONTAINER_USER="$(id -u):$(id -g)"; fi
+  export CONTAINER_USER
+
+  # Before anything starts, so that a slow download does not count as a slow start.
+  for image in "postgres:$POSTGRES_VERSION" "redis:$REDIS_VERSION"; do
+    if ! docker image inspect "$image" >/dev/null 2>&1; then
+      log info "Downloading $image"
+      docker pull --quiet "$image" >/dev/null
+    fi
+  done
+
+  echo $$ >"$folder/run.pid"
+  trap 'stop_our_instance "$INSTANCE"' EXIT
+}
+
+# Not if it was stopped already, and somebody else has started it since.
+stop_our_instance() {
+  if [[ "$(cat "$RUN_ROOT/$1/run.pid" 2>/dev/null)" == "$$" ]]; then stop_instance "$1"; fi
+}
+
 stop_instance() {
   local name
   rm -f "${RUN_ROOT:?}/${1:?}/run.pid"
@@ -110,4 +149,15 @@ wait_for() {
   done
   log error "$what did not start within a minute"
   return 1
+}
+
+# Over TCP, as the server that sets up the database at the first start has only a socket.
+wait_for_postgres() {
+  wait_for Postgres docker exec "octopon-$1-postgres" \
+    pg_isready --host=127.0.0.1 --username=octopon --dbname=octopon
+}
+
+# Where the database is, by its port. Only this machine can reach it, so the password is no secret.
+postgres_url() {
+  echo "postgresql://octopon:secret@127.0.0.1:$1/octopon"
 }

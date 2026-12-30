@@ -29,8 +29,38 @@ function container(name, { image, port, data, variables = {} }) {
   };
 }
 
+// A Python program of ours, which starts again when its code changes, or that below it.
+function program(name, { folder, main, code, variables }) {
+  return {
+    name: `octopon:${env.INSTANCE}:${name}`,
+    cwd: folder,
+    interpreter: "none",
+    script: "python",
+    args: ["-m", "watchfiles", main, ".", ...code],
+    log_file: `${env.RUN_FOLDER}/${name}.log`,
+    out_file: "/dev/null",
+    error_file: "/dev/null",
+    // Only watchfiles is told to stop, and it stops the program. It gives that 5 seconds.
+    treekill: false,
+    kill_timeout: 8000,
+    max_restarts: 3,
+    env: { INSTANCE: env.INSTANCE, ...variables },
+  };
+}
+
 module.exports = {
   apps: [
+    // Before what it uses, as they are stopped in this order.
+    program("webapi", {
+      folder: "src/webapi/srv",
+      main: "forge.webapi.main.main",
+      code: ["../../core", "../../alib/py/framework"],
+      variables: {
+        HOST: "127.0.0.1",
+        PORT: env.WEBAPI_PORT,
+        POSTGRES_DB_URL: `postgresql://octopon:secret@127.0.0.1:${env.POSTGRES_PORT}/octopon`,
+      },
+    }),
     container("postgres", {
       image: `postgres:${env.POSTGRES_VERSION}`,
       port: `${env.POSTGRES_PORT}:5432`,

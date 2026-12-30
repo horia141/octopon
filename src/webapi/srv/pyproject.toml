@@ -1,0 +1,27 @@
+[project]
+name = "forge-webapi"
+version = "0.1.0"
+description = "The server, which serves the use cases of the core"
+requires-python = ">=3.13,<4"
+readme = "README.md"
+license = "Elastic-2.0"
+dependencies = [
+  "fastapi>=0.142.2,<0.143",
+  "forge-core",
+  "jupiter-framework",
+  "starlette>=1.7.0,<2",
+]
+
+[project.urls]
+Repository = "https://github.com/horia141/octopon"
+
+[tool.uv.sources]
+forge-core = { workspace = true }
+jupiter-framework = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+include = ["forge"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

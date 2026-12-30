@@ -1,0 +1,7 @@
+# What only the server needs. The real keys go in Config.project.secret, which is not in git.
+HOST=127.0.0.1
+PORT=8104
+# The instance dev, as run:srv starts it
+POSTGRES_DB_URL=postgresql://octopon:secret@127.0.0.1:8105/octopon
+# What the tokens of those who are signed in are signed with
+AUTH_TOKEN_SECRET=FAKEFAKE

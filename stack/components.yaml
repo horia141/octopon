@@ -17,8 +17,7 @@ components:
     connections: []
 
   core:
-    status: planned
-    change: "0002"
+    status: built
     type: library
     path: src/core
     description: The product itself, with its use cases, entities and migrations.
@@ -32,8 +31,7 @@ components:
         how: keeps everything in it
 
   webapi:
-    status: planned
-    change: "0002"
+    status: built
     type: server
     path: src/webapi/srv
     description: The one server process, which serves the use cases of the core.

@@ -20,23 +20,29 @@ def tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def test_the_file_in_the_directory_itself_is_found(tree: Path) -> None:
     start = tree / "src" / "service"
 
-    assert find_up_the_dir_tree(start, "Config.project") == Path(
-        "src/service/Config.project"
+    assert find_up_the_dir_tree(start, "Config.project") == (
+        tree / "src/service/Config.project"
     )
 
 
 def test_the_nearest_parent_with_the_file_has_it(tree: Path) -> None:
-    """The path is relative to where the program runs."""
     start = tree / "src" / "service" / "code"
 
-    assert find_up_the_dir_tree(start, "Config.project") == Path(
-        "src/service/Config.project"
+    assert find_up_the_dir_tree(start, "Config.project") == (
+        tree / "src/service/Config.project"
     )
-    assert find_up_the_dir_tree(start, "Config.global") == Path("Config.global")
+    assert find_up_the_dir_tree(start, "Config.global") == tree / "Config.global"
 
 
-def test_a_file_no_directory_up_to_the_current_one_has_is_an_error(
-    tree: Path,
+def test_it_does_not_matter_where_the_program_runs(
+    tree: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The file can be above that, and the start can be relative to it."""
+    monkeypatch.chdir(tree / "src" / "service")
+
+    assert find_up_the_dir_tree(Path("code"), "Config.global") == tree / "Config.global"
+
+
+def test_a_file_that_no_parent_has_is_an_error(tree: Path) -> None:
     with pytest.raises(Exception, match="missing config file Config.secret"):
         find_up_the_dir_tree(tree / "src" / "service" / "code", "Config.secret")
