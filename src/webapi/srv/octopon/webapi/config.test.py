@@ -1,5 +1,8 @@
 """Tests for how the server configures the framework."""
 
+import logging
+import os
+from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
 
@@ -7,89 +10,129 @@ import octopon.core
 import octopon.webapi.config
 import pytest
 from fastapi import HTTPException, Request
+from jupiter.framework.appform.webapi.exception import WebApiError
 from jupiter.framework.auth.auth_token_ext import AuthTokenExt
 from jupiter.framework.base.trace_id import TRACE_ID_HEADER, TraceId
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.time_provider import PerRequestTimeProvider
-from octopon.core.config import OctoponPorts
+from octopon.core.app import AppCore, AppDistribution, AppPlatform, AppShell, AppVersion
+from octopon.core.config import (
+    OctoponComponentProperties,
+    OctoponGuestSession,
+    OctoponLoggedInSession,
+    OctoponPorts,
+)
 from octopon.core.env import Env
 from octopon.core.testing.config import FakeDatabaseCheck, make_global_properties
 from octopon.webapi.config import (
-    OctoponComponentProperties,
+    ENV_HEADER,
+    FRONTDOOR_HEADER,
+    INSTANCE_HEADER,
+    UNIVERSE_HEADER,
+    VERSION_HEADER,
+    OctoponExceptionHandler,
     OctoponGuestMutationCommand,
     OctoponGuestReadonlyCommand,
     OctoponLoggedInMutationCommand,
     OctoponLoggedInReadonlyCommand,
     OctoponWebApiAppForm,
     OctoponWebApiProperties,
-    build_service_properties,
-    guest_session,
-    logged_in_session,
+    _guest_session,
+    _logged_in_session,
+    build_web_api_properties,
 )
 from starlette.testclient import TestClient
 
+_PROPERTIES = OctoponWebApiProperties(
+    host="127.0.0.1",
+    port=8104,
+    postgres_db_url="postgresql+asyncpg://a",
+    alembic_ini_path=Path("/migrations/alembic.ini"),
+    alembic_migrations_path=Path("/migrations"),
+    auth_token_secret="key",
+)
 
-def _make_request(headers: dict[str, str]) -> Request:
+
+@pytest.fixture()
+def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An environment that is thrown away, with nothing of the config in it."""
+    monkeypatch.setattr(os, "environ", os.environ.copy())
+    for name in (
+        *("HOST", "PORT", "POSTGRES_DB_URL", "AUTH_TOKEN_SECRET"),
+        *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH"),
+    ):
+        os.environ.pop(name, None)
+
+
+@pytest.mark.usefixtures("_clean_environment")
+def test_the_properties_are_what_the_config_says() -> None:
+    """And it says where the migrations are, wherever the server runs."""
+    os.environ["AUTH_TOKEN_SECRET"] = "mine"
+    properties = build_web_api_properties(make_global_properties())
+    assert (properties.host, properties.port) == ("127.0.0.1", 8104)
+    assert properties.postgres_db_url.startswith("postgresql+asyncpg://octopon:")
+    assert properties.alembic_ini_path.is_file()
+    assert (properties.alembic_migrations_path / "versions").is_dir()
+
+
+@pytest.mark.usefixtures("_clean_environment")
+def test_the_migrations_can_be_somewhere_else() -> None:
+    """As in an image, where a full path says where."""
+    os.environ["ALEMBIC_INI_PATH"] = "/migrations/alembic.ini"
+    os.environ["ALEMBIC_MIGRATIONS_PATH"] = "/migrations"
+    properties = build_web_api_properties(make_global_properties())
+    assert properties.alembic_ini_path == Path("/migrations/alembic.ini")
+    assert properties.alembic_migrations_path == Path("/migrations")
+
+
+@pytest.mark.usefixtures("_clean_environment")
+@pytest.mark.parametrize("env", [Env.STAGING, Env.PRODUCTION])
+@pytest.mark.parametrize("fake", ["", "FAKEFAKE"])
+def test_needs_a_real_key_where_others_can_reach_it(env: Env, fake: str) -> None:
+    """The fake one is in git."""
+    os.environ["AUTH_TOKEN_SECRET"] = fake
+    with pytest.raises(Exception, match=f"is required when ENV={env.value}"):
+        build_web_api_properties(make_global_properties(env=env))
+    os.environ["AUTH_TOKEN_SECRET"] = "real"
+    properties = build_web_api_properties(make_global_properties(env=env))
+    assert properties.auth_token_secret == "real"
+
+
+def _request(headers: dict[str, str]) -> Request:
     """A request with these headers, and nothing else."""
     raw = [(name.lower().encode(), value.encode()) for name, value in headers.items()]
     return Request({"type": "http", "headers": raw})
 
 
-def test_history_has_its_name_and_version() -> None:
-    """So that a change can be traced to a release."""
-    properties = OctoponComponentProperties("webapi", "1.2.3")
-    assert properties.as_event_source() == "webapi@1.2.3"
-
-
-def test_every_program_can_do_everything() -> None:
-    """Whatever it is asked."""
-    properties = OctoponComponentProperties("webapi", "1.2.3")
-    assert properties.allows(None, None)
-    assert properties.allows([Env.LOCAL], [Env.LOCAL])
-
-
-@pytest.fixture(autouse=True)
-def _environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """What `Config.project` has."""
-    monkeypatch.setenv("HOST", "127.0.0.1")
-    monkeypatch.setenv("PORT", "8104")
-    monkeypatch.setenv("POSTGRES_DB_URL", "postgresql://a")
-    monkeypatch.setenv("AUTH_TOKEN_SECRET", "FAKEFAKE")
-
-
-def test_settings_are_read_from_the_environment() -> None:
-    """A fake key is good enough on the machine of a developer."""
-    assert build_service_properties(Env.LOCAL) == OctoponWebApiProperties(
-        "127.0.0.1", 8104, "postgresql://a", "FAKEFAKE"
+def _app(
+    core: AppCore = AppCore.WEBUI,
+    shell: AppShell = AppShell.BROWSER,
+    platform: AppPlatform = AppPlatform.DESKTOP_MACOS,
+    distribution: AppDistribution = AppDistribution.WEB,
+    version: str = "0.0.1",
+) -> OctoponComponentProperties:
+    return OctoponComponentProperties.for_app(
+        core, shell, platform, distribution, AppVersion(version)
     )
-
-
-@pytest.mark.parametrize("env", [Env.STAGING, Env.PRODUCTION])
-def test_needs_a_real_key_where_others_can_reach_it(
-    env: Env, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The fake one is in git."""
-    with pytest.raises(ValueError, match="AUTH_TOKEN_SECRET has to be a real key"):
-        build_service_properties(env)
-    monkeypatch.setenv("AUTH_TOKEN_SECRET", "real")
-    assert build_service_properties(env).auth_token_secret == "real"
 
 
 def test_a_guest_session_has_what_the_request_says() -> None:
-    """The token, and what to find it by in the logs."""
+    """The token, what to find it by in the logs, and the app it comes from."""
     trace_id = TraceId.new()
-    session = guest_session(
-        _make_request(
+    session = _guest_session(
+        _request(
             {
                 "Authorization": "Bearer abc",
                 TRACE_ID_HEADER: trace_id.the_trace_id,
+                FRONTDOOR_HEADER: "2.0.1:browser:mobile-ios:web",
             }
-        ),
-        "1.2.3",
+        )
     )
     assert session.auth_token_ext == AuthTokenExt("abc")
     assert session.trace_id == trace_id
-    assert session.component_properties == OctoponComponentProperties("webapi", "1.2.3")
+    assert session.component_properties == _app(
+        platform=AppPlatform.MOBILE_IOS, version="2.0.1"
+    )
 
 
 @pytest.mark.parametrize(
@@ -99,52 +142,71 @@ def test_a_guest_session_has_what_the_request_says() -> None:
 )
 def test_a_guest_session_does_without_a_token(headers: dict[str, str]) -> None:
     """Somebody who is not signed in can ask too."""
-    assert guest_session(_make_request(headers), "1").auth_token_ext is None
+    assert _guest_session(_request(headers)).auth_token_ext is None
 
 
-def test_a_logged_in_session_has_the_token_of_the_request() -> None:
-    """Whether it is any good is for the use case to find out."""
-    session = logged_in_session(_make_request({"Authorization": "Bearer abc"}), "1")
-    assert session.auth_token_ext == AuthTokenExt("abc")
+@pytest.mark.parametrize("headers", [{}, {FRONTDOOR_HEADER: "not:four"}])
+def test_what_does_not_say_which_app_it_is_counts_as_a_browser(
+    headers: dict[str, str],
+) -> None:
+    """Of the oldest version."""
+    assert _guest_session(_request(headers)).component_properties == _app()
+
+
+def test_the_api_is_an_app_of_its_own() -> None:
+    """For what is not one of our apps."""
+    session = _guest_session(_request({FRONTDOOR_HEADER: "1.0.0:api:api:api"}))
+    assert session.component_properties == _app(
+        AppCore.API, AppShell.API, AppPlatform.API, AppDistribution.API, "1.0.0"
+    )
 
 
 def test_a_logged_in_session_needs_a_token() -> None:
     """And says how to be."""
     with pytest.raises(HTTPException) as refused:
-        logged_in_session(_make_request({}), "1")
+        _logged_in_session(_request({}))
     assert refused.value.status_code == 401
     assert refused.value.headers == {"WWW-Authenticate": "Bearer"}
 
 
-_SELF = Mock(_global_properties=make_global_properties())
-_SIGNED_IN = _make_request({"Authorization": "Bearer abc"})
+@pytest.mark.parametrize(
+    ("command", "kind"),
+    [
+        (OctoponGuestMutationCommand, OctoponGuestSession),
+        (OctoponGuestReadonlyCommand, OctoponGuestSession),
+        (OctoponLoggedInMutationCommand, OctoponLoggedInSession),
+        (OctoponLoggedInReadonlyCommand, OctoponLoggedInSession),
+    ],
+)
+def test_each_kind_of_command_builds_the_session_of_its_kind(
+    command: Any, kind: type[OctoponGuestSession | OctoponLoggedInSession]
+) -> None:
+    """A guest one or a signed in one, from the request."""
+    session = command._build_session(None, _request({"Authorization": "Bearer abc"}))
+    assert isinstance(session, kind)
+    assert session.auth_token_ext == AuthTokenExt("abc")
+
+
+class _SomeHandler(OctoponExceptionHandler[ValueError]):
+    @staticmethod
+    def get_status_code() -> int:
+        raise NotImplementedError
+
+    def get_detail(self, exception: ValueError) -> WebApiError:
+        raise NotImplementedError
 
 
 @pytest.mark.parametrize(
-    "command", [OctoponGuestMutationCommand, OctoponGuestReadonlyCommand]
+    ("env", "logged"), [(Env.LOCAL, True), (Env.PRODUCTION, False)]
 )
-def test_anybody_can_do_what_is_for_guests(
-    command: type[OctoponGuestMutationCommand[Any, Any]],
+def test_a_handled_error_is_logged_only_in_development(
+    caplog: pytest.LogCaptureFixture, env: Env, logged: bool
 ) -> None:
-    """Signed in or not."""
-    assert command._build_session(_SELF, _make_request({})).auth_token_ext is None
-    session = command._build_session(_SELF, _SIGNED_IN)
-    assert session.auth_token_ext == AuthTokenExt("abc")
-    assert session.component_properties.as_event_source() == "webapi@1.2.3"
-
-
-@pytest.mark.parametrize(
-    "command", [OctoponLoggedInMutationCommand, OctoponLoggedInReadonlyCommand]
-)
-def test_the_rest_needs_somebody_who_is_signed_in(
-    command: type[OctoponLoggedInMutationCommand[Any, Any]],
-) -> None:
-    """Others are refused before the use case runs."""
-    with pytest.raises(HTTPException):
-        command._build_session(_SELF, _make_request({}))
-    session = command._build_session(_SELF, _SIGNED_IN)
-    assert session.auth_token_ext == AuthTokenExt("abc")
-    assert session.component_properties.as_event_source() == "webapi@1.2.3"
+    """Where it is somebody working on ThoughtForge who sees it."""
+    handler = _SomeHandler(make_global_properties(env=env), _PROPERTIES, ValueError)
+    with caplog.at_level(logging.ERROR):
+        handler.on_exception(ValueError("bad"))
+    assert ("WebAPI exception ValueError: bad" in caplog.text) == logged
 
 
 def _app_form(
@@ -152,8 +214,8 @@ def _app_form(
 ) -> OctoponWebApiAppForm:
     return OctoponWebApiAppForm.build_from_module_root(
         OctoponPorts(Mock(), FakeDatabaseCheck(database_works)),
-        make_global_properties(env),
-        OctoponWebApiProperties("127.0.0.1", 8104, "postgresql://a", "key"),
+        make_global_properties(env=env),
+        _PROPERTIES,
         PerRequestTimeProvider(),
         ModuleExplorerRealmCodecRegistry.build_from_module_root(octopon.core),
         Mock(),
@@ -178,6 +240,15 @@ def test_serves_the_health_check(works: bool) -> None:
     response = client.post("/health-check", json={})
     assert response.status_code == 200
     assert response.json() == {"database_works": works}
+
+
+def test_every_answer_says_which_instance_gave_it() -> None:
+    """And its version."""
+    headers = TestClient(_app_form().asgi_app()).get("/healthz").headers
+    assert headers[UNIVERSE_HEADER] == "dev"
+    assert headers[ENV_HEADER] == "local"
+    assert headers[INSTANCE_HEADER] == "test"
+    assert headers[VERSION_HEADER] == "1.2.3"
 
 
 def test_says_that_it_is_up_even_if_the_database_is_not() -> None:

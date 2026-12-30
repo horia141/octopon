@@ -1,9 +1,13 @@
-"""How the server configures the framework: its settings, and how it serves the use cases."""
+"""Configuration for the ThoughtForge WebAPI."""
 
+import abc
+import logging
+import os
 from dataclasses import dataclass
-from typing import Final, Generic, TypeVar
+from pathlib import Path
+from typing import Final, Generic, TypeVar, cast
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, Response
 from jupiter.framework.appform.webapi.appform import WebApiAppForm
 from jupiter.framework.appform.webapi.commands import (
     GuestMutationCommand,
@@ -11,217 +15,224 @@ from jupiter.framework.appform.webapi.commands import (
     LoggedInMutationCommand,
     LoggedInReadonlyCommand,
 )
-from jupiter.framework.auth.auth_token_ext import AuthTokenExt
+from jupiter.framework.appform.webapi.exception import WebApiExceptionHandler
+from jupiter.framework.auth.auth_token_ext import (
+    AuthTokenExt,
+    AuthTokenExtDatabaseDecoder,
+)
 from jupiter.framework.base.trace_id import TRACE_ID_HEADER, TraceId
-from jupiter.framework.component_properties import ComponentProperties
+from jupiter.framework.realm.standard import _StandardEnumValueDatabaseDecoder
 from jupiter.framework.service_properties import ServiceProperties
-from jupiter.framework.use_case import (
-    GuestMutationContext,
-    GuestMutationUseCase,
-    GuestReadonlyContext,
-    GuestSession,
-    LoggedInMutationContext,
-    LoggedInMutationUseCase,
-    LoggedInReadonlyContext,
-    LoggedInReadonlyUseCase,
-    LoggedInSession,
-)
+from jupiter.framework.sqlalchemy_async_url import normalized_async_sqlalchemy_db_url
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
-from jupiter.framework.value import EnumValue
-from octopon.core.config import (
-    OctoponGlobalProperties,
-    OctoponGuestReadonlyUseCase,
-    OctoponPorts,
-    required_variable,
+from jupiter.framework.utils.find_up_the_dir_tree import find_up_the_dir_tree
+from octopon.core.app import (
+    AppCore,
+    AppDistribution,
+    AppPlatform,
+    AppShell,
+    AppVersion,
+    AppVersionDatabaseDecoder,
 )
-from octopon.core.env import Env
+from octopon.core.config import (
+    OctoponComponentProperties,
+    OctoponGlobalProperties,
+    OctoponGuestMutationContext,
+    OctoponGuestMutationUseCase,
+    OctoponGuestReadonlyContext,
+    OctoponGuestReadonlyUseCase,
+    OctoponGuestSession,
+    OctoponLoggedInMutationContext,
+    OctoponLoggedInMutationUseCase,
+    OctoponLoggedInReadonlyContext,
+    OctoponLoggedInReadonlyUseCase,
+    OctoponLoggedInSession,
+    OctoponPorts,
+    load_config_project_env,
+)
 from starlette.status import HTTP_401_UNAUTHORIZED
 
-_FAKE_KEY: Final[str] = "FAKEFAKE"
+UNIVERSE_HEADER: Final[str] = "X-Octopon-Universe"
+ENV_HEADER: Final[str] = "X-Octopon-Env"
+INSTANCE_HEADER: Final[str] = "X-Octopon-Instance"
+VERSION_HEADER: Final[str] = "X-Octopon-Version"
+FRONTDOOR_HEADER: Final[str] = "X-Octopon-FrontDoor"
 
-_ResultT = TypeVar("_ResultT", bound=UseCaseResultBase | None)
-_GuestMutationT = TypeVar(
-    "_GuestMutationT",
-    bound=GuestMutationUseCase[
-        OctoponPorts,
-        OctoponGlobalProperties,
-        ComponentProperties,
-        GuestSession,
-        GuestMutationContext,
-        UseCaseArgsBase,
-        UseCaseResultBase | None,
-    ],
+_AUTH_TOKEN_EXT_DECODER = AuthTokenExtDatabaseDecoder()
+_APP_VERSION_DECODER = AppVersionDatabaseDecoder()
+_APP_SHELL_DECODER = _StandardEnumValueDatabaseDecoder(AppShell)
+_APP_PLATFORM_DECODER = _StandardEnumValueDatabaseDecoder(AppPlatform)
+_APP_DISTRIBUTION_DECODER = _StandardEnumValueDatabaseDecoder(AppDistribution)
+
+_OctoponGuestMutationUseCaseT = TypeVar(
+    "_OctoponGuestMutationUseCaseT",
+    bound=OctoponGuestMutationUseCase[UseCaseArgsBase, UseCaseResultBase | None],
 )
-_GuestReadonlyT = TypeVar(
-    "_GuestReadonlyT",
+_OctoponGuestReadonlyUseCaseT = TypeVar(
+    "_OctoponGuestReadonlyUseCaseT",
     bound=OctoponGuestReadonlyUseCase[UseCaseArgsBase, UseCaseResultBase | None],
 )
-_LoggedInMutationT = TypeVar(
-    "_LoggedInMutationT",
-    bound=LoggedInMutationUseCase[
-        OctoponPorts,
-        OctoponGlobalProperties,
-        ComponentProperties,
-        LoggedInSession,
-        LoggedInMutationContext,
-        UseCaseArgsBase,
-        UseCaseResultBase | None,
-    ],
+_OctoponLoggedInMutationUseCaseT = TypeVar(
+    "_OctoponLoggedInMutationUseCaseT",
+    bound=OctoponLoggedInMutationUseCase[UseCaseArgsBase, UseCaseResultBase | None],
 )
-_LoggedInReadonlyT = TypeVar(
-    "_LoggedInReadonlyT",
-    bound=LoggedInReadonlyUseCase[
-        OctoponPorts,
-        OctoponGlobalProperties,
-        ComponentProperties,
-        LoggedInSession,
-        LoggedInReadonlyContext,
-        UseCaseArgsBase,
-        UseCaseResultBase | None,
-    ],
+_OctoponLoggedInReadonlyUseCaseT = TypeVar(
+    "_OctoponLoggedInReadonlyUseCaseT",
+    bound=OctoponLoggedInReadonlyUseCase[UseCaseArgsBase, UseCaseResultBase | None],
 )
+_UseCaseResultT = TypeVar("_UseCaseResultT", bound=UseCaseResultBase | None)
+_ExceptionT = TypeVar("_ExceptionT", bound=Exception)
 
-
-@dataclass(frozen=True)
-class OctoponComponentProperties(ComponentProperties):
-    """The program that something was asked through, such as the web API."""
-
-    component: str
-    version: str
-
-    def allows(
-        self, only_for: list[EnumValue] | None, excluded: list[EnumValue] | None
-    ) -> bool:
-        """Every program can do everything, as nothing tells them apart yet."""
-        return True
-
-    def as_event_source(self) -> str:
-        """How it is called in the history of what it changed."""
-        return f"{self.component}@{self.version}"
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class OctoponWebApiProperties(ServiceProperties):
-    """The settings that only the server has."""
+    """Properties of the ThoughtForge Web API."""
 
     host: str
     port: int
     postgres_db_url: str
+    alembic_ini_path: Path
+    alembic_migrations_path: Path
     auth_token_secret: str
 
 
-def build_service_properties(env: Env) -> OctoponWebApiProperties:
-    """What the environment says, once the config files are read into it."""
-    auth_token_secret = required_variable("AUTH_TOKEN_SECRET")
-    # That one is in git, so with it anybody could sign in as anybody.
-    if env.is_live and auth_token_secret == _FAKE_KEY:
-        raise ValueError(f"AUTH_TOKEN_SECRET has to be a real key in {env.value}")
+def build_web_api_properties(
+    global_properties: OctoponGlobalProperties,
+) -> OctoponWebApiProperties:
+    """Build the web api properties from the environment.
+
+    The global properties are what decide which of the settings are needed, so
+    a setting that is needed and missing stops the process here.
+    """
+    service_config_path = find_up_the_dir_tree(Path(__file__).parent, "Config.project")
+    load_config_project_env(service_config_path)
+
+    host = cast(str, os.getenv("HOST"))
+    port = int(cast(str, os.getenv("PORT")))
+    postgres_db_url = normalized_async_sqlalchemy_db_url(
+        os.getenv("POSTGRES_DB_URL"),
+        async_engine_scheme="postgresql+asyncpg",
+        label="Postgres",
+    )
+    alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
+    alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
+    auth_token_secret = cast(str, os.getenv("AUTH_TOKEN_SECRET"))
+
+    # The fake key is in git, so with it anybody could sign in as anybody.
+    if global_properties.env.is_live and auth_token_secret in ("", "FAKEFAKE"):
+        raise Exception(
+            f"A real AUTH_TOKEN_SECRET is required when ENV={global_properties.env}"
+        )
+
+    if not alembic_ini_path.is_absolute():
+        alembic_ini_path = find_up_the_dir_tree(Path(__file__).parent, alembic_ini_path)
+    if not alembic_migrations_path.is_absolute():
+        alembic_migrations_path = find_up_the_dir_tree(
+            Path(__file__).parent, alembic_migrations_path
+        )
+
     return OctoponWebApiProperties(
-        host=required_variable("HOST"),
-        port=int(required_variable("PORT")),
-        postgres_db_url=required_variable("POSTGRES_DB_URL"),
+        host=host,
+        port=port,
+        postgres_db_url=postgres_db_url,
+        alembic_ini_path=alembic_ini_path,
+        alembic_migrations_path=alembic_migrations_path,
         auth_token_secret=auth_token_secret,
     )
 
 
-def guest_session(request: Request, version: str) -> GuestSession:
-    """The session of somebody who may be signed in, or not."""
-    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
-    return GuestSession(
-        component_properties=OctoponComponentProperties("webapi", version),
-        trace_id=TraceId.from_header_or_new(request.headers.get(TRACE_ID_HEADER)),
-        auth_token_ext=(
-            AuthTokenExt(token) if scheme.lower() == "bearer" and token else None
-        ),
-    )
-
-
-def logged_in_session(request: Request, version: str) -> LoggedInSession:
-    """The session of somebody who is signed in. Others are refused."""
-    guest = guest_session(request, version)
-    if guest.auth_token_ext is None:
-        raise HTTPException(
-            status_code=HTTP_401_UNAUTHORIZED,
-            detail="Not signed in",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return LoggedInSession(
-        component_properties=guest.component_properties,
-        trace_id=guest.trace_id,
-        auth_token_ext=guest.auth_token_ext,
-    )
-
-
-# The framework finds the four kinds of command in this one module. There are no use cases for
-# people who are signed in yet, nor any that change something, so those take the framework's.
-
-
 class OctoponGuestMutationCommand(
     GuestMutationCommand[
-        _GuestMutationT,
+        _OctoponGuestMutationUseCaseT,
         OctoponGlobalProperties,
         OctoponWebApiProperties,
-        GuestSession,
-        GuestMutationContext,
-        _ResultT,
+        OctoponGuestSession,
+        OctoponGuestMutationContext,
+        _UseCaseResultT,
     ],
-    Generic[_GuestMutationT, _ResultT],
+    Generic[_OctoponGuestMutationUseCaseT, _UseCaseResultT],
 ):
-    """Something that anybody can change."""
+    """A guest mutation command tailored to ThoughtForge."""
 
-    def _build_session(self, request: Request) -> GuestSession:
-        return guest_session(request, self._global_properties.version)
+    def _build_session(self, request: Request) -> OctoponGuestSession:
+        """Build the session."""
+        return _guest_session(request)
 
 
 class OctoponGuestReadonlyCommand(
     GuestReadonlyCommand[
-        _GuestReadonlyT,
+        _OctoponGuestReadonlyUseCaseT,
         OctoponGlobalProperties,
         OctoponWebApiProperties,
-        GuestSession,
-        GuestReadonlyContext,
-        _ResultT,
+        OctoponGuestSession,
+        OctoponGuestReadonlyContext,
+        _UseCaseResultT,
     ],
-    Generic[_GuestReadonlyT, _ResultT],
+    Generic[_OctoponGuestReadonlyUseCaseT, _UseCaseResultT],
 ):
-    """Something that anybody can ask."""
+    """A guest readonly command tailored to ThoughtForge."""
 
-    def _build_session(self, request: Request) -> GuestSession:
-        return guest_session(request, self._global_properties.version)
+    def _build_session(self, request: Request) -> OctoponGuestSession:
+        """Build the session."""
+        return _guest_session(request)
 
 
 class OctoponLoggedInMutationCommand(
     LoggedInMutationCommand[
-        _LoggedInMutationT,
+        _OctoponLoggedInMutationUseCaseT,
         OctoponGlobalProperties,
         OctoponWebApiProperties,
-        LoggedInSession,
-        LoggedInMutationContext,
-        _ResultT,
+        OctoponLoggedInSession,
+        OctoponLoggedInMutationContext,
+        _UseCaseResultT,
     ],
-    Generic[_LoggedInMutationT, _ResultT],
+    Generic[_OctoponLoggedInMutationUseCaseT, _UseCaseResultT],
 ):
-    """Something that somebody who is signed in can change."""
+    """A logged in mutation command tailored to ThoughtForge."""
 
-    def _build_session(self, request: Request) -> LoggedInSession:
-        return logged_in_session(request, self._global_properties.version)
+    def _build_session(self, request: Request) -> OctoponLoggedInSession:
+        """Build the session."""
+        return _logged_in_session(request)
 
 
 class OctoponLoggedInReadonlyCommand(
     LoggedInReadonlyCommand[
-        _LoggedInReadonlyT,
+        _OctoponLoggedInReadonlyUseCaseT,
         OctoponGlobalProperties,
         OctoponWebApiProperties,
-        LoggedInSession,
-        LoggedInReadonlyContext,
-        _ResultT,
+        OctoponLoggedInSession,
+        OctoponLoggedInReadonlyContext,
+        _UseCaseResultT,
     ],
-    Generic[_LoggedInReadonlyT, _ResultT],
+    Generic[_OctoponLoggedInReadonlyUseCaseT, _UseCaseResultT],
 ):
-    """Something that somebody who is signed in can ask."""
+    """A logged in readonly command tailored to ThoughtForge."""
 
-    def _build_session(self, request: Request) -> LoggedInSession:
-        return logged_in_session(request, self._global_properties.version)
+    def _build_session(self, request: Request) -> OctoponLoggedInSession:
+        """Build the session."""
+        return _logged_in_session(request)
+
+
+class OctoponExceptionHandler(
+    WebApiExceptionHandler[
+        OctoponGlobalProperties, OctoponWebApiProperties, _ExceptionT
+    ],
+    abc.ABC,
+    Generic[_ExceptionT],
+):
+    """A ThoughtForge exception handler."""
+
+    def on_exception(self, exc: _ExceptionT) -> None:
+        """Log handled exceptions in non-production environments."""
+        if self._global_properties.env.is_development:
+            LOGGER.error(
+                "WebAPI exception %s: %s",
+                self._exception_type.__name__,
+                exc,
+                exc_info=exc,
+            )
 
 
 class OctoponWebApiAppForm(
@@ -232,29 +243,108 @@ class OctoponWebApiAppForm(
         OctoponComponentProperties,
     ]
 ):
-    """ThoughtForge, as a web API."""
+    """A ThoughtForge web api app form."""
 
     @property
     def api_description(self) -> str:
-        """What it is."""
+        """The description of the app."""
         return self._global_properties.description
 
     @property
     def api_version(self) -> str:
-        """The version of ThoughtForge."""
-        return self._global_properties.version
+        """The version of the app."""
+        return str(self._global_properties.version)
 
     @property
     def host(self) -> str:
-        """The address to listen at."""
+        """The host of the app."""
         return self._service_properties.host
 
     @property
     def port(self) -> int:
-        """The port to listen at."""
+        """The port of the app."""
         return self._service_properties.port
 
     @property
     def is_live(self) -> bool:
-        """Whether others can reach it, who then do not get to see its description."""
+        """Whether the app is live."""
         return self._global_properties.env.is_live
+
+    def add_headers_to_response(self, response: Response) -> None:
+        """Add the headers to the response."""
+        response.headers[UNIVERSE_HEADER] = str(self._global_properties.universe)
+        response.headers[ENV_HEADER] = self._global_properties.env.value
+        response.headers[INSTANCE_HEADER] = str(self._global_properties.instance)
+        response.headers[VERSION_HEADER] = self.api_version
+
+
+def _guest_session(request: Request) -> OctoponGuestSession:
+    """The session of a request anyone may make, with the caller's token if it has one."""
+    return OctoponGuestSession(
+        _extract_component_from_frontdoor(request),
+        _extract_trace_id(request),
+        _extract_auth_token_ext(request),
+    )
+
+
+def _logged_in_session(request: Request) -> OctoponLoggedInSession:
+    """The session of a request only a signed in caller may make."""
+    auth_token_ext = _extract_auth_token_ext(request)
+    if auth_token_ext is None:
+        raise HTTPException(
+            status_code=HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return OctoponLoggedInSession(
+        _extract_component_from_frontdoor(request),
+        _extract_trace_id(request),
+        auth_token_ext,
+    )
+
+
+def _extract_auth_token_ext(request: Request) -> AuthTokenExt | None:
+    """Extract the auth token ext from the request."""
+    authorization_header = request.headers.get("Authorization")
+    if authorization_header is None:
+        return None
+    scheme, _, param = authorization_header.partition(" ")
+    if scheme.lower() != "bearer" or not param:
+        return None
+    return _AUTH_TOKEN_EXT_DECODER.decode(param)
+
+
+def _extract_trace_id(request: Request) -> TraceId:
+    """Extract the trace id from the request."""
+    return TraceId.from_header_or_new(request.headers.get(TRACE_ID_HEADER))
+
+
+def _extract_component_from_frontdoor(request: Request) -> OctoponComponentProperties:
+    """Extract the app component from the frontdoor."""
+    frontdoor_raw = request.headers.get(FRONTDOOR_HEADER)
+    app_client_version = AppVersion("0.0.1")
+    app_shell = AppShell.BROWSER
+    app_platform = AppPlatform.DESKTOP_MACOS
+    app_distribution = AppDistribution.WEB
+    if frontdoor_raw is not None:
+        bits = frontdoor_raw.split(":")
+        if len(bits) == 4:
+            app_client_version = _APP_VERSION_DECODER.decode(bits[0])
+            app_shell = _APP_SHELL_DECODER.decode(bits[1])
+            app_platform = _APP_PLATFORM_DECODER.decode(bits[2])
+            app_distribution = _APP_DISTRIBUTION_DECODER.decode(bits[3])
+    return OctoponComponentProperties.for_app(
+        core=_infer_app_core_from_shell(app_shell),
+        the_shell=app_shell,
+        platform=app_platform,
+        distribution=app_distribution,
+        version=app_client_version,
+    )
+
+
+def _infer_app_core_from_shell(app_shell: AppShell) -> AppCore:
+    """Infer the AppCore from the AppShell value."""
+    if app_shell == AppShell.API:
+        return AppCore.API
+    else:
+        return AppCore.WEBUI

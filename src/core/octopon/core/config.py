@@ -1,128 +1,466 @@
-"""How ThoughtForge configures the framework: what every program and use case is built with."""
+"""Configuration for the ThoughtForge app."""
 
 import abc
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, Generic, TypeVar
+from typing import Generic, TypeVar, cast
 
 import dotenv
 from jupiter.framework.auth.auth_token import AuthToken
+from jupiter.framework.base.trace_id import TraceId
 from jupiter.framework.component_properties import ComponentProperties
+from jupiter.framework.context import DomainContext
 from jupiter.framework.global_properties import GlobalProperties
 from jupiter.framework.ports import DomainPorts
-from jupiter.framework.sqlalchemy_async_url import normalized_async_sqlalchemy_db_url
-from jupiter.framework.storage.postgres.connection import PostgresConnection
+from jupiter.framework.storage.repository import DomainStorageEngine
+from jupiter.framework.telemetry.log_context import LogIdentity
 from jupiter.framework.use_case import (
+    BackgroundMutationContext,
+    BackgroundMutationUseCase,
+    EmptySession,
+    GuestMutationContext,
+    GuestMutationUseCase,
     GuestReadonlyContext,
     GuestReadonlyUseCase,
     GuestSession,
+    LoggedInMutationContext,
+    LoggedInMutationUseCase,
+    LoggedInReadonlyContext,
+    LoggedInReadonlyUseCase,
+    LoggedInSession,
+    TransactionalLoggedInMutationUseCase,
+    TransactionalLoggedInReadOnlyUseCase,
+    background_mutation_use_case,
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
 from jupiter.framework.utils.find_up_the_dir_tree import find_up_the_dir_tree
 from jupiter.framework.value import EnumValue
+from octopon.core.app import (
+    AppComponent,
+    AppCore,
+    AppDistribution,
+    AppPlatform,
+    AppShell,
+    AppVersion,
+)
 from octopon.core.env import Env
 from octopon.core.health.database_check import DatabaseCheck
 from octopon.core.instance import Instance
 from octopon.core.universe import Universe
 
-_MIGRATIONS: Final[Path] = Path(__file__).resolve().parents[2] / "migrations"
-
-_ArgsT = TypeVar("_ArgsT", bound=UseCaseArgsBase)
-_ResultT = TypeVar("_ResultT", bound=UseCaseResultBase | None)
+_UseCaseArgsT = TypeVar("_UseCaseArgsT", bound=UseCaseArgsBase)
+_UseCaseResultT = TypeVar("_UseCaseResultT", bound=UseCaseResultBase | None)
 
 
 @dataclass(frozen=True)
 class OctoponPorts(DomainPorts):
-    """What the use cases reach the world through."""
+    """The ports for the ThoughtForge app."""
 
+    domain_storage_engine: DomainStorageEngine
     database_check: DatabaseCheck
 
 
 @dataclass(frozen=True)
 class OctoponGlobalProperties(GlobalProperties):
-    """What every program knows about the copy of ThoughtForge it is a part of."""
+    """UseCase-level properties."""
 
     public_name: str
     description: str
     universe: Universe
     env: Env
     instance: Instance
-    version: str
+    version: AppVersion
 
     def allows(
         self, only_for: list[EnumValue] | None, excluded: list[EnumValue] | None
     ) -> bool:
-        """Whether something that is only for some environments is there in this one."""
-        return (only_for is None or self.env in only_for) and (
-            excluded is None or self.env not in excluded
-        )
+        """Whether a use case with these filters is there in this deployment."""
+        return _passes_filters(self._value_of_kind, only_for, excluded)
+
+    def _value_of_kind(self, filter_val: EnumValue) -> EnumValue:
+        """What this deployment has of the kind of thing a filter names."""
+        if isinstance(filter_val, Env):
+            return self.env
+        raise Exception(f"Invalid filter type: {type(filter_val)}")
 
 
-def load_config_files(package: Path) -> None:
-    """Read the config files of the program in a folder, or in one above it.
+def _passes_filters(
+    value_of_kind: Callable[[EnumValue], EnumValue | None],
+    only_for: list[EnumValue] | None,
+    excluded: list[EnumValue] | None,
+) -> bool:
+    """Whether what `value_of_kind` says of each kind passes the filters.
 
-    What is set already wins over `Config.global` and `Config.project`, which is how a task or a
-    deployment gives its own. `Config.project.secret` wins over everything, and need not be there.
+    For each kind of thing `only_for` names (an environment, a shell), the value
+    must be one of those it lists, and it must be none of those `excluded` lists.
     """
-    project = find_up_the_dir_tree(package, "Config.project")
-    dotenv.load_dotenv(find_up_the_dir_tree(package, "Config.global"))
-    dotenv.load_dotenv(project)
-    secret = project.with_name("Config.project.secret")
-    if secret.exists():
-        dotenv.load_dotenv(secret, override=True)
+    for filter_val in only_for or []:
+        same_kind = [
+            other for other in only_for or [] if type(other) is type(filter_val)
+        ]
+        if value_of_kind(filter_val) not in same_kind:
+            return False
+    return all(value_of_kind(filter_val) != filter_val for filter_val in excluded or [])
 
 
-def required_variable(name: str) -> str:
-    """An environment variable that has to be there, and have something in it."""
-    value = os.environ.get(name, "")
-    if value == "":
-        raise ValueError(f"{name} is not set")
-    return value
+def load_config_project_env(config_project_path: Path) -> None:
+    """Load Config.project and optional Config.project.secret from the same directory."""
+    dotenv.load_dotenv(dotenv_path=config_project_path, verbose=True)
+    config_project_secrets_path = config_project_path.with_name("Config.project.secret")
+    if config_project_secrets_path.exists():
+        dotenv.load_dotenv(
+            dotenv_path=config_project_secrets_path, verbose=True, override=True
+        )
 
 
 def build_global_properties() -> OctoponGlobalProperties:
-    """What the environment says, once the config files are read into it."""
+    """Build the global properties from the environment."""
+    global_config_path = find_up_the_dir_tree(Path(__file__).parent, "Config.global")
+
+    dotenv.load_dotenv(dotenv_path=global_config_path, verbose=True)
+
+    public_name = cast(str, os.getenv("PUBLIC_NAME"))
+    description = cast(str, os.getenv("DESCRIPTION"))
+    universe = Universe(cast(str, os.getenv("UNIVERSE")))
+    env = Env(cast(str, os.getenv("ENV")))
+    instance = Instance(cast(str, os.getenv("INSTANCE")))
+    version = AppVersion(cast(str, os.getenv("VERSION")))
+
     return OctoponGlobalProperties(
-        public_name=required_variable("PUBLIC_NAME"),
-        description=required_variable("DESCRIPTION"),
-        universe=Universe(required_variable("UNIVERSE")),
-        env=Env(required_variable("ENV")),
-        instance=Instance(required_variable("INSTANCE")),
-        version=required_variable("VERSION"),
+        public_name=public_name,
+        description=description,
+        universe=universe,
+        env=env,
+        instance=instance,
+        version=version,
     )
 
 
-def build_postgres_connection(url: str) -> PostgresConnection:
-    """A connection to the database at a URL. Preparing it applies our migrations."""
-    return PostgresConnection(
-        PostgresConnection.Config(
-            postgres_db_url=normalized_async_sqlalchemy_db_url(
-                url, async_engine_scheme="postgresql+asyncpg", label="Postgres"
-            ),
-            alembic_ini_path=_MIGRATIONS / "alembic.ini",
-            alembic_migrations_path=_MIGRATIONS,
+@dataclass(frozen=True)
+class OctoponComponentProperties(ComponentProperties):
+    """The particulars of the ThoughtForge app."""
+
+    _component: AppComponent
+    _core: AppCore | None
+    _the_shell: AppShell | None
+    _platform: AppPlatform | None
+    _distribution: AppDistribution | None
+    _version: AppVersion
+
+    @staticmethod
+    def for_app(
+        core: AppCore,
+        the_shell: AppShell,
+        platform: AppPlatform,
+        distribution: AppDistribution,
+        version: AppVersion,
+    ) -> "OctoponComponentProperties":
+        """Create the particulars of an app that somebody uses."""
+        return OctoponComponentProperties(
+            _component=AppComponent.app(),
+            _core=core,
+            _the_shell=the_shell,
+            _platform=platform,
+            _distribution=distribution,
+            _version=version,
         )
-    )
+
+    @staticmethod
+    def for_cron(
+        component: AppComponent, version: AppVersion
+    ) -> "OctoponComponentProperties":
+        """Create the particulars of a job in the background."""
+        if component.is_app():
+            raise Exception("App component cannot be used for cron.")
+        return OctoponComponentProperties(
+            _component=component,
+            _core=None,
+            _the_shell=None,
+            _platform=None,
+            _distribution=None,
+            _version=version,
+        )
+
+    def allows(
+        self, only_for: list[EnumValue] | None, excluded: list[EnumValue] | None
+    ) -> bool:
+        """Whether a use case with these filters is there for this app or cron."""
+        return _passes_filters(self._value_of_kind, only_for, excluded)
+
+    def _value_of_kind(self, filter_val: EnumValue) -> EnumValue | None:
+        """What this app has of the kind of thing a filter names; a cron has no core."""
+        if isinstance(filter_val, AppCore):
+            return self._core
+        elif isinstance(filter_val, AppShell):
+            return self._the_shell
+        elif isinstance(filter_val, AppPlatform):
+            return self._platform
+        elif isinstance(filter_val, AppDistribution):
+            return self._distribution
+        raise Exception(f"Invalid filter type: {type(filter_val)}")
+
+    def as_event_source(self) -> str:
+        """The event source of the app."""
+        if self._component.is_app():
+            return f"{self._component}:{self._core}:{self._the_shell}:{self._platform}:{self._distribution}@{self._version}"
+        else:
+            return f"{self._component}@{self._version}"
+
+
+@dataclass(frozen=True)
+class OctoponGuestSession(GuestSession):
+    """A ThoughtForge specific guest use case session."""
+
+
+@dataclass(frozen=True)
+class OctoponLoggedInSession(LoggedInSession):
+    """A ThoughtForge specific logged in use case session."""
+
+
+def _first_unmet(
+    only_for: list[EnumValue | list[EnumValue]] | None,
+) -> EnumValue | None:
+    """The first thing a use case needs of who is logged in that is not there.
+
+    Nothing can be asked of them yet, as there are no roles or features. So a use
+    case that does ask for something is an error, and not one that all may use.
+    """
+    if only_for:
+        raise Exception(f"Invalid filter type: {type(only_for[0])}")
+    return None
+
+
+@dataclass(frozen=True)
+class OctoponGuestMutationContext(GuestMutationContext):
+    """A ThoughtForge specific guest mutation use case context."""
+
+    def as_str(self) -> str:
+        """The string representation of the context."""
+        return "guest"
+
+
+@dataclass(frozen=True)
+class OctoponGuestReadonlyContext(GuestReadonlyContext):
+    """A ThoughtForge specific guest readonly use case context."""
+
+    def as_str(self) -> str:
+        """The string representation of the context."""
+        return "guest"
+
+
+# There are no users or organisations to load yet. So who is logged in is only the id in their
+# token here, and in the use cases below.
+
+
+@dataclass(frozen=True)
+class OctoponLoggedInMutationContext(LoggedInMutationContext):
+    """A ThoughtForge specific logged in mutation use case context."""
+
+    def as_str(self) -> str:
+        """The string representation of the context."""
+        return f"user:{self.auth_token.user_ref_id}"
+
+    def log_identity(self) -> LogIdentity | None:
+        """The user this runs for, by their id alone."""
+        return LogIdentity(user_id=str(self.auth_token.user_ref_id))
+
+    def allows(
+        self, only_for: list[EnumValue | list[EnumValue]] | None
+    ) -> EnumValue | None:
+        """The first of what the use case needs that the user lacks."""
+        return _first_unmet(only_for)
+
+
+@dataclass(frozen=True)
+class OctoponBackgroundMutationContext(BackgroundMutationContext):
+    """A ThoughtForge specific background mutation use case context."""
+
+    def as_str(self) -> str:
+        """The string representation of the context."""
+        return "system"
+
+    def allows(
+        self, only_for: list[EnumValue | list[EnumValue]] | None
+    ) -> EnumValue | None:
+        """Does the particular context allow an use case invocation."""
+        return None
+
+
+@dataclass(frozen=True)
+class OctoponLoggedInReadonlyContext(LoggedInReadonlyContext):
+    """A ThoughtForge specific logged in readonly use case context."""
+
+    def as_str(self) -> str:
+        """The string representation of the context."""
+        return f"user:{self.auth_token.user_ref_id}"
+
+    def log_identity(self) -> LogIdentity | None:
+        """The user this runs for, by their id alone."""
+        return LogIdentity(user_id=str(self.auth_token.user_ref_id))
+
+    def allows(
+        self, only_for: list[EnumValue | list[EnumValue]] | None
+    ) -> EnumValue | None:
+        """The first of what the use case needs that the user lacks."""
+        return _first_unmet(only_for)
+
+
+class OctoponGuestMutationUseCase(
+    GuestMutationUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponGuestSession,
+        OctoponGuestMutationContext,
+        _UseCaseArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_UseCaseArgsT, _UseCaseResultT],
+):
+    """A command that does some sort of mutation, but does not assume a logged in user."""
+
+    async def _construct_context(
+        self, auth_token: AuthToken | None, domain_context: DomainContext
+    ) -> OctoponGuestMutationContext:
+        return OctoponGuestMutationContext(
+            auth_token=auth_token, domain_context=domain_context
+        )
 
 
 class OctoponGuestReadonlyUseCase(
     GuestReadonlyUseCase[
         OctoponPorts,
         OctoponGlobalProperties,
-        ComponentProperties,
-        GuestSession,
-        GuestReadonlyContext,
-        _ArgsT,
-        _ResultT,
+        OctoponComponentProperties,
+        OctoponGuestSession,
+        OctoponGuestReadonlyContext,
+        _UseCaseArgsT,
+        _UseCaseResultT,
     ],
     abc.ABC,
-    Generic[_ArgsT, _ResultT],
+    Generic[_UseCaseArgsT, _UseCaseResultT],
 ):
-    """A use case that changes nothing, for anybody, signed in or not."""
+    """A command that does not mutate anything, and does not assume a logged in user."""
 
     async def _construct_context(
         self, auth_token: AuthToken | None
-    ) -> GuestReadonlyContext:
-        """Who asks, if they are signed in."""
-        return GuestReadonlyContext(auth_token)
+    ) -> OctoponGuestReadonlyContext:
+        return OctoponGuestReadonlyContext(auth_token)
+
+
+class OctoponLoggedInMutationUseCase(
+    LoggedInMutationUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponLoggedInMutationContext,
+        _UseCaseArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_UseCaseArgsT, _UseCaseResultT],
+):
+    """A command that does some sort of mutation, and assumes a logged-in user."""
+
+    async def _construct_context(
+        self, auth_token: AuthToken, domain_context: DomainContext
+    ) -> OctoponLoggedInMutationContext:
+        """Build a context here."""
+        return OctoponLoggedInMutationContext(
+            auth_token=auth_token, domain_context=domain_context
+        )
+
+
+class OctoponTransactionalLoggedInMutationUseCase(
+    OctoponLoggedInMutationUseCase[_UseCaseArgsT, _UseCaseResultT],
+    TransactionalLoggedInMutationUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponLoggedInMutationContext,
+        _UseCaseArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_UseCaseArgsT, _UseCaseResultT],
+):
+    """A command that does some sort of mutation transactionally, and assumes a logged-in user."""
+
+
+class OctoponLoggedInReadonlyUseCase(
+    LoggedInReadonlyUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponLoggedInReadonlyContext,
+        _UseCaseArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_UseCaseArgsT, _UseCaseResultT],
+):
+    """A command that does some sort of read in the app, and assumes a logged-in user."""
+
+    async def _construct_context(
+        self, auth_token: AuthToken
+    ) -> OctoponLoggedInReadonlyContext:
+        """Build a context here."""
+        return OctoponLoggedInReadonlyContext(auth_token=auth_token)
+
+
+class OctoponTransactionalLoggedInReadOnlyUseCase(
+    OctoponLoggedInReadonlyUseCase[_UseCaseArgsT, _UseCaseResultT],
+    TransactionalLoggedInReadOnlyUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponLoggedInReadonlyContext,
+        _UseCaseArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_UseCaseArgsT, _UseCaseResultT],
+):
+    """A command that does some sort of read in the app transactionally, and assumes a logged-in user."""
+
+
+@background_mutation_use_case("0 * * * *")
+class OctoponBackgroundMutationUseCase(
+    BackgroundMutationUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponBackgroundMutationContext,
+        _UseCaseArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_UseCaseArgsT, _UseCaseResultT],
+):
+    """A command which does some sort of mutation for the app in the background."""
+
+    async def _construct_context(
+        self, domain_context: DomainContext
+    ) -> OctoponBackgroundMutationContext:
+        return OctoponBackgroundMutationContext(domain_context=domain_context)
+
+    async def _build_domain_context(self, session: EmptySession) -> DomainContext:
+        """Build the domain context shared by this background mutation."""
+        _ = session
+        return DomainContext.build_with_no_context_str(
+            OctoponComponentProperties.for_cron(
+                component=AppComponent.from_use_case_class_name(
+                    self.__class__.__name__,
+                ),
+                version=self._global_properties.version,
+            ),
+            TraceId.new(),
+            self._time_provider.get_current_time(),
+        )

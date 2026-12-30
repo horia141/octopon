@@ -7,8 +7,8 @@ from collections.abc import AsyncIterator
 import pytest
 from jupiter.framework.storage.postgres.connection import PostgresConnection
 from jupiter.framework.testing.postgres_server import PostgresServer
-from octopon.core.config import build_postgres_connection
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
+from octopon.core.testing.config import make_postgres_connection
 
 
 @pytest.fixture()
@@ -17,7 +17,7 @@ async def connection(
 ) -> AsyncIterator[PostgresConnection]:
     """A connection to an empty database."""
     url = await postgres_server.database_from()
-    connection = build_postgres_connection(url)
+    connection = make_postgres_connection(url)
     yield connection
     await connection.dispose()
     await postgres_server.drop(url)
@@ -33,7 +33,7 @@ async def test_works_once_it_is_set_up(connection: PostgresConnection) -> None:
 
 async def test_does_not_work_when_nobody_answers() -> None:
     """Nothing listens there."""
-    connection = build_postgres_connection("postgresql://a:b@127.0.0.1:1/c")
+    connection = make_postgres_connection("postgresql://a:b@127.0.0.1:1/c")
     assert not await PostgresDatabaseCheck(connection).works()
 
 
@@ -68,7 +68,7 @@ async def test_does_not_wait_for_one_that_hangs(
 
     server = await asyncio.start_server(connect_through, "127.0.0.1", 0)
     port = server.sockets[0].getsockname()[1]
-    through = build_postgres_connection(
+    through = make_postgres_connection(
         direct.set(host="127.0.0.1", port=port, query={}).render_as_string(
             hide_password=False
         )

@@ -1,28 +1,31 @@
 """Tests for how ThoughtForge configures the framework."""
 
 import os
+from collections.abc import Callable
 from pathlib import Path
-from unittest.mock import Mock
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, Mock
 
-import octopon.core
 import pytest
-from jupiter.framework.auth.auth_token_ext import AuthTokenExt
+from jupiter.framework.auth.auth_token import AuthToken
 from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.base.entity_id import EntityId
-from jupiter.framework.base.mutation_id import MutationId
-from jupiter.framework.base.timestamp import Timestamp
 from jupiter.framework.base.trace_id import TraceId
-from jupiter.framework.mutation_inovcation.invocation_record import (
-    MutationInvocationRecord,
+from jupiter.framework.progress_reporter.reporter import ProgressReporter
+from jupiter.framework.progress_reporter.reporters.noop import (
+    NoOpProgressReporterFactory,
 )
-from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
-    PostgresMutationInvocationStorageEngine,
+from jupiter.framework.storage.repository import DomainUnitOfWork
+from jupiter.framework.telemetry.log_context import LogIdentity
+from jupiter.framework.testing.fixed_time_provider import (
+    DEFAULT_TEST_TIME,
+    FixedTimeProvider,
 )
-from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
-from jupiter.framework.testing.postgres_server import PostgresServer
-from jupiter.framework.testing.sample_context import SampleComponentProperties
+from jupiter.framework.testing.kept_invocation_recorder import (
+    KeptMutationInvocationRecorder,
+)
 from jupiter.framework.time_provider import TimeProvider
-from jupiter.framework.use_case import GuestReadonlyContext, GuestSession
+from jupiter.framework.use_case import EmptySession
 from jupiter.framework.use_case_io import (
     UseCaseArgsBase,
     UseCaseResultBase,
@@ -30,22 +33,50 @@ from jupiter.framework.use_case_io import (
     use_case_result,
 )
 from jupiter.framework.value import EnumValue
+from octopon.core import config
+from octopon.core.app import (
+    AppComponent,
+    AppCore,
+    AppDistribution,
+    AppPlatform,
+    AppShell,
+    AppVersion,
+)
 from octopon.core.config import (
+    OctoponBackgroundMutationContext,
+    OctoponBackgroundMutationUseCase,
+    OctoponComponentProperties,
     OctoponGlobalProperties,
+    OctoponGuestMutationContext,
+    OctoponGuestMutationUseCase,
+    OctoponGuestReadonlyContext,
     OctoponGuestReadonlyUseCase,
+    OctoponGuestSession,
+    OctoponLoggedInMutationContext,
+    OctoponLoggedInMutationUseCase,
+    OctoponLoggedInReadonlyContext,
+    OctoponLoggedInReadonlyUseCase,
+    OctoponLoggedInSession,
+    OctoponPorts,
+    OctoponTransactionalLoggedInMutationUseCase,
+    OctoponTransactionalLoggedInReadOnlyUseCase,
     build_global_properties,
-    build_postgres_connection,
-    load_config_files,
-    required_variable,
+    load_config_project_env,
 )
 from octopon.core.env import Env
 from octopon.core.instance import Instance
-from octopon.core.testing.config import make_global_properties
+from octopon.core.testing.config import (
+    FakeDatabaseCheck,
+    make_component_properties,
+    make_global_properties,
+)
 from octopon.core.universe import Universe
-from sqlalchemy import Connection, MetaData
 
 _STAMPER = AuthTokenStamper("a secret that is long enough for a test", TimeProvider())
 _USER = EntityId("7")
+_CRON = OctoponComponentProperties.for_cron(
+    AppComponent("CleanUp"), AppVersion("1.0.0")
+)
 
 
 @pytest.mark.parametrize(
@@ -54,8 +85,8 @@ _USER = EntityId("7")
         (None, None, True),
         ([Env.LOCAL, Env.STAGING], None, True),
         ([Env.PRODUCTION], None, False),
-        (None, [Env.PRODUCTION], True),
-        (None, [Env.LOCAL], False),
+        (None, [Env.PRODUCTION, Env.STAGING], True),
+        (None, [Env.PRODUCTION, Env.LOCAL], False),
         ([Env.LOCAL], [Env.LOCAL], False),
     ],
 )
@@ -66,144 +97,104 @@ def test_allows_what_is_for_its_environment(
     assert make_global_properties().allows(only_for, excluded) == allowed
 
 
+@pytest.mark.parametrize(
+    ("core", "allowed"), [(AppCore.WEBUI, True), (AppCore.API, False)]
+)
+def test_allows_what_is_for_the_app(core: AppCore, allowed: bool) -> None:
+    """Which is one of those it is for, and not one that it is not for."""
+    app = make_component_properties(core)
+    assert app.allows([AppCore.WEBUI], None) == allowed
+    assert app.allows(None, [AppCore.API]) == allowed
+
+
+def test_everything_an_app_is_can_be_asked_for() -> None:
+    """Each has to be right."""
+    app = make_component_properties()
+    assert app.allows(
+        [AppShell.BROWSER, AppPlatform.DESKTOP_MACOS, AppDistribution.WEB],
+        [AppShell.API, AppPlatform.MOBILE_IOS, AppDistribution.API],
+    )
+    assert not app.allows([AppShell.BROWSER, AppPlatform.MOBILE_IOS], None)
+
+
+def test_a_cron_is_no_app() -> None:
+    """So what is only for some app is not for it, and nothing leaves it out."""
+    assert not _CRON.allows([AppCore.WEBUI], None)
+    assert _CRON.allows(None, [AppCore.WEBUI])
+    with pytest.raises(Exception, match="App component cannot be used for cron"):
+        OctoponComponentProperties.for_cron(AppComponent.app(), AppVersion("1.0.0"))
+
+
+def test_what_is_not_known_cannot_be_asked_for() -> None:
+    """The deployment does not know the app, and the app does not know the deployment."""
+    with pytest.raises(Exception, match="Invalid filter type"):
+        make_global_properties().allows([AppCore.WEBUI], None)
+    with pytest.raises(Exception, match="Invalid filter type"):
+        make_component_properties().allows(None, [Env.LOCAL])
+
+
+def test_history_says_what_a_change_came_from() -> None:
+    """All of what the app is, or only which cron."""
+    assert (
+        make_component_properties().as_event_source()
+        == "App:webui:browser:desktop-macos:web@1.2.3"
+    )
+    assert _CRON.as_event_source() == "CleanUp@1.0.0"
+
+
 @pytest.fixture()
-def package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Where the code of a program is, a few folders below its config.
+def code(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The folder of some code, with a Config.global a few folders up from it.
 
     What gets read goes into an environment that is thrown away.
     """
     monkeypatch.setattr(os, "environ", os.environ.copy())
-    for name in ("SHARED", "OWN", "KEY"):
+    for name in (
+        *("PUBLIC_NAME", "DESCRIPTION", "UNIVERSE", "ENV", "INSTANCE", "VERSION"),
+        *("OWN", "KEY"),
+    ):
         os.environ.pop(name, None)
-    (tmp_path / "Config.global").write_text('SHARED="for all"\n')
-    (tmp_path / "program/code").mkdir(parents=True)
-    (tmp_path / "program/Config.project").write_text("OWN=1\nKEY=FAKEFAKE\n")
-    return tmp_path / "program/code"
+    (tmp_path / "Config.global").write_text(
+        'PUBLIC_NAME=ThoughtForge\nDESCRIPTION="A tool"\nUNIVERSE=dev\n'
+        "ENV=local\nINSTANCE=TO-FILL\nVERSION=1.2.3\n"
+    )
+    folder = tmp_path / "program/code"
+    folder.mkdir(parents=True)
+    monkeypatch.setattr(config, "__file__", str(folder / "config.py"))
+    return folder
 
 
-def test_reads_what_is_shared_and_what_is_its_own(package: Path) -> None:
-    """Without a secret file, a key is a fake one."""
-    load_config_files(package)
-    assert os.environ["SHARED"] == "for all"
-    assert os.environ["OWN"] == "1"
-    assert os.environ["KEY"] == "FAKEFAKE"
-
-
-def test_what_is_set_wins(package: Path) -> None:
-    """Over both of the files that are in git."""
-    os.environ["SHARED"] = "mine"
-    os.environ["OWN"] = "2"
-    load_config_files(package)
-    assert os.environ["SHARED"] == "mine"
-    assert os.environ["OWN"] == "2"
-
-
-def test_a_real_key_wins(package: Path) -> None:
-    """Over the fake one, and only that."""
-    (package.parent / "Config.project.secret").write_text("KEY=real\n")
-    load_config_files(package)
-    assert os.environ["KEY"] == "real"
-    assert os.environ["OWN"] == "1"
-
-
-def test_a_required_variable_is_given_as_it_is(monkeypatch: pytest.MonkeyPatch) -> None:
-    """As it is."""
-    monkeypatch.setenv("SOMETHING", " a=b ")
-    assert required_variable("SOMETHING") == " a=b "
-
-
-def test_a_required_variable_cannot_be_missing_or_empty(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """And says what that is."""
-    monkeypatch.delenv("SOMETHING", raising=False)
-    with pytest.raises(ValueError, match="SOMETHING is not set"):
-        required_variable("SOMETHING")
-    monkeypatch.setenv("SOMETHING", "")
-    with pytest.raises(ValueError, match="SOMETHING is not set"):
-        required_variable("SOMETHING")
-
-
-def test_global_properties_are_read_from_the_environment(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Every part of it."""
-    for name, value in {
-        "PUBLIC_NAME": "ThoughtForge",
-        "DESCRIPTION": "A tool",
-        "UNIVERSE": "thoughtforge",
-        "ENV": "staging",
-        "INSTANCE": "main",
-        "VERSION": "1.2.3",
-    }.items():
-        monkeypatch.setenv(name, value)
+def test_the_global_properties_are_what_the_config_says(code: Path) -> None:
+    """Unless it is set to something else already."""
+    os.environ["INSTANCE"] = "mine"
     assert build_global_properties() == OctoponGlobalProperties(
         public_name="ThoughtForge",
         description="A tool",
-        universe=Universe("thoughtforge"),
-        env=Env.STAGING,
-        instance=Instance("main"),
-        version="1.2.3",
+        universe=Universe("dev"),
+        env=Env.LOCAL,
+        instance=Instance("mine"),
+        version=AppVersion("1.2.3"),
     )
 
 
-def _tables(connection: Connection) -> dict[str, list[tuple[object, ...]]]:
-    """What the columns, keys and unique indexes of each table are."""
-    metadata = MetaData()
-    metadata.reflect(connection)
-    return {
-        table.name: [
-            *((c.name, str(c.type), c.nullable, c.primary_key) for c in table.columns),
-            *sorted(
-                (str(i.name), *(c.name for c in i.columns))
-                for i in table.indexes
-                if i.unique
-            ),
-        ]
-        for table in metadata.sorted_tables
-    }
+def test_a_program_has_a_config_of_its_own(code: Path) -> None:
+    """In which a key is a fake one, and what is set already wins."""
+    project = code / "Config.project"
+    project.write_text("OWN=1\nKEY=FAKEFAKE\n")
+    os.environ["OWN"] = "2"
+    load_config_project_env(project)
+    assert os.environ["OWN"] == "2"
+    assert os.environ["KEY"] == "FAKEFAKE"
 
 
-async def test_the_migrations_make_what_the_framework_keeps_its_log_in(
-    postgres_server: PostgresServer,
-) -> None:
-    """The same tables as the framework would make by itself, and they can be used."""
-    migrated = build_postgres_connection(await postgres_server.database_from())
-    by_itself = build_postgres_connection(await postgres_server.database_from())
-    codecs = ModuleExplorerRealmCodecRegistry.build_from_module_root(octopon.core)
-    record = MutationInvocationRecord.build_success(
-        TraceId.new(),
-        MutationId.new(),
-        Timestamp.from_components(2026, 12, 30, 9, 0),
-        "guest",
-        "test@1",
-        "SomethingUseCase",
-        {"a": 1},
-    )
-    try:
-        await migrated.prepare()
-        # Nothing is left to do the second time.
-        await migrated.prepare()
-        engine = PostgresMutationInvocationStorageEngine(codecs, migrated)
-        await engine.initialize()
-        async with engine.get_unit_of_work() as uow:
-            log = uow.mutation_invocation_record_repository
-            await log.create(record)
-            assert await log.find_all([record.mutation_id]) == [record]
-
-        unmigrated = PostgresMutationInvocationStorageEngine(codecs, by_itself)
-        async with unmigrated.get_unit_of_work():
-            pass
-        async with by_itself.sql_engine.begin() as connection:
-            await connection.run_sync(unmigrated._metadata.create_all)
-            expected = await connection.run_sync(_tables)
-        async with migrated.sql_engine.connect() as connection:
-            tables = await connection.run_sync(_tables)
-        assert expected
-        assert {name: tables.get(name) for name in expected} == expected
-    finally:
-        await migrated.dispose()
-        await by_itself.dispose()
+def test_a_real_key_wins_over_the_fake_one(code: Path) -> None:
+    """From the file next to it."""
+    project = code / "Config.project"
+    project.write_text("OWN=1\nKEY=FAKEFAKE\n")
+    (code / "Config.project.secret").write_text("KEY=real\n")
+    load_config_project_env(project)
+    assert os.environ["OWN"] == "1"
+    assert os.environ["KEY"] == "real"
 
 
 @use_case_args
@@ -213,38 +204,205 @@ class _WhoArgs(UseCaseArgsBase):
 
 @use_case_result
 class _WhoResult(UseCaseResultBase):
-    """Who asked."""
+    """Who it was done for."""
 
-    user_ref_id: EntityId | None
+    who: str
 
 
-class _WhoUseCase(OctoponGuestReadonlyUseCase[_WhoArgs, _WhoResult]):
-    """Say who asks."""
-
+class _GuestMutationUseCase(OctoponGuestMutationUseCase[_WhoArgs, _WhoResult]):
     async def _execute(
-        self, context: GuestReadonlyContext, args: _WhoArgs
+        self,
+        progress_reporter: ProgressReporter,
+        context: OctoponGuestMutationContext,
+        args: _WhoArgs,
     ) -> _WhoResult:
-        token = context.auth_token
-        return _WhoResult(None if token is None else token.user_ref_id)
+        return _WhoResult(context.as_str())
 
 
-@pytest.mark.parametrize("user", [None, _USER])
-async def test_a_guest_use_case_knows_who_asks(user: EntityId | None) -> None:
-    """Somebody who is signed in, or anybody."""
-    use_case = _WhoUseCase(
-        ports=Mock(),
+class _GuestReadonlyUseCase(OctoponGuestReadonlyUseCase[_WhoArgs, _WhoResult]):
+    async def _execute(
+        self, context: OctoponGuestReadonlyContext, args: _WhoArgs
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+class _LoggedInMutationUseCase(OctoponLoggedInMutationUseCase[_WhoArgs, _WhoResult]):
+    async def _perform_mutation(
+        self,
+        progress_reporter: ProgressReporter,
+        context: OctoponLoggedInMutationContext,
+        args: _WhoArgs,
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+class _TransactionalMutationUseCase(
+    OctoponTransactionalLoggedInMutationUseCase[_WhoArgs, _WhoResult]
+):
+    async def _perform_transactional_mutation(
+        self,
+        uow: DomainUnitOfWork,
+        progress_reporter: ProgressReporter,
+        context: OctoponLoggedInMutationContext,
+        args: _WhoArgs,
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+class _LoggedInReadonlyUseCase(OctoponLoggedInReadonlyUseCase[_WhoArgs, _WhoResult]):
+    async def _execute(
+        self, context: OctoponLoggedInReadonlyContext, args: _WhoArgs
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+class _TransactionalReadonlyUseCase(
+    OctoponTransactionalLoggedInReadOnlyUseCase[_WhoArgs, _WhoResult]
+):
+    async def _perform_transactional_read(
+        self,
+        uow: DomainUnitOfWork,
+        context: OctoponLoggedInReadonlyContext,
+        args: _WhoArgs,
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+class _CleanUpUseCase(OctoponBackgroundMutationUseCase[_WhoArgs, _WhoResult]):
+    async def _execute(
+        self, context: OctoponBackgroundMutationContext, args: _WhoArgs
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+# The name of a cron comes from its class, and has to start with a capital.
+_CleanUpUseCase.__name__ = "CleanUpUseCase"
+
+
+def _ports() -> OctoponPorts:
+    """A database with nothing in it, that can be used in a transaction."""
+    unit_of_work = MagicMock(__aenter__=AsyncMock(), __aexit__=AsyncMock())
+    storage = Mock(get_unit_of_work=Mock(return_value=unit_of_work))
+    return OctoponPorts(
+        domain_storage_engine=storage, database_check=FakeDatabaseCheck(True)
+    )
+
+
+def _mutation(kind: Any, recorder: KeptMutationInvocationRecorder, **more: Any) -> Any:
+    """A use case that changes something."""
+    return kind(
+        ports=_ports(),
         global_properties=make_global_properties(),
-        time_provider=TimeProvider(),
+        time_provider=FixedTimeProvider(),
+        realm_codec_registry=Mock(),
+        concept_registry=Mock(),
+        invocation_recorder=recorder,
+        progress_reporter_factory=NoOpProgressReporterFactory(),
+        **more,
+    )
+
+
+def _readonly(kind: Any) -> Any:
+    """A use case that only reads."""
+    return kind(
+        ports=_ports(),
+        global_properties=make_global_properties(),
+        time_provider=FixedTimeProvider(),
         realm_codec_registry=Mock(),
         concept_registry=Mock(),
         invocation_reader=Mock(),
         auth_token_stamper=_STAMPER,
     )
-    token: AuthTokenExt | None = None
-    if user is not None:
-        token = _STAMPER.stamp_for_general_long(user).to_ext()
-    _, result = await use_case.execute(
-        GuestSession(SampleComponentProperties(), TraceId.new(), token),
+
+
+def _guest() -> OctoponGuestSession:
+    return OctoponGuestSession(make_component_properties(), TraceId.new(), None)
+
+
+def _logged_in() -> OctoponLoggedInSession:
+    token = _STAMPER.stamp_for_general_long(_USER).to_ext()
+    return OctoponLoggedInSession(make_component_properties(), TraceId.new(), token)
+
+
+@pytest.mark.parametrize(
+    ("kind", "session", "who"),
+    [
+        (_GuestMutationUseCase, _guest, "guest"),
+        (_LoggedInMutationUseCase, _logged_in, "user:7"),
+        (_TransactionalMutationUseCase, _logged_in, "user:7"),
+    ],
+)
+async def test_a_mutation_is_recorded_for_who_made_it(
+    kind: Any, session: Callable[[], Any], who: str
+) -> None:
+    """With the app that it was made in."""
+    recorder = KeptMutationInvocationRecorder()
+    use_case = _mutation(kind, recorder, auth_token_stamper=_STAMPER)
+    _, result = await use_case.execute(session(), _WhoArgs())
+    assert result == _WhoResult(who)
+    [record] = recorder.records
+    assert (record.name, record.context_str) == (kind.__name__, who)
+    assert record.source == make_component_properties().as_event_source()
+
+
+@pytest.mark.parametrize(
+    ("kind", "session", "who"),
+    [
+        (_GuestReadonlyUseCase, _guest, "guest"),
+        (_LoggedInReadonlyUseCase, _logged_in, "user:7"),
+        (_TransactionalReadonlyUseCase, _logged_in, "user:7"),
+    ],
+)
+async def test_something_is_read_for_who_asks(
+    kind: Any, session: Callable[[], Any], who: str
+) -> None:
+    """Somebody who is logged in, or anybody."""
+    _, result = await _readonly(kind).execute(session(), _WhoArgs())
+    assert result == _WhoResult(who)
+
+
+async def test_a_guest_can_be_logged_in() -> None:
+    """Then what they do can know who they are."""
+    session = _logged_in()
+    context, _ = await _readonly(_GuestReadonlyUseCase).execute(
+        OctoponGuestSession(
+            session.component_properties, session.trace_id, session.auth_token_ext
+        ),
         _WhoArgs(),
     )
-    assert result.user_ref_id == user
+    assert context.auth_token.user_ref_id == _USER
+
+
+async def test_a_background_job_is_recorded_for_the_system() -> None:
+    """Under the name of the job. It runs every hour, unless it says otherwise."""
+    recorder = KeptMutationInvocationRecorder()
+    use_case = _mutation(_CleanUpUseCase, recorder)
+    context, result = await use_case.execute(EmptySession(), _WhoArgs())
+    assert result == _WhoResult("system")
+    [record] = recorder.records
+    assert (record.context_str, record.source) == ("system", "CleanUp@1.2.3")
+    assert record.timestamp == DEFAULT_TEST_TIME
+    assert context.allows([Env.LOCAL]) is None
+    assert use_case.get_background_mutation_crontab() == "0 * * * *"
+
+
+def _token() -> AuthToken:
+    return _STAMPER.stamp_for_general_long(_USER)
+
+
+@pytest.mark.parametrize(
+    "context",
+    [
+        OctoponLoggedInMutationContext(Mock(), _token()),
+        OctoponLoggedInReadonlyContext(_token()),
+    ],
+    ids=["mutation", "readonly"],
+)
+def test_the_logs_know_who_is_logged_in(
+    context: OctoponLoggedInMutationContext | OctoponLoggedInReadonlyContext,
+) -> None:
+    """By their id alone. Nothing else can be asked of them yet."""
+    assert context.log_identity() == LogIdentity(user_id="7")
+    assert context.allows(None) is None
+    with pytest.raises(Exception, match="Invalid filter type"):
+        context.allows([Env.LOCAL])

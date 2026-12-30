@@ -5,7 +5,6 @@
 import asyncio
 import logging
 import sys
-from pathlib import Path
 
 import octopon.core
 import octopon.webapi.config
@@ -31,14 +30,12 @@ from octopon.core.config import (
     OctoponGlobalProperties,
     OctoponPorts,
     build_global_properties,
-    build_postgres_connection,
-    load_config_files,
 )
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
 from octopon.webapi.config import (
     OctoponWebApiAppForm,
     OctoponWebApiProperties,
-    build_service_properties,
+    build_web_api_properties,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -82,19 +79,24 @@ async def serve(
 def main() -> None:
     """Run the server until it is told to stop, or with --only-migrate, not at all."""
     LocalTelemetry().prepare()
-    load_config_files(Path(__file__).parent)
     global_properties = build_global_properties()
-    service_properties = build_service_properties(global_properties.env)
+    service_properties = build_web_api_properties(global_properties)
     LOGGER.info(
         "%s %s in universe %s, environment %s, instance %s",
         global_properties.public_name,
         global_properties.version,
         global_properties.universe,
-        global_properties.env.value,
+        global_properties.env,
         global_properties.instance,
     )
 
-    connection = build_postgres_connection(service_properties.postgres_db_url)
+    connection = PostgresConnection(
+        PostgresConnection.Config(
+            service_properties.postgres_db_url,
+            service_properties.alembic_ini_path,
+            service_properties.alembic_migrations_path,
+        )
+    )
     with asyncio.Runner() as runner:
         try:
             if "--only-migrate" in sys.argv:
