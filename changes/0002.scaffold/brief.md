@@ -36,3 +36,7 @@ And on approving that:
 
 > Yes, we should have an octopon prefix here for all these so pm2 doesn't get confused. Ditto,
 > the Config.global and the structure of config and secrets files is something to replicate
+
+And after seeing the framework, which has none of it:
+
+> Can you leave on the concept of universe ... it may yet prove useful for this app
