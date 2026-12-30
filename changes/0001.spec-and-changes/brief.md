@@ -20,3 +20,8 @@ From the build plan of 30 December 2026:
 The review was answered with "go with your recommendations". Those included the license and
 owner of Thrive, and `features` and `concepts` as folders, with users and rules in
 `spec/README.md`.
+
+Then, on seeing the first version:
+
+> We should not have a docs/adrs separate folder. Rather adrs are the sums of adrs recorded in
+> changes folders

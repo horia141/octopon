@@ -1,4 +1,4 @@
-# ADR 0001: The product is described next to its code
+# ADR: The product is described next to its code
 
 ## Status
 
@@ -15,7 +15,8 @@ approved and not built, only one of the two can hold.
 ## Decision
 
 - The product is described in `spec`, `stack`, `design` and `legal`, at the root of the
-  repository. Decisions are in `docs/adrs`.
+  repository. Decisions are with the change that made them
+  ([ADR](work-moves-in-changes.md)).
 - They say what should be true. Each element has a status, `planned`, `changing` or `built`, that
   says whether the code is there yet.
 - `spec` has a file for each feature and each concept. Users and rules are in its `README.md`.

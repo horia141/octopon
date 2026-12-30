@@ -3,7 +3,7 @@ status: done
 approved:
   on: 2026-12-30
   documents:
-    prd.md: 5fd98bb4527adcd27dc70c61bc48f1f900aa82544e0d8b6090f7651c2a2598b4
-    docs/adrs/0001.description-next-to-code.md: 9a736b262e8dc60dee3574b705b5960762a9ec611977f2f75dd2d939a404f16b
-    docs/adrs/0002.work-moves-in-changes.md: faf6ec40be12354cffcb44b74877f224eb24ff548a6bbc6870eb28abfc2c1f4a
-    docs/adrs/0003.elastic-license.md: 97fd443a3f289db66240939c5391eec35f674f1ae206f2cade3be66d5d2e9df2
+    prd.md: 40a55510eb7b7ec54e5c38ca960d98f04aaccc762c04b11e9542974c0d4c0422
+    adrs/description-next-to-code.md: c6657d86f4e40eb3e0b97ede148b683b85238612d97d1d80248e91efd4903b7d
+    adrs/elastic-license.md: e932f0d6cb9a444ba76134243a603fc0a5dc7cf37278eecc9fcbe5644572d7f5
+    adrs/work-moves-in-changes.md: 836a92d4557f6db4acf2db52c5a151e0746023ac8bae3803fcd9aff346c96aa7

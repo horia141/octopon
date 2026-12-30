@@ -11,8 +11,7 @@ built the way projects built with it are to be, starting with how it is describe
 | [`stack`](stack/README.md) | The components, how they are connected, and what they are made with |
 | [`design`](design/README.md) | What everything that people see has in common |
 | [`legal`](legal/README.md) | The license, privacy policy and the like |
-| [`changes`](changes/README.md) | Each piece of work: what was asked, and what was approved |
-| [`docs/adrs`](docs/adrs) | The decisions, and why they were made |
+| [`changes`](changes/README.md) | Each piece of work: what was asked, what was approved, and the decisions made, as ADRs in `changes/*/adrs` |
 
 ## Working on a change
 

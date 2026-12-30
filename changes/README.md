@@ -11,9 +11,11 @@ what the product is, and the changes how it got there.
 | `brief.md` | What was asked, in the words of whoever asked | Always |
 | `prd.md` | Why, and what changes in `spec`, `stack` and `legal` | Always. A small change needs a few lines |
 | `design.md` | What changes in `design` | If it is about how things look |
+| `adrs/<name>.md` | A decision: its status, context, decision and consequences | One for each decision that somebody would ask "why?" about |
 
-Decisions are ADRs in [`docs/adrs`](../docs/adrs), and only there. The PRD links to those that
-the change brings.
+ADRs are only here, with the change that made the decision. All decisions are the sum of those in
+the changes: `changes/*/adrs/*.md`. An ADR is known by its change and its name, such as
+`0001/elastic-license`.
 
 ## How it goes
 
@@ -46,7 +48,7 @@ approved:
   on: 2026-12-30
   documents:
     prd.md: <sha256>
-    docs/adrs/0002.work-moves-in-changes.md: <sha256>
+    adrs/work-moves-in-changes.md: <sha256>
 ```
 
 The checksums are of the files as approved. Before building, check that they still match. If

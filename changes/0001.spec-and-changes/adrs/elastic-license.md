@@ -1,4 +1,4 @@
-# ADR 0003: The code is under the Elastic License 2.0
+# ADR: The code is under the Elastic License 2.0
 
 ## Status
 
