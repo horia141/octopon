@@ -1,0 +1,6 @@
+---
+# For each component: its status, type, path, description, tech and connections.
+components: {}
+
+# What the components use, but is not part of ThoughtForge.
+external: {}

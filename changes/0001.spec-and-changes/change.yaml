@@ -1,0 +1,9 @@
+---
+status: done
+approved:
+  on: 2026-12-30
+  documents:
+    prd.md: 5fd98bb4527adcd27dc70c61bc48f1f900aa82544e0d8b6090f7651c2a2598b4
+    docs/adrs/0001.description-next-to-code.md: 9a736b262e8dc60dee3574b705b5960762a9ec611977f2f75dd2d939a404f16b
+    docs/adrs/0002.work-moves-in-changes.md: faf6ec40be12354cffcb44b74877f224eb24ff548a6bbc6870eb28abfc2c1f4a
+    docs/adrs/0003.elastic-license.md: 97fd443a3f289db66240939c5391eec35f674f1ae206f2cade3be66d5d2e9df2
