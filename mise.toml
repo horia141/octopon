@@ -10,7 +10,9 @@ uv = "0.11.32"
 # archives it has been published as since version 11.
 "github:pnpm/pnpm" = "11.0.9"
 # The unit tests start servers of their own from this. It is the version in `src/Config.global`.
-postgres = "18.7"
+# Not just "postgres", which a plugin of that name takes over, such as the one that Thrive uses.
+# That compiles it, and needs more tools for it.
+"conda:postgresql" = "18.7"
 
 [env]
 # uv makes this with the Python from above, and what it installs is on the path of every task.
