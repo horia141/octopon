@@ -1,0 +1,20 @@
+# The tools, each at a fixed version, and where the tasks are.
+min_version = "2026.12.0"
+
+[tools]
+node = "22.24.0"
+python = "3.13.18"
+shellcheck = "0.11.0"
+uv = "0.11.32"
+# From pnpm's own releases: the registry that mise's "pnpm" comes from does not know the
+# archives it has been published as since version 11.
+"github:pnpm/pnpm" = "11.0.9"
+
+[env]
+# uv makes this with the Python from above, and what it installs is on the path of every task.
+UV_PROJECT_ENVIRONMENT = "{{ config_root }}/.build-cache/venv"
+UV_PYTHON_PREFERENCE = "only-system"
+_.path = [".build-cache/venv/bin"]
+
+[task_config]
+includes = ["tasks", "root.mise.toml"]

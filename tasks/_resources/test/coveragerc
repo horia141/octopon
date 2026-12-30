@@ -1,0 +1,27 @@
+# The coverage config for the unit tests of every Python package (`mise run test`).
+[run]
+data_file = .build-cache/test/coverage/python/.coverage
+relative_files = true
+branch = true
+omit =
+    */*.test.py
+    */conftest.py
+    */config.py
+    */migrations/*
+    # What tests are built on, which is not tested itself.
+    */testing/*
+
+[report]
+# Every line and every branch. What no test can reach is deleted, and not excluded.
+fail_under = 100
+exclude_also =
+    # The end of an exhaustive `match` or `if`, which the type checker proves cannot run.
+    assert_never\(
+    # A whole file that only wires a program together, which the browser test runs instead.
+    (?s:\A.*?\n# Wiring: .*\Z)
+include_namespace_packages = true
+skip_empty = true
+precision = 1
+
+[html]
+directory = .build-cache/test/coverage/python/html

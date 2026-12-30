@@ -1,2 +1,10 @@
 ---
-status: draft
+status: approved
+approved:
+  on: 2026-12-30
+  documents:
+    prd.md: 902d7f30b51a686d3f76a76995fb6c2df439f0967a7dc173405ba6b2f73653f1
+    adrs/framework-copied-from-thrive.md: c913947697806267c563d249a67e88146df8269f1e4bf92da3d4c834bc06bf43
+    adrs/one-repository-set-up-like-thrive.md: 9014ef7743651d5425d62aaa5151bb2aa3c12d045f02ae00c53ca8d8e484fbef
+    adrs/one-server-with-modules.md: f2b965400ca9173eb9a0286006d3dbe629ae2fb740863d6221590a1f819fabd3
+    adrs/postgres-only.md: e3ff4a5fa3dc850e0f248a9f7f55c5e2e7ff7d55d0ef154d4e2a4a54f60adebf

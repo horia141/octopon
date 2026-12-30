@@ -1,0 +1,8 @@
+---
+packages: []
+
+nodeLinker: hoisted
+
+# The only packages that may run a script when they are installed.
+allowBuilds:
+  esbuild: true
