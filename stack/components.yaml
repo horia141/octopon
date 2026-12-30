@@ -4,8 +4,7 @@
 
 components:
   framework:
-    status: planned
-    change: "0002"
+    status: built
     type: library
     path: src/alib/py/framework
     description: >-

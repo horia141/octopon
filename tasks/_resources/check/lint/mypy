@@ -20,5 +20,14 @@ strict_equality = True
 pretty = True
 
 # Fakes and builders stand in for anything.
-[mypy-*.test]
+[mypy-*.test,*.testing.*]
 disallow_any_explicit = False
+
+# These put decorators around use cases of every type, or hand over to a library that takes
+# anything.
+[mypy-jupiter.framework.appform.*,jupiter.framework.service.mcp.*]
+disallow_any_explicit = False
+
+# They have no types.
+[mypy-apscheduler.*]
+ignore_missing_imports = True
