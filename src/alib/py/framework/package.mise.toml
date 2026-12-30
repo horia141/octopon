@@ -1,0 +1,52 @@
+# The tasks of the framework. `check` runs its `lint`, and `lint:fix` its `fix`, as for every package.
+
+["package:src:alib:py:framework:lint:black"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.py' -- black --check --quiet"
+
+["package:src:alib:py:framework:lint:ruff"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.py' -- ruff check --quiet"
+
+["package:src:alib:py:framework:lint:pyflakes"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.py' -- pyflakes"
+
+["package:src:alib:py:framework:lint:mypy"]
+hide = true
+run = "bash tasks/_resources/check/lint/mypy.sh src/alib/py/framework"
+
+["package:src:alib:py:framework:lint:bandit"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.py' ':!src/alib/py/framework/*.test.py' -- bandit --quiet --ini=tasks/_resources/check/lint/bandit.ini"
+
+["package:src:alib:py:framework:lint:pydocstyle"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.py' ':!src/alib/py/framework/*.test.py' -- pydocstyle --config=tasks/_resources/check/lint/pydocstyle"
+
+["package:src:alib:py:framework:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:alib:py:framework:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:src:alib:py:framework:lint"]
+description = "Check src/alib/py/framework"
+depends = ["package:src:alib:py:framework:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:src:alib:py:framework:fix"]
+description = "Fix what can be fixed automatically in src/alib/py/framework"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.py' -- autoflake --config=tasks/_resources/check/lint/autoflake",
+  "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.py' -- ruff check --quiet --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.py' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/alib/py/framework/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+["package:src:alib:py:framework:test"]
+description = "Run the unit tests of src/alib/py/framework, with coverage"
+run = "bash tasks/_resources/test/python.sh src/alib/py/framework"

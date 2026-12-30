@@ -11,10 +11,11 @@ from jupiter.framework.auth.auth_token_ext import AuthTokenExt
 from jupiter.framework.base.trace_id import TRACE_ID_HEADER, TraceId
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.time_provider import PerRequestTimeProvider
-from octopon.core.config import OctoponComponentProperties, OctoponPorts
+from octopon.core.config import OctoponPorts
 from octopon.core.env import Env
 from octopon.core.testing.config import FakeDatabaseCheck, make_global_properties
 from octopon.webapi.config import (
+    OctoponComponentProperties,
     OctoponGuestMutationCommand,
     OctoponGuestReadonlyCommand,
     OctoponLoggedInMutationCommand,
@@ -32,6 +33,19 @@ def _make_request(headers: dict[str, str]) -> Request:
     """A request with these headers, and nothing else."""
     raw = [(name.lower().encode(), value.encode()) for name, value in headers.items()]
     return Request({"type": "http", "headers": raw})
+
+
+def test_history_has_its_name_and_version() -> None:
+    """So that a change can be traced to a release."""
+    properties = OctoponComponentProperties("webapi", "1.2.3")
+    assert properties.as_event_source() == "webapi@1.2.3"
+
+
+def test_every_program_can_do_everything() -> None:
+    """Whatever it is asked."""
+    properties = OctoponComponentProperties("webapi", "1.2.3")
+    assert properties.allows(None, None)
+    assert properties.allows([Env.LOCAL], [Env.LOCAL])
 
 
 @pytest.fixture(autouse=True)

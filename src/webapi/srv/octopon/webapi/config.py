@@ -13,6 +13,7 @@ from jupiter.framework.appform.webapi.commands import (
 )
 from jupiter.framework.auth.auth_token_ext import AuthTokenExt
 from jupiter.framework.base.trace_id import TRACE_ID_HEADER, TraceId
+from jupiter.framework.component_properties import ComponentProperties
 from jupiter.framework.service_properties import ServiceProperties
 from jupiter.framework.use_case import (
     GuestMutationContext,
@@ -26,8 +27,8 @@ from jupiter.framework.use_case import (
     LoggedInSession,
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
+from jupiter.framework.value import EnumValue
 from octopon.core.config import (
-    OctoponComponentProperties,
     OctoponGlobalProperties,
     OctoponGuestReadonlyUseCase,
     OctoponPorts,
@@ -44,7 +45,7 @@ _GuestMutationT = TypeVar(
     bound=GuestMutationUseCase[
         OctoponPorts,
         OctoponGlobalProperties,
-        OctoponComponentProperties,
+        ComponentProperties,
         GuestSession,
         GuestMutationContext,
         UseCaseArgsBase,
@@ -60,7 +61,7 @@ _LoggedInMutationT = TypeVar(
     bound=LoggedInMutationUseCase[
         OctoponPorts,
         OctoponGlobalProperties,
-        OctoponComponentProperties,
+        ComponentProperties,
         LoggedInSession,
         LoggedInMutationContext,
         UseCaseArgsBase,
@@ -72,13 +73,31 @@ _LoggedInReadonlyT = TypeVar(
     bound=LoggedInReadonlyUseCase[
         OctoponPorts,
         OctoponGlobalProperties,
-        OctoponComponentProperties,
+        ComponentProperties,
         LoggedInSession,
         LoggedInReadonlyContext,
         UseCaseArgsBase,
         UseCaseResultBase | None,
     ],
 )
+
+
+@dataclass(frozen=True)
+class OctoponComponentProperties(ComponentProperties):
+    """The program that something was asked through, such as the web API."""
+
+    component: str
+    version: str
+
+    def allows(
+        self, only_for: list[EnumValue] | None, excluded: list[EnumValue] | None
+    ) -> bool:
+        """Every program can do everything, as nothing tells them apart yet."""
+        return True
+
+    def as_event_source(self) -> str:
+        """How it is called in the history of what it changed."""
+        return f"{self.component}@{self.version}"
 
 
 @dataclass(frozen=True)

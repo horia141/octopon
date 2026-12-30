@@ -59,24 +59,6 @@ class OctoponGlobalProperties(GlobalProperties):
         )
 
 
-@dataclass(frozen=True)
-class OctoponComponentProperties(ComponentProperties):
-    """The program that something was asked through, such as the web API."""
-
-    component: str
-    version: str
-
-    def allows(
-        self, only_for: list[EnumValue] | None, excluded: list[EnumValue] | None
-    ) -> bool:
-        """Every program can do everything, as nothing tells them apart yet."""
-        return True
-
-    def as_event_source(self) -> str:
-        """How it is called in the history of what it changed."""
-        return f"{self.component}@{self.version}"
-
-
 def load_config_files(package: Path) -> None:
     """Read the config files of the program in a folder, or in one above it.
 
@@ -128,7 +110,7 @@ class OctoponGuestReadonlyUseCase(
     GuestReadonlyUseCase[
         OctoponPorts,
         OctoponGlobalProperties,
-        OctoponComponentProperties,
+        ComponentProperties,
         GuestSession,
         GuestReadonlyContext,
         _ArgsT,

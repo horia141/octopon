@@ -70,8 +70,10 @@ has the steps. The ones that matter most:
   checksums, and the elements of the spec, design and stack to the changes they name.
 - A package imports only those below it: the framework, then the core, then the programs. One module
   of the core reaches another only through what is in its `public` package.
-- A new package needs no tasks of its own. List it in `pyproject.toml` or `pnpm-workspace.yaml`,
-  and the tasks find it.
+- Each package has its tasks in a `package.mise.toml`, such as `mise run package:src:core:lint`,
+  `:fix` and `:test`. `check`, `lint:fix` and `test` run those of all, and `root.mise.toml` has the
+  rest. A new package copies the file of another, and is listed in `mise.toml`, and in
+  `pyproject.toml` or `pnpm-workspace.yaml`.
 - A tool in `mise.toml` has a fixed version.
 
 ## Running it

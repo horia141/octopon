@@ -4,8 +4,9 @@ from unittest.mock import Mock
 
 import pytest
 from jupiter.framework.base.trace_id import TraceId
+from jupiter.framework.testing.sample_context import SampleComponentProperties
 from jupiter.framework.use_case import GuestSession
-from octopon.core.config import OctoponComponentProperties, OctoponPorts
+from octopon.core.config import OctoponPorts
 from octopon.core.health.use_case.health_check import (
     HealthCheckArgs,
     HealthCheckResult,
@@ -27,7 +28,7 @@ async def test_says_whether_the_database_works(works: bool) -> None:
         auth_token_stamper=Mock(),
     )
     _, result = await use_case.execute(
-        GuestSession(OctoponComponentProperties("test", "1"), TraceId.new(), None),
+        GuestSession(SampleComponentProperties(), TraceId.new(), None),
         HealthCheckArgs(),
     )
     assert result == HealthCheckResult(database_works=works)

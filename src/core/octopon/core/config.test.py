@@ -20,6 +20,7 @@ from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
 )
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.testing.postgres_server import PostgresServer
+from jupiter.framework.testing.sample_context import SampleComponentProperties
 from jupiter.framework.time_provider import TimeProvider
 from jupiter.framework.use_case import GuestReadonlyContext, GuestSession
 from jupiter.framework.use_case_io import (
@@ -30,7 +31,6 @@ from jupiter.framework.use_case_io import (
 )
 from jupiter.framework.value import EnumValue
 from octopon.core.config import (
-    OctoponComponentProperties,
     OctoponGlobalProperties,
     OctoponGuestReadonlyUseCase,
     build_global_properties,
@@ -64,19 +64,6 @@ def test_allows_what_is_for_its_environment(
 ) -> None:
     """And what does not say what it is for."""
     assert make_global_properties().allows(only_for, excluded) == allowed
-
-
-def test_history_has_its_name_and_version() -> None:
-    """So that a change can be traced to a release."""
-    properties = OctoponComponentProperties("webapi", "1.2.3")
-    assert properties.as_event_source() == "webapi@1.2.3"
-
-
-def test_every_program_can_do_everything() -> None:
-    """Whatever it is asked."""
-    properties = OctoponComponentProperties("webapi", "1.2.3")
-    assert properties.allows(None, None)
-    assert properties.allows([Env.LOCAL], [Env.LOCAL])
 
 
 @pytest.fixture()
@@ -257,7 +244,7 @@ async def test_a_guest_use_case_knows_who_asks(user: EntityId | None) -> None:
     if user is not None:
         token = _STAMPER.stamp_for_general_long(user).to_ext()
     _, result = await use_case.execute(
-        GuestSession(OctoponComponentProperties("test", "1"), TraceId.new(), token),
+        GuestSession(SampleComponentProperties(), TraceId.new(), token),
         _WhoArgs(),
     )
     assert result.user_ref_id == user
