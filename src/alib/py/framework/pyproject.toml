@@ -1,0 +1,31 @@
+[project]
+name = "jupiter-framework"
+version = "0.1.0"
+description = "The application framework for Jupiter"
+authors = [{ name = "Mike Bestcat", email = "mike@get-thriving.com" }]
+requires-python = ">=3.13,<4"
+readme = "README.md"
+license = "Elastic-2.0"
+dependencies = [
+    "apscheduler>=3.11.0,<4",
+    "mcp>=2.3.0",
+    "sentry-sdk>=2.49.0",
+]
+
+[project.urls]
+Homepage = "https://get-thriving.com"
+Repository = "https://github.com/get-thriving/thrive"
+Documentation = "https://docs.get-thriving.com"
+
+[tool.hatch.build.targets.sdist]
+include = ["jupiter"]
+
+[tool.hatch.build.targets.sdist.force-include]
+"jupiter/framework/py.typed" = "jupiter/framework/py.typed"
+
+[tool.hatch.build.targets.wheel]
+include = ["jupiter"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
