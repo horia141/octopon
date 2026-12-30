@@ -38,8 +38,8 @@ And as external: Postgres, and Redis. Nothing uses Redis before step D.
 4. **Server.** Health is a guest readonly use case that reads from the database, and says
    whether that worked. The framework's own `/healthz` stays, and only says that the process is
    up. The server joins `run:srv`, and migrates the database when it starts. `run:db:migrate`
-   does only that. The environments are in `forge.core`, and
-   so is what reads the config files.
+   does only that. The universe, environment and instance are in `forge.core`, and so is what
+   reads the config files. `UNIVERSE` joins the other two in `src/Config.global`.
 5. **Client generation.** `mise run generate-client-code`. A check fails if the client in git is
    not what the server gives.
 6. **Web UI and landing.** A page each. The one of the web UI shows the result of health. Both
@@ -61,7 +61,7 @@ sites working, and CI is green. A second instance can run next to the first.
 - [One repository, set up like Thrive](adrs/one-repository-set-up-like-thrive.md).
 - [The framework is copied from Thrive, without SQLite](adrs/framework-copied-from-thrive.md).
 - [Postgres only, and tests start their own](adrs/postgres-only.md).
-- [Environments and instances, as in Thrive](adrs/environments-and-instances.md).
+- [Universes, environments and instances, as in Thrive](adrs/environments-and-instances.md).
 - [Config and secrets files, as in Thrive](adrs/config-and-secrets-files.md).
 - [One server process, with modules](adrs/one-server-with-modules.md).
 

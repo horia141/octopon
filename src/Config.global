@@ -2,6 +2,8 @@
 # only lines of NAME=value. A variable that is set already wins over what is here.
 PUBLIC_NAME=ThoughtForge
 DESCRIPTION="A tool to build, iterate on and operate software with AI agents"
+# Who runs this copy: dev on the machine of a developer, and thoughtforge where we host it.
+UNIVERSE=dev
 # local, staging or production
 ENV=local
 INSTANCE=TO-FILL
