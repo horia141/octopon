@@ -1,5 +1,3 @@
-# The tasks that are only a command or two.
-
 # The parts of `install`, `check` and `lint:fix`. Each linter runs over every package at once,
 # on the files that git knows or would add, so a new package needs no tasks of its own.
 
@@ -10,6 +8,11 @@ run = "uv sync --all-packages"
 ["install:node"]
 hide = true
 run = "pnpm install"
+
+# For the keys that tasks need. Nothing has one yet.
+["install:secrets"]
+hide = true
+run = "mkdir -p secrets && touch secrets/Config.secrets"
 
 ["lint:black"]
 hide = true
@@ -64,21 +67,4 @@ run = [
   "bash tasks/_resources/check/lint/over.sh '*.py' -- black --quiet",
   "bash tasks/_resources/check/lint/over.sh '*.toml' -- pnpm exec eslint --fix",
   "bash tasks/_resources/check/lint/over.sh '*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
-]
-
-# What runs next to ThoughtForge on this machine: see compose.yaml.
-["services:start"]
-description = "Start Postgres and Redis, and wait until they are ready"
-run = "docker compose up --detach --wait"
-
-["services:stop"]
-description = "Stop Postgres and Redis, and keep their data"
-run = "docker compose down"
-
-["services:reset"]
-description = "Delete the data of Postgres and Redis, and start them empty"
-confirm = { message = "This deletes everything in the local Postgres and Redis. Go on?", default = "no" }
-run = [
-  "docker compose down --volumes",
-  "docker compose up --detach --wait",
 ]

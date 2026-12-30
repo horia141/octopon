@@ -1,0 +1,11 @@
+# What is the same for every program. The programs and the tasks both read this file, so it has
+# only lines of NAME=value. A variable that is set already wins over what is here.
+PUBLIC_NAME=ThoughtForge
+DESCRIPTION="A tool to build, iterate on and operate software with AI agents"
+# local, staging or production
+ENV=local
+INSTANCE=TO-FILL
+VERSION=0.1.0
+# The images that a local instance runs. The programs do not use these.
+POSTGRES_VERSION=18.7
+REDIS_VERSION=8.12.2

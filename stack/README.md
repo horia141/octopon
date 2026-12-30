@@ -21,4 +21,6 @@ browser ── landing
 mise installs the tools and runs the tasks. uv manages the Python packages, and pnpm the
 TypeScript ones.
 
-Postgres and Redis run in Docker Compose, and can only be reached from the same machine.
+On a developer's machine, ThoughtForge runs as an instance: a copy with data of its own, of which
+there can be several at once. pm2 runs its processes, with Postgres and Redis in Docker, and only
+the same machine can reach those two.

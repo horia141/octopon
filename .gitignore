@@ -3,11 +3,9 @@
 node_modules/
 __pycache__/
 
-# Settings of one machine
-mise.local.toml
-
 # Keys and passwords
 secrets/
+Config.project.secret
 .env
 
 .DS_Store
