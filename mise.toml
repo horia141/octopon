@@ -10,14 +10,19 @@ uv = "0.11.32"
 # archives it has been published as since version 11.
 "github:pnpm/pnpm" = "11.0.9"
 # The unit tests start servers of their own from this. It is the version in `src/Config.global`.
-# Not just "postgres", which a plugin of that name takes over, such as the one that Thrive uses.
-# That compiles it, and needs more tools for it.
-"conda:postgresql" = "18.7"
+# As in Thrive, it is compiled, which takes a few minutes the first time.
+postgres = "18.7"
+
+[plugins]
+# Without this, mise would take a different Postgres where the plugin is not installed yet.
+postgres = "https://github.com/mise-plugins/mise-postgres#dcbda94a5229b6906ecf87460584739d965d9ca0"
 
 [env]
 # uv makes this with the Python from above, and what it installs is on the path of every task.
 UV_PROJECT_ENVIRONMENT = "{{ config_root }}/.build-cache/venv"
 UV_PYTHON_PREFERENCE = "only-system"
+# ICU sorts text by language. No test needs it, and it takes more libraries to compile.
+POSTGRES_EXTRA_CONFIGURE_OPTIONS = "--without-icu"
 _.path = [".build-cache/venv/bin"]
 
 [task_config]

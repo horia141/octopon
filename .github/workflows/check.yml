@@ -23,11 +23,15 @@ jobs:
     name: Check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Only the tests need it, and it takes minutes to compile.
+      MISE_DISABLE_TOOLS: postgres
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           version: 2026.12.22
+          cache_key_prefix: mise-v1-check
       - run: mise run install
       - run: mise run check
 
@@ -37,8 +41,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - name: Install what Postgres is compiled with
+        run: >-
+          sudo apt-get install -y --no-install-recommends
+          build-essential libssl-dev libreadline-dev zlib1g-dev uuid-dev
       - uses: jdx/mise-action@v5
         with:
           version: 2026.12.22
+          # The compiled Postgres is kept with the tools, for the next run.
+          cache_key_prefix: mise-v1-test
       - run: mise run install
       - run: mise run test
