@@ -1,6 +1,6 @@
 """Finding out whether ThoughtForge works."""
 
-from forge.core.guest_readonly_use_case import ForgeGuestReadonlyUseCase
+from forge.core.config import ForgeGuestReadonlyUseCase
 from jupiter.framework.use_case import GuestReadonlyContext
 from jupiter.framework.use_case_io import (
     UseCaseArgsBase,

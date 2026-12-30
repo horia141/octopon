@@ -42,6 +42,9 @@ has the steps. The ones that matter most:
 
 - **One definition per file.** A use case is in a file of its own with its args and result, and
   so is each entity, value and enum. The file is named after it.
+- **Few files with just one function.** Put a function in the file of what it is about, or of what
+  uses it. How the core configures the framework is all in `forge/core/config.py`: its ports and
+  properties, and the bases of its use cases. How a program does is all in its own `config.py`.
 - **Each source file has a test file next to it**, `foo.test.py` for `foo.py` and `foo.test.ts`
   for `foo.ts`, which tests only that file.
 - **Every line and branch of the Python code is tested**, and nearly every line of the TypeScript

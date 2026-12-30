@@ -33,4 +33,4 @@ else
 fi
 
 log info "Migrating the database of instance $instance"
-POSTGRES_DB_URL="$url" python -m forge.webapi.migrate
+POSTGRES_DB_URL="$url" python -m forge.webapi.main --only-migrate

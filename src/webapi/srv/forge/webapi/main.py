@@ -8,16 +8,20 @@ import sys
 from pathlib import Path
 
 import forge.core
-import forge.webapi.commands
-from forge.core.build_global_properties import build_global_properties
-from forge.core.build_postgres_connection import build_postgres_connection
-from forge.core.global_properties import ForgeGlobalProperties
+import forge.webapi.config
+from forge.core.config import (
+    ForgeGlobalProperties,
+    ForgePorts,
+    build_global_properties,
+    build_postgres_connection,
+    load_config_files,
+)
 from forge.core.health.impl.postgres_database_check import PostgresDatabaseCheck
-from forge.core.load_config_files import load_config_files
-from forge.core.ports import ForgePorts
-from forge.webapi.app_form import ForgeWebApiAppForm
-from forge.webapi.build_service_properties import build_service_properties
-from forge.webapi.service_properties import ForgeWebApiProperties
+from forge.webapi.config import (
+    ForgeWebApiAppForm,
+    ForgeWebApiProperties,
+    build_service_properties,
+)
 from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.concepts.standard import ModuleExplorerConceptRegistry
 from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
@@ -69,14 +73,14 @@ async def serve(
         PersistentMutationInvocationRecorder(mutation_log),
         WebsocketProgressReporterFactory(),
         AuthTokenStamper(service_properties.auth_token_secret, time_provider),
-        forge.webapi.commands,
+        forge.webapi.config,
         forge.core,
     )
     await app_form.run(sys.argv)
 
 
 def main() -> None:
-    """Run the server until it is told to stop."""
+    """Run the server until it is told to stop, or with --only-migrate, not at all."""
     LocalTelemetry().prepare()
     load_config_files(Path(__file__).parent)
     global_properties = build_global_properties()
@@ -93,7 +97,11 @@ def main() -> None:
     connection = build_postgres_connection(service_properties.postgres_db_url)
     with asyncio.Runner() as runner:
         try:
-            runner.run(serve(global_properties, service_properties, connection))
+            if "--only-migrate" in sys.argv:
+                runner.run(connection.prepare())
+                LOGGER.info("The database has every migration")
+            else:
+                runner.run(serve(global_properties, service_properties, connection))
         except KeyboardInterrupt:
             LOGGER.info("Stopped")
         finally:

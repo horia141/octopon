@@ -3,15 +3,13 @@
 from unittest.mock import Mock
 
 import pytest
-from forge.core.component_properties import ForgeComponentProperties
+from forge.core.config import ForgeComponentProperties, ForgePorts
 from forge.core.health.use_case.health_check import (
     HealthCheckArgs,
     HealthCheckResult,
     HealthCheckUseCase,
 )
-from forge.core.ports import ForgePorts
-from forge.core.testing.fake_database_check import FakeDatabaseCheck
-from forge.core.testing.global_properties import make_global_properties
+from forge.core.testing.config import FakeDatabaseCheck, make_global_properties
 from jupiter.framework.base.trace_id import TraceId
 from jupiter.framework.use_case import GuestSession
 
