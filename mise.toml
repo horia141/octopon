@@ -9,6 +9,8 @@ uv = "0.11.32"
 # From pnpm's own releases: the registry that mise's "pnpm" comes from does not know the
 # archives it has been published as since version 11.
 "github:pnpm/pnpm" = "11.0.9"
+# The unit tests start servers of their own from this. It is the version in `src/Config.global`.
+postgres = "18.7"
 
 [env]
 # uv makes this with the Python from above, and what it installs is on the path of every task.

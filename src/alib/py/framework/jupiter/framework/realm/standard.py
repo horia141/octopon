@@ -834,7 +834,7 @@ class _StandardCompositeValueEncoder(
 def _database_composite_json_maybe_parse(value: RealmThing) -> RealmThing:
     """Normalize DB payloads for :class:`CompositeValue` decode.
 
-    VARCHAR / text columns and some SQLite→Postgres loaders expose JSON objects
+    VARCHAR / text columns and some loaders expose JSON objects
     as a single ``str`` (sometimes nested JSON-as-string). Accept ``dict``,
     ``Mapping``, or parseable JSON text; otherwise return ``value`` unchanged so
     callers can raise a precise error.

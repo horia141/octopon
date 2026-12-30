@@ -25,7 +25,7 @@ def codecs() -> ModuleExplorerRealmCodecRegistry:
 @pytest.fixture(scope="module")
 def book() -> Table:
     """The table of the books."""
-    return sample_metadata("postgres").tables["book"]
+    return sample_metadata().tables["book"]
 
 
 def _compile(

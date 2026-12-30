@@ -14,7 +14,7 @@ browser ── landing
 
 - There is one server process. The parts of the product are modules in `core`, which call each
   other only through their public interfaces. `(planned, 0002)`
-- The framework never names or imports anything of ThoughtForge. `(planned, 0002)`
+- The framework never names or imports anything of ThoughtForge.
 
 ## Development
 

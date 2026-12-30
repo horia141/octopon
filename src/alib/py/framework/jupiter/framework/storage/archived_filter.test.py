@@ -2,6 +2,7 @@
 
 import pytest
 from jupiter.framework.storage.archived_filter import archived_filter
+from jupiter.framework.testing.postgres_server import PostgresServer
 from jupiter.framework.value import EnumValue, enum_value
 from sqlalchemy import (
     Boolean,
@@ -10,10 +11,10 @@ from sqlalchemy import (
     MetaData,
     String,
     Table,
-    create_engine,
     insert,
     select,
 )
+from sqlalchemy.ext.asyncio import create_async_engine
 
 
 @enum_value
@@ -33,11 +34,14 @@ _ROWS = Table(
 )
 
 
-def _kept(allow_archived: bool | _Reason | list[_Reason]) -> list[int]:
-    engine = create_engine("sqlite://")
-    _METADATA.create_all(engine)
-    with engine.begin() as connection:
-        connection.execute(
+async def _kept(
+    server: PostgresServer, allow_archived: bool | _Reason | list[_Reason]
+) -> list[int]:
+    url = await server.database_from()
+    engine = create_async_engine(url)
+    async with engine.begin() as connection:
+        await connection.run_sync(_METADATA.create_all)
+        await connection.execute(
             insert(_ROWS),
             [
                 {"ref_id": 1, "archived": False, "archival_reason": None},
@@ -47,7 +51,10 @@ def _kept(allow_archived: bool | _Reason | list[_Reason]) -> list[int]:
             ],
         )
         query = select(_ROWS.c.ref_id).where(archived_filter(_ROWS, allow_archived))
-        return sorted(row.ref_id for row in connection.execute(query))
+        kept = sorted(row.ref_id for row in await connection.execute(query))
+    await engine.dispose()
+    await server.drop(url)
+    return kept
 
 
 @pytest.mark.parametrize(
@@ -61,8 +68,10 @@ def _kept(allow_archived: bool | _Reason | list[_Reason]) -> list[int]:
     ],
     ids=["all", "live", "one-reason", "some-reasons", "no-reasons"],
 )
-def test_lets_through_the_live_rows_and_what_is_allowed(
-    allow_archived: bool | _Reason | list[_Reason], kept: list[int]
+async def test_lets_through_the_live_rows_and_what_is_allowed(
+    postgres_server: PostgresServer,
+    allow_archived: bool | _Reason | list[_Reason],
+    kept: list[int],
 ) -> None:
     """Live rows always pass; archived ones when all are, or their reason is."""
-    assert _kept(allow_archived) == kept
+    assert await _kept(postgres_server, allow_archived) == kept

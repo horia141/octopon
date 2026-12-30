@@ -208,16 +208,16 @@ def test_only_a_field_that_can_be_missing_can_be_null() -> None:
 
 
 def test_times_keep_their_timezone_and_json_its_type_as_the_engine_says() -> None:
-    """Postgres keeps both, SQLite neither."""
-    sqlite = _table(_Everything)
+    """Postgres keeps both, and an engine that does not say so neither."""
+    plain = _table(_Everything)
     postgres = _table(_Everything, timezone_aware=True)
 
-    assert not sqlite.c.created_time.type.timezone  # type: ignore[attr-defined]
-    assert not sqlite.c.moment.type.timezone  # type: ignore[attr-defined]
+    assert not plain.c.created_time.type.timezone  # type: ignore[attr-defined]
+    assert not plain.c.moment.type.timezone  # type: ignore[attr-defined]
     assert postgres.c.created_time.type.timezone  # type: ignore[attr-defined]
     assert postgres.c.moment.type.timezone  # type: ignore[attr-defined]
     assert postgres.c.a_pendulum_moment.type.timezone  # type: ignore[attr-defined]
-    assert type(sqlite.c.pair.type) is JSON
+    assert type(plain.c.pair.type) is JSON
     assert type(postgres.c.pair.type) is JSONB
     assert type(postgres.c.tags.type) is JSONB
 

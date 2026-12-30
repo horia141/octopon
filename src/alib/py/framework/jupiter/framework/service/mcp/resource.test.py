@@ -238,4 +238,4 @@ async def test_a_field_with_no_type_is_taken_as_a_string() -> None:
 
 def test_a_bare_list_stays_a_list() -> None:
     """As an untyped `typing.List` says nothing of what it holds."""
-    assert _to_primitive_type(typing.List) is list  # noqa: UP006
+    assert _to_primitive_type(typing.List) is list

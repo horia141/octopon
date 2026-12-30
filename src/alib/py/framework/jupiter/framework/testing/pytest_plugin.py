@@ -4,16 +4,12 @@ It is loaded by the unit tests' pytest config (`-p`), so no test imports it.
 
 It gives the framework's tests its sample domain on a real database:
 
-* `sample_world`: on SQLite, then again on Postgres (the test runs twice);
-* `sqlite_sample_world` and `postgres_sample_world`: on the one backend, for the
-  tests of that backend's storage.
+* `postgres_sample_world`: for the tests of that storage;
+* `sample_world`: for those that would work on any. It is the same one, as
+  Postgres is the only storage there is.
 
-The Postgres ones run on `postgres_server`, a throwaway server each test worker
-starts the first time a test needs it (`PostgresServer`).
-
-`--storage sqlite|postgres` says what the projects' own tests run on (SQLite
-unless told otherwise); their fixtures read it with `storage_backend`. The
-framework's tests above do not depend on it: they run on both.
+They run on `postgres_server`, a throwaway server each test worker starts the
+first time a test needs it (`PostgresServer`).
 
 `--shard i/n` runs the i-th of n parts of the tests, for running them on n
 machines side by side. The test files are dealt out in the order of their
@@ -38,24 +34,16 @@ import pytest
 from hypothesis import HealthCheck, settings
 from hypothesis.database import DirectoryBasedExampleDatabase
 from jupiter.framework.testing.postgres_server import PostgresServer
-from jupiter.framework.testing.storage_backend import BACKENDS, Backend
 
 if TYPE_CHECKING:
     from jupiter.framework.testing.sample_world import (
         AnySampleWorld,
         PostgresSampleWorld,
-        SqliteSampleWorld,
     )
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    """Add `--storage`, the backend the projects' own tests run on."""
-    parser.addoption(
-        "--storage",
-        choices=BACKENDS,
-        default="sqlite",
-        help="The storage the unit tests run on, where they can run on either.",
-    )
+    """Add `--shard`, for running the tests on several machines."""
     parser.addoption(
         "--shard",
         default=None,
@@ -97,13 +85,6 @@ def pytest_collection_modifyitems(
 
 
 @pytest.fixture(scope="session")
-def storage_backend(pytestconfig: pytest.Config) -> Backend:
-    """The storage the projects' own tests run on, as `--storage` says."""
-    backend: Backend = pytestconfig.getoption("storage")
-    return backend
-
-
-@pytest.fixture(scope="session")
 def postgres_server() -> Iterator[PostgresServer]:
     """A Postgres server for this test worker, started when first asked for."""
     server = PostgresServer.from_environment()
@@ -111,15 +92,6 @@ def postgres_server() -> Iterator[PostgresServer]:
         yield server
     finally:
         server.stop()
-
-
-@pytest.fixture()
-async def sqlite_sample_world(tmp_path: Path) -> AsyncIterator[SqliteSampleWorld]:
-    """The framework's sample domain on a SQLite database of its own."""
-    from jupiter.framework.testing.sample_world import sample_world as make_sample_world
-
-    async with make_sample_world(tmp_path) as world:
-        yield world
 
 
 @pytest.fixture()
@@ -135,20 +107,7 @@ async def postgres_sample_world(
         yield world
 
 
-@pytest.fixture(params=BACKENDS)
-async def sample_world(
-    request: pytest.FixtureRequest, tmp_path: Path
-) -> AsyncIterator[AnySampleWorld]:
-    """The framework's sample domain on SQLite, and again on Postgres."""
-    from jupiter.framework.testing.sample_world import (
-        postgres_sample_world as make_postgres_sample_world,
-    )
-    from jupiter.framework.testing.sample_world import sample_world as make_sample_world
-
-    if request.param == "sqlite":
-        async with make_sample_world(tmp_path) as world:
-            yield world
-    else:
-        server: PostgresServer = request.getfixturevalue("postgres_server")
-        async with make_postgres_sample_world(server) as pg_world:
-            yield pg_world
+@pytest.fixture()
+def sample_world(postgres_sample_world: PostgresSampleWorld) -> AnySampleWorld:
+    """The framework's sample domain, for a test that would work on any storage."""
+    return postgres_sample_world

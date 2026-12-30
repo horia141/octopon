@@ -388,7 +388,7 @@ class McpService(
             return JSONResponse(
                 {
                     "access_token": tokens.access_token,
-                    "token_type": "Bearer",
+                    "token_type": "Bearer",  # nosec B105 - what kind it is
                     "expires_in": tokens.expires_in,
                     "refresh_token": tokens.refresh_token,
                 },

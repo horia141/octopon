@@ -36,7 +36,7 @@ _LATER = Timestamp.from_components(2026, 6, 16, 9, 0)
 @pytest.fixture()
 def event_table() -> Table:
     """The events table, as the sample domain's tables have it."""
-    return sample_metadata("postgres").tables["mutation_entity_event"]
+    return sample_metadata().tables["mutation_entity_event"]
 
 
 @pytest.fixture()

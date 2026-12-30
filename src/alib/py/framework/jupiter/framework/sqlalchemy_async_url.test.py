@@ -7,16 +7,16 @@ from jupiter.framework.sqlalchemy_async_url import normalized_async_sqlalchemy_d
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        ("sqlite:///some/file.db", "sqlite+aiosqlite:///some/file.db"),
-        ("sqlite+pysqlite:///f.db", "sqlite+aiosqlite:///f.db"),
-        ("sqlite+aiosqlite:///f.db", "sqlite+aiosqlite:///f.db"),
+        ("postgresql://host/db", "postgresql+asyncpg://host/db"),
+        ("postgresql+psycopg://host/db", "postgresql+asyncpg://host/db"),
+        ("postgresql+asyncpg://host/db", "postgresql+asyncpg://host/db"),
     ],
 )
 def test_the_scheme_is_replaced(raw: str, expected: str) -> None:
     """Whatever scheme came in, the async one goes out."""
     assert (
         normalized_async_sqlalchemy_db_url(
-            raw, async_engine_scheme="sqlite+aiosqlite", label="Main"
+            raw, async_engine_scheme="postgresql+asyncpg", label="Main"
         )
         == expected
     )

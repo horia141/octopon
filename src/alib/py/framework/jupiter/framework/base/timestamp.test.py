@@ -88,7 +88,7 @@ def test_the_database_codecs_round_trip(seconds: int) -> None:
 
 
 def test_the_database_decoder_reads_strings() -> None:
-    """SQLite gives back strings, read as UTC."""
+    """Some databases give back strings, read as UTC."""
     decoded = TimestampDatabaseDecoder().decode("2026-06-15 09:30:00")
 
     assert decoded == Timestamp.from_components(2026, 6, 15, 9, 30)

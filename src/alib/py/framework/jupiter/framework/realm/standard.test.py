@@ -122,7 +122,7 @@ def _book() -> Book:
 def test_bools_read_from_what_databases_give(
     codecs: RealmCodecRegistry, raw: RealmThing, expected: bool
 ) -> None:
-    """SQLite keeps bools as numbers, and some drivers give text."""
+    """Some databases keep bools as numbers, and some drivers give text."""
     assert codecs.get_decoder(bool, DatabaseRealm).decode(raw) is expected
 
 

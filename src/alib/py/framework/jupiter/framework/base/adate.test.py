@@ -144,7 +144,7 @@ def test_the_database_codecs_round_trip(the_date: datetime.date) -> None:
 
 
 def test_the_database_decoder_reads_strings_and_pendulum_dates() -> None:
-    """SQLite gives back strings, pendulum dates come from the domain."""
+    """Some databases give back strings, pendulum dates come from the domain."""
     expected = ADate.from_components(2026, 6, 15)
 
     assert ADateDatabaseDecoder().decode("2026-06-15") == expected

@@ -16,15 +16,24 @@ def test_tools_have_fixed_versions() -> None:
     } == {}
 
 
-def test_images_have_fixed_versions() -> None:
-    """The same for the images that an instance runs, in `src/Config.global`."""
+def _image_versions() -> dict[str, str]:
+    """The images that an instance runs, in `src/Config.global`."""
     lines = (ROOT / "src/Config.global").read_text().splitlines()
-    versions = dict(
-        line.split("=", 1) for line in lines if re.match(r"\w+_VERSION=", line)
-    )
+    return dict(line.split("=", 1) for line in lines if re.match(r"\w+_VERSION=", line))
+
+
+def test_images_have_fixed_versions() -> None:
+    """The same for the images that an instance runs."""
+    versions = _image_versions()
     assert versions
     assert {
         name: version
         for name, version in versions.items()
         if not re.fullmatch(r"\d+\.\d+(\.\d+)?", version)
     } == {}
+
+
+def test_tests_have_the_postgres_that_an_instance_runs() -> None:
+    """What the unit tests start comes from mise, and what an instance runs is an image."""
+    tools = tomllib.loads((ROOT / "mise.toml").read_text())["tools"]
+    assert tools["postgres"] == _image_versions()["POSTGRES_VERSION"]

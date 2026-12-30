@@ -3,6 +3,11 @@
 data_file = .build-cache/test/coverage/python/.coverage
 relative_files = true
 branch = true
+# SQLAlchemy runs its async calls on greenlets. Without this, the lines after a call to the
+# database go uncounted.
+concurrency =
+    greenlet
+    thread
 omit =
     */*.test.py
     */conftest.py

@@ -12,7 +12,7 @@ built the way projects built with it are to be, starting with how it is describe
 | [`design`](design/README.md) | What everything that people see has in common |
 | [`legal`](legal/README.md) | The license, privacy policy and the like |
 | [`changes`](changes/README.md) | Each piece of work: what was asked, what was approved, and the decisions made, as ADRs in `changes/*/adrs` |
-| `src` | The code, with a folder for each package. Only the config is there yet |
+| `src` | The code, with a folder for each package. Only the framework and the config are there yet |
 | `mise.toml` and `tasks` | The tools, and the everyday tasks |
 
 ## Working on a change

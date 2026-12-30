@@ -499,7 +499,7 @@ async def test_an_entity_with_no_parent_cannot_be_found_by_its_parent(
         libraries = PostgresStubEntityRepository(  # type: ignore[type-var]
             postgres_sample_world.codecs,
             connection,
-            sample_metadata("postgres"),
+            sample_metadata(),
             entity_type=Library,  # type: ignore[arg-type]
         )
         with pytest.raises(Exception, match="missing parent field for class Library"):

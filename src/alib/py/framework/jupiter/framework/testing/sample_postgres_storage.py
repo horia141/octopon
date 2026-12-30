@@ -1,7 +1,8 @@
 """The Postgres storage of the sample domain's reviews.
 
-It is `sample_storage`'s, for Postgres: the same table, with its times kept with
-their time zone, as the Postgres migrations keep them.
+The storage engine makes a repository for each entity, but not for records:
+each record type brings its own, as a project's do. It is kept out of the sample
+domain's package, the way a project keeps its storage out of its domain.
 """
 
 from jupiter.framework.base.entity_id import EntityId

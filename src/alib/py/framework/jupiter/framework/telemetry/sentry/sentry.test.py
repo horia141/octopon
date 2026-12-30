@@ -913,7 +913,7 @@ def test_the_scrubber_takes_query_strings_out_of_a_trace() -> None:
                 {
                     "op": "db",
                     "description": "SELECT name FROM t WHERE id = ?",
-                    "data": {"db.system": "sqlite"},
+                    "data": {"db.system": "postgresql"},
                 },
             ],
         },

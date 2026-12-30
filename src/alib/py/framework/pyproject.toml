@@ -1,27 +1,34 @@
 [project]
 name = "jupiter-framework"
 version = "0.1.0"
-description = "The application framework for Jupiter"
-authors = [{ name = "Mike Bestcat", email = "mike@get-thriving.com" }]
+description = "What use cases, entities, storage and services are built on"
 requires-python = ">=3.13,<4"
 readme = "README.md"
 license = "Elastic-2.0"
 dependencies = [
-    "apscheduler>=3.11.0,<4",
-    "mcp>=2.3.0",
-    "sentry-sdk>=2.49.0",
+  "alembic>=1.15.1,<2",
+  "apscheduler>=3.11.0,<4",
+  "asyncpg>=0.31.0,<0.32",
+  "attrs>=25.3.0",
+  "fastapi>=0.142.2,<0.143",
+  "greenlet>=3.1.1,<4",
+  "httpx>=0.28.1,<0.29",
+  "inflection>=0.5.1,<0.6",
+  "mcp>=2.3.0,<3",
+  "pendulum>=3.1.0,<4",
+  "pydantic>=2.10.6,<3",
+  "pyjwt>=2.10.1,<3",
+  "rich>=15.0.0,<16",
+  "sentry-sdk>=2.49.0,<3",
+  "SQLAlchemy>=2.0.44,<2.1",
+  "starlette>=1.7.0,<2",
+  "typing-extensions>=4.12.2,<5",
+  "uvicorn>=0.54.0,<0.55",
+  "websockets>=17.1,<18",
 ]
 
 [project.urls]
-Homepage = "https://get-thriving.com"
-Repository = "https://github.com/get-thriving/thrive"
-Documentation = "https://docs.get-thriving.com"
-
-[tool.hatch.build.targets.sdist]
-include = ["jupiter"]
-
-[tool.hatch.build.targets.sdist.force-include]
-"jupiter/framework/py.typed" = "jupiter/framework/py.typed"
+Repository = "https://github.com/horia141/octopon"
 
 [tool.hatch.build.targets.wheel]
 include = ["jupiter"]
