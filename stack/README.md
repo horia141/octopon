@@ -20,3 +20,5 @@ browser ── landing
 
 mise installs the tools and runs the tasks. uv manages the Python packages, and pnpm the
 TypeScript ones.
+
+Postgres and Redis run in Docker Compose, and can only be reached from the same machine.

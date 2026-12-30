@@ -16,5 +16,10 @@ UV_PROJECT_ENVIRONMENT = "{{ config_root }}/.build-cache/venv"
 UV_PYTHON_PREFERENCE = "only-system"
 _.path = [".build-cache/venv/bin"]
 
+# Where the local services listen. They are not the usual ports, which something else may have.
+# Set others in a mise.local.toml if these are taken too.
+POSTGRES_PORT = "15432"
+REDIS_PORT = "16379"
+
 [task_config]
 includes = ["tasks", "root.mise.toml"]

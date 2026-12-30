@@ -14,6 +14,7 @@ built the way projects built with it are to be, starting with how it is describe
 | [`changes`](changes/README.md) | Each piece of work: what was asked, what was approved, and the decisions made, as ADRs in `changes/*/adrs` |
 | `src` | The code, with a folder for each package. Nothing there yet |
 | `mise.toml` and `tasks` | The tools, and the everyday tasks |
+| `compose.yaml` | Postgres and Redis, for running ThoughtForge on your own machine |
 
 ## Working on a change
 
@@ -66,3 +67,16 @@ has the steps. The ones that matter most:
 - A new package needs no tasks of its own. List it in `pyproject.toml` or `pnpm-workspace.yaml`,
   and the tasks find it.
 - A tool in `mise.toml` has a fixed version.
+
+## Local services
+
+These need Docker. Checks and tests do not.
+
+| Task | What it does |
+| --- | --- |
+| `mise run services:start` | Starts Postgres and Redis, and waits until they are ready |
+| `mise run services:stop` | Stops them, and keeps their data |
+| `mise run services:reset` | Deletes their data, and starts them empty. It asks first |
+| `mise run db:migrate` | Starts them, and brings the database up to date. There are no migrations yet |
+
+Somebody may have work in the local database, so don't reset it unless you are asked to.
