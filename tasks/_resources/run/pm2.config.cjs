@@ -53,7 +53,7 @@ module.exports = {
     // Before what it uses, as they are stopped in this order.
     program("webapi", {
       folder: "src/webapi/srv",
-      main: "forge.webapi.main.main",
+      main: "octopon.webapi.main.main",
       code: ["../../core", "../../alib/py/framework"],
       variables: {
         HOST: "127.0.0.1",

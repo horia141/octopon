@@ -2,7 +2,7 @@
 
 import inspect
 
-from forge.core.health.database_check import DatabaseCheck
+from octopon.core.health.database_check import DatabaseCheck
 
 
 def test_leaves_it_to_each_database() -> None:

@@ -3,22 +3,22 @@
 from unittest.mock import Mock
 
 import pytest
-from forge.core.config import ForgeComponentProperties, ForgePorts
-from forge.core.health.use_case.health_check import (
+from jupiter.framework.base.trace_id import TraceId
+from jupiter.framework.use_case import GuestSession
+from octopon.core.config import OctoponComponentProperties, OctoponPorts
+from octopon.core.health.use_case.health_check import (
     HealthCheckArgs,
     HealthCheckResult,
     HealthCheckUseCase,
 )
-from forge.core.testing.config import FakeDatabaseCheck, make_global_properties
-from jupiter.framework.base.trace_id import TraceId
-from jupiter.framework.use_case import GuestSession
+from octopon.core.testing.config import FakeDatabaseCheck, make_global_properties
 
 
 @pytest.mark.parametrize("works", [True, False])
 async def test_says_whether_the_database_works(works: bool) -> None:
     """If it does not, that is an answer, and not an error."""
     use_case = HealthCheckUseCase(
-        ports=ForgePorts(Mock(), FakeDatabaseCheck(works)),
+        ports=OctoponPorts(Mock(), FakeDatabaseCheck(works)),
         global_properties=make_global_properties(),
         time_provider=Mock(),
         realm_codec_registry=Mock(),
@@ -27,7 +27,7 @@ async def test_says_whether_the_database_works(works: bool) -> None:
         auth_token_stamper=Mock(),
     )
     _, result = await use_case.execute(
-        GuestSession(ForgeComponentProperties("test", "1"), TraceId.new(), None),
+        GuestSession(OctoponComponentProperties("test", "1"), TraceId.new(), None),
         HealthCheckArgs(),
     )
     assert result == HealthCheckResult(database_works=works)

@@ -5,10 +5,10 @@ import contextlib
 from collections.abc import AsyncIterator
 
 import pytest
-from forge.core.config import build_postgres_connection
-from forge.core.health.impl.postgres_database_check import PostgresDatabaseCheck
 from jupiter.framework.storage.postgres.connection import PostgresConnection
 from jupiter.framework.testing.postgres_server import PostgresServer
+from octopon.core.config import build_postgres_connection
+from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
 
 
 @pytest.fixture()

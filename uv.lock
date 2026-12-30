@@ -10,10 +10,10 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "forge-core",
-    "forge-webapi",
     "jupiter-framework",
-    "thoughtforge",
+    "octopon",
+    "octopon-core",
+    "octopon-webapi",
 ]
 
 [[package]]
@@ -454,44 +454,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b8/2c/d69ce63c27bf9c5e574ab425118390102924503b4b3cdf33c07a69744dd2/fastapi-0.142.4.tar.gz", hash = "sha256:7fe2e254a0a948b88f432b02b8f627463285248233bba0998ed9640191e2ff57", size = 467841, upload-time = "2026-10-07T21:22:13.046Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/75/6a/c3e85c05b2ec12e9d352b6f1700e29e0fb3f0fff2511b9c44cdf8837577d/fastapi-0.142.4-py3-none-any.whl", hash = "sha256:8a651aa071a9f92c8217cca1d0b044bf9c326f336578be0a728a1a1f22ec52d2", size = 144456, upload-time = "2026-10-07T21:22:11.386Z" },
-]
-
-[[package]]
-name = "forge-core"
-version = "0.1.0"
-source = { editable = "src/core" }
-dependencies = [
-    { name = "alembic" },
-    { name = "jupiter-framework" },
-    { name = "python-dotenv" },
-    { name = "sqlalchemy" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "alembic", specifier = ">=1.15.1,<2" },
-    { name = "jupiter-framework", editable = "src/alib/py/framework" },
-    { name = "python-dotenv", specifier = ">=1.0.1,<2" },
-    { name = "sqlalchemy", specifier = ">=2.0.44,<2.1" },
-]
-
-[[package]]
-name = "forge-webapi"
-version = "0.1.0"
-source = { editable = "src/webapi/srv" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "forge-core" },
-    { name = "jupiter-framework" },
-    { name = "starlette" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = ">=0.142.2,<0.143" },
-    { name = "forge-core", editable = "src/core" },
-    { name = "jupiter-framework", editable = "src/alib/py/framework" },
-    { name = "starlette", specifier = ">=1.7.0,<2" },
 ]
 
 [[package]]
@@ -1097,6 +1059,93 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d0/6f/43edf3be2748d0e40974a5ee046a8bb4c9961a4bdd3e7d5c6dcbf32d1af6/mypy_extensions-1.2.0.tar.gz", hash = "sha256:c6e275a07f1c2fc096b62940452d0eaa3f3af7de45d704787866240a7c6d5a51", size = 6566, upload-time = "2026-11-03T16:26:33.692Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b5/99/7b1adac7e97ce7bbda34792dc6e9b2f5cc5cffd1875883f78a818b2a2687/mypy_extensions-1.2.0-py3-none-any.whl", hash = "sha256:993e7a20aa5671eb41a7132cf555af30062da99729601601b9a8382b11cae768", size = 5114, upload-time = "2026-11-03T16:26:32.731Z" },
+]
+
+[[package]]
+name = "octopon"
+version = "0.1.0"
+source = { virtual = "." }
+
+[package.dev-dependencies]
+dev = [
+    { name = "autoflake" },
+    { name = "bandit" },
+    { name = "black" },
+    { name = "hypothesis" },
+    { name = "jsonschema" },
+    { name = "mypy" },
+    { name = "pydocstyle" },
+    { name = "pyflakes" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "pytest-cov" },
+    { name = "pytest-xdist" },
+    { name = "pyyaml" },
+    { name = "ruff" },
+    { name = "types-pyyaml" },
+    { name = "watchfiles" },
+    { name = "yamllint" },
+]
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "autoflake", specifier = ">=2.3.1,<3" },
+    { name = "bandit", specifier = ">=1.8.3,<2" },
+    { name = "black", specifier = ">=25.1.0,<26" },
+    { name = "hypothesis", specifier = ">=6.100,<7" },
+    { name = "jsonschema", specifier = ">=4.23.0,<5" },
+    { name = "mypy", specifier = ">=1.18.0,<2" },
+    { name = "pydocstyle", specifier = ">=6.3.0,<7" },
+    { name = "pyflakes", specifier = ">=3.2.0,<4" },
+    { name = "pytest", specifier = ">=8.3.5,<9" },
+    { name = "pytest-asyncio", specifier = ">=1.0,<2" },
+    { name = "pytest-cov", specifier = ">=7.1.0,<8" },
+    { name = "pytest-xdist", specifier = ">=3.6,<4" },
+    { name = "pyyaml", specifier = ">=6.0.2,<7" },
+    { name = "ruff", specifier = ">=0.4.0,<0.5" },
+    { name = "types-pyyaml", specifier = ">=6.0.12" },
+    { name = "watchfiles", specifier = ">=1.0.4,<2" },
+    { name = "yamllint", specifier = ">=1.36.2,<2" },
+]
+
+[[package]]
+name = "octopon-core"
+version = "0.1.0"
+source = { editable = "src/core" }
+dependencies = [
+    { name = "alembic" },
+    { name = "jupiter-framework" },
+    { name = "python-dotenv" },
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "alembic", specifier = ">=1.15.1,<2" },
+    { name = "jupiter-framework", editable = "src/alib/py/framework" },
+    { name = "python-dotenv", specifier = ">=1.0.1,<2" },
+    { name = "sqlalchemy", specifier = ">=2.0.44,<2.1" },
+]
+
+[[package]]
+name = "octopon-webapi"
+version = "0.1.0"
+source = { editable = "src/webapi/srv" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "jupiter-framework" },
+    { name = "octopon-core" },
+    { name = "starlette" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.142.2,<0.143" },
+    { name = "jupiter-framework", editable = "src/alib/py/framework" },
+    { name = "octopon-core", editable = "src/core" },
+    { name = "starlette", specifier = ">=1.7.0,<2" },
 ]
 
 [[package]]
@@ -1781,55 +1830,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/7a/ec/b628c3b1613fe9340de1c5daba957f5b152159ac350b6ce4ad3d2469f822/stevedore-5.10.0.tar.gz", hash = "sha256:6005f32c09dc3159802a61c04862770e439e32db22f6da78ba56e8a735466882", size = 520466, upload-time = "2026-11-12T11:47:05.38Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/10/78/918aaff2864a8829d061db40acb9da04c89e5c3a01d65932b34432ebd78b/stevedore-5.10.0-py3-none-any.whl", hash = "sha256:47c48dc09e75933106c1bba0a7690eef3b5acecdb807df6d47cc40b2532fa927", size = 56789, upload-time = "2026-11-12T11:47:04.273Z" },
-]
-
-[[package]]
-name = "thoughtforge"
-version = "0.1.0"
-source = { virtual = "." }
-
-[package.dev-dependencies]
-dev = [
-    { name = "autoflake" },
-    { name = "bandit" },
-    { name = "black" },
-    { name = "hypothesis" },
-    { name = "jsonschema" },
-    { name = "mypy" },
-    { name = "pydocstyle" },
-    { name = "pyflakes" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "pytest-cov" },
-    { name = "pytest-xdist" },
-    { name = "pyyaml" },
-    { name = "ruff" },
-    { name = "types-pyyaml" },
-    { name = "watchfiles" },
-    { name = "yamllint" },
-]
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "autoflake", specifier = ">=2.3.1,<3" },
-    { name = "bandit", specifier = ">=1.8.3,<2" },
-    { name = "black", specifier = ">=25.1.0,<26" },
-    { name = "hypothesis", specifier = ">=6.100,<7" },
-    { name = "jsonschema", specifier = ">=4.23.0,<5" },
-    { name = "mypy", specifier = ">=1.18.0,<2" },
-    { name = "pydocstyle", specifier = ">=6.3.0,<7" },
-    { name = "pyflakes", specifier = ">=3.2.0,<4" },
-    { name = "pytest", specifier = ">=8.3.5,<9" },
-    { name = "pytest-asyncio", specifier = ">=1.0,<2" },
-    { name = "pytest-cov", specifier = ">=7.1.0,<8" },
-    { name = "pytest-xdist", specifier = ">=3.6,<4" },
-    { name = "pyyaml", specifier = ">=6.0.2,<7" },
-    { name = "ruff", specifier = ">=0.4.0,<0.5" },
-    { name = "types-pyyaml", specifier = ">=6.0.12" },
-    { name = "watchfiles", specifier = ">=1.0.4,<2" },
-    { name = "yamllint", specifier = ">=1.36.2,<2" },
 ]
 
 [[package]]

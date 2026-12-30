@@ -40,3 +40,7 @@ And on approving that:
 And after seeing the framework, which has none of it:
 
 > Can you leave on the concept of universe ... it may yet prove useful for this app
+
+And on seeing the server, whose packages were named after ThoughtForge:
+
+> We should not use the "forge" name here ... I think octopon is enough as a codename

@@ -1,15 +1,17 @@
 """Tests for universes."""
 
 import pytest
-from forge.core.universe import (
+from jupiter.framework.errors import InputValidationError
+from octopon.core.universe import (
     Universe,
     UniverseDatabaseDecoder,
     UniverseDatabaseEncoder,
 )
-from jupiter.framework.errors import InputValidationError
 
 
-@pytest.mark.parametrize("name", ["dev", "thoughtforge", "forge.my-company.example"])
+@pytest.mark.parametrize(
+    "name", ["dev", "thoughtforge", "thoughtforge.my-company.example"]
+)
 def test_is_known_by_its_name(name: str) -> None:
     """Ours have a word, and those of others a domain."""
     assert str(Universe(name)) == name

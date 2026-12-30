@@ -7,21 +7,8 @@ import logging
 import sys
 from pathlib import Path
 
-import forge.core
-import forge.webapi.config
-from forge.core.config import (
-    ForgeGlobalProperties,
-    ForgePorts,
-    build_global_properties,
-    build_postgres_connection,
-    load_config_files,
-)
-from forge.core.health.impl.postgres_database_check import PostgresDatabaseCheck
-from forge.webapi.config import (
-    ForgeWebApiAppForm,
-    ForgeWebApiProperties,
-    build_service_properties,
-)
+import octopon.core
+import octopon.webapi.config
 from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.concepts.standard import ModuleExplorerConceptRegistry
 from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
@@ -40,28 +27,41 @@ from jupiter.framework.storage.postgres.storage_engine import (
 )
 from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import PerRequestTimeProvider
+from octopon.core.config import (
+    OctoponGlobalProperties,
+    OctoponPorts,
+    build_global_properties,
+    build_postgres_connection,
+    load_config_files,
+)
+from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
+from octopon.webapi.config import (
+    OctoponWebApiAppForm,
+    OctoponWebApiProperties,
+    build_service_properties,
+)
 
 LOGGER = logging.getLogger(__name__)
 
 
 async def serve(
-    global_properties: ForgeGlobalProperties,
-    service_properties: ForgeWebApiProperties,
+    global_properties: OctoponGlobalProperties,
+    service_properties: OctoponWebApiProperties,
     connection: PostgresConnection,
 ) -> None:
     """Migrate the database, and serve until told to stop."""
     await connection.prepare()
     time_provider = PerRequestTimeProvider()
-    codecs = ModuleExplorerRealmCodecRegistry.build_from_module_root(forge.core)
+    codecs = ModuleExplorerRealmCodecRegistry.build_from_module_root(octopon.core)
     mutation_log = PostgresMutationInvocationStorageEngine(codecs, connection)
     await mutation_log.initialize()
     domain_storage = PostgresDomainStorageEngine.build_from_module_root(
-        codecs, connection, forge.core
+        codecs, connection, octopon.core
     )
     await domain_storage.initialize()
 
-    app_form = ForgeWebApiAppForm.build_from_module_root(
-        ForgePorts(
+    app_form = OctoponWebApiAppForm.build_from_module_root(
+        OctoponPorts(
             domain_storage_engine=domain_storage,
             database_check=PostgresDatabaseCheck(connection),
         ),
@@ -69,12 +69,12 @@ async def serve(
         service_properties,
         time_provider,
         codecs,
-        ModuleExplorerConceptRegistry.build_from_module_root(forge.core),
+        ModuleExplorerConceptRegistry.build_from_module_root(octopon.core),
         PersistentMutationInvocationRecorder(mutation_log),
         WebsocketProgressReporterFactory(),
         AuthTokenStamper(service_properties.auth_token_secret, time_provider),
-        forge.webapi.config,
-        forge.core,
+        octopon.webapi.config,
+        octopon.core,
     )
     await app_form.run(sys.argv)
 

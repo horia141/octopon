@@ -2,11 +2,11 @@
 
 from dataclasses import dataclass
 
-from forge.core.config import ForgeGlobalProperties
-from forge.core.env import Env
-from forge.core.health.database_check import DatabaseCheck
-from forge.core.instance import Instance
-from forge.core.universe import Universe
+from octopon.core.config import OctoponGlobalProperties
+from octopon.core.env import Env
+from octopon.core.health.database_check import DatabaseCheck
+from octopon.core.instance import Instance
+from octopon.core.universe import Universe
 
 
 @dataclass(frozen=True)
@@ -20,9 +20,9 @@ class FakeDatabaseCheck(DatabaseCheck):
         return self.does_work
 
 
-def make_global_properties(env: Env = Env.LOCAL) -> ForgeGlobalProperties:
+def make_global_properties(env: Env = Env.LOCAL) -> OctoponGlobalProperties:
     """Those of a developer's machine, unless told otherwise."""
-    return ForgeGlobalProperties(
+    return OctoponGlobalProperties(
         public_name="ThoughtForge",
         description="A tool",
         universe=Universe("dev"),

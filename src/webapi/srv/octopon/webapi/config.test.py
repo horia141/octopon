@@ -3,28 +3,28 @@
 from typing import Any
 from unittest.mock import Mock
 
-import forge.core
-import forge.webapi.config
+import octopon.core
+import octopon.webapi.config
 import pytest
 from fastapi import HTTPException, Request
-from forge.core.config import ForgeComponentProperties, ForgePorts
-from forge.core.env import Env
-from forge.core.testing.config import FakeDatabaseCheck, make_global_properties
-from forge.webapi.config import (
-    ForgeGuestMutationCommand,
-    ForgeGuestReadonlyCommand,
-    ForgeLoggedInMutationCommand,
-    ForgeLoggedInReadonlyCommand,
-    ForgeWebApiAppForm,
-    ForgeWebApiProperties,
-    build_service_properties,
-    guest_session,
-    logged_in_session,
-)
 from jupiter.framework.auth.auth_token_ext import AuthTokenExt
 from jupiter.framework.base.trace_id import TRACE_ID_HEADER, TraceId
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.time_provider import PerRequestTimeProvider
+from octopon.core.config import OctoponComponentProperties, OctoponPorts
+from octopon.core.env import Env
+from octopon.core.testing.config import FakeDatabaseCheck, make_global_properties
+from octopon.webapi.config import (
+    OctoponGuestMutationCommand,
+    OctoponGuestReadonlyCommand,
+    OctoponLoggedInMutationCommand,
+    OctoponLoggedInReadonlyCommand,
+    OctoponWebApiAppForm,
+    OctoponWebApiProperties,
+    build_service_properties,
+    guest_session,
+    logged_in_session,
+)
 from starlette.testclient import TestClient
 
 
@@ -45,7 +45,7 @@ def _environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_settings_are_read_from_the_environment() -> None:
     """A fake key is good enough on the machine of a developer."""
-    assert build_service_properties(Env.LOCAL) == ForgeWebApiProperties(
+    assert build_service_properties(Env.LOCAL) == OctoponWebApiProperties(
         "127.0.0.1", 8104, "postgresql://a", "FAKEFAKE"
     )
 
@@ -75,7 +75,7 @@ def test_a_guest_session_has_what_the_request_says() -> None:
     )
     assert session.auth_token_ext == AuthTokenExt("abc")
     assert session.trace_id == trace_id
-    assert session.component_properties == ForgeComponentProperties("webapi", "1.2.3")
+    assert session.component_properties == OctoponComponentProperties("webapi", "1.2.3")
 
 
 @pytest.mark.parametrize(
@@ -107,10 +107,10 @@ _SIGNED_IN = _make_request({"Authorization": "Bearer abc"})
 
 
 @pytest.mark.parametrize(
-    "command", [ForgeGuestMutationCommand, ForgeGuestReadonlyCommand]
+    "command", [OctoponGuestMutationCommand, OctoponGuestReadonlyCommand]
 )
 def test_anybody_can_do_what_is_for_guests(
-    command: type[ForgeGuestMutationCommand[Any, Any]],
+    command: type[OctoponGuestMutationCommand[Any, Any]],
 ) -> None:
     """Signed in or not."""
     assert command._build_session(_SELF, _make_request({})).auth_token_ext is None
@@ -120,10 +120,10 @@ def test_anybody_can_do_what_is_for_guests(
 
 
 @pytest.mark.parametrize(
-    "command", [ForgeLoggedInMutationCommand, ForgeLoggedInReadonlyCommand]
+    "command", [OctoponLoggedInMutationCommand, OctoponLoggedInReadonlyCommand]
 )
 def test_the_rest_needs_somebody_who_is_signed_in(
-    command: type[ForgeLoggedInMutationCommand[Any, Any]],
+    command: type[OctoponLoggedInMutationCommand[Any, Any]],
 ) -> None:
     """Others are refused before the use case runs."""
     with pytest.raises(HTTPException):
@@ -133,19 +133,21 @@ def test_the_rest_needs_somebody_who_is_signed_in(
     assert session.component_properties.as_event_source() == "webapi@1.2.3"
 
 
-def _app_form(env: Env = Env.LOCAL, database_works: bool = True) -> ForgeWebApiAppForm:
-    return ForgeWebApiAppForm.build_from_module_root(
-        ForgePorts(Mock(), FakeDatabaseCheck(database_works)),
+def _app_form(
+    env: Env = Env.LOCAL, database_works: bool = True
+) -> OctoponWebApiAppForm:
+    return OctoponWebApiAppForm.build_from_module_root(
+        OctoponPorts(Mock(), FakeDatabaseCheck(database_works)),
         make_global_properties(env),
-        ForgeWebApiProperties("127.0.0.1", 8104, "postgresql://a", "key"),
+        OctoponWebApiProperties("127.0.0.1", 8104, "postgresql://a", "key"),
         PerRequestTimeProvider(),
-        ModuleExplorerRealmCodecRegistry.build_from_module_root(forge.core),
+        ModuleExplorerRealmCodecRegistry.build_from_module_root(octopon.core),
         Mock(),
         Mock(),
         Mock(),
         Mock(),
-        forge.webapi.config,
-        forge.core,
+        octopon.webapi.config,
+        octopon.core,
     )
 
 

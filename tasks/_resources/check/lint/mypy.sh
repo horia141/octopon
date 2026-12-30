@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Type check every Python file, tests too. The packages share their top folders, such as
-# `forge`, so mypy has to be told where each one starts.
+# `octopon`, so mypy has to be told where each one starts.
 
 set -euo pipefail
 

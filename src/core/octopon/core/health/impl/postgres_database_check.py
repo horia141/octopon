@@ -4,8 +4,8 @@ import asyncio
 import logging
 from typing import Final
 
-from forge.core.health.database_check import DatabaseCheck
 from jupiter.framework.storage.postgres.connection import PostgresConnection
+from octopon.core.health.database_check import DatabaseCheck
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 

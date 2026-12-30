@@ -4,21 +4,8 @@ import os
 from pathlib import Path
 from unittest.mock import Mock
 
-import forge.core
+import octopon.core
 import pytest
-from forge.core.config import (
-    ForgeComponentProperties,
-    ForgeGlobalProperties,
-    ForgeGuestReadonlyUseCase,
-    build_global_properties,
-    build_postgres_connection,
-    load_config_files,
-    required_variable,
-)
-from forge.core.env import Env
-from forge.core.instance import Instance
-from forge.core.testing.config import make_global_properties
-from forge.core.universe import Universe
 from jupiter.framework.auth.auth_token_ext import AuthTokenExt
 from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.base.entity_id import EntityId
@@ -42,6 +29,19 @@ from jupiter.framework.use_case_io import (
     use_case_result,
 )
 from jupiter.framework.value import EnumValue
+from octopon.core.config import (
+    OctoponComponentProperties,
+    OctoponGlobalProperties,
+    OctoponGuestReadonlyUseCase,
+    build_global_properties,
+    build_postgres_connection,
+    load_config_files,
+    required_variable,
+)
+from octopon.core.env import Env
+from octopon.core.instance import Instance
+from octopon.core.testing.config import make_global_properties
+from octopon.core.universe import Universe
 from sqlalchemy import Connection, MetaData
 
 _STAMPER = AuthTokenStamper("a secret that is long enough for a test", TimeProvider())
@@ -68,13 +68,13 @@ def test_allows_what_is_for_its_environment(
 
 def test_history_has_its_name_and_version() -> None:
     """So that a change can be traced to a release."""
-    properties = ForgeComponentProperties("webapi", "1.2.3")
+    properties = OctoponComponentProperties("webapi", "1.2.3")
     assert properties.as_event_source() == "webapi@1.2.3"
 
 
 def test_every_program_can_do_everything() -> None:
     """Whatever it is asked."""
-    properties = ForgeComponentProperties("webapi", "1.2.3")
+    properties = OctoponComponentProperties("webapi", "1.2.3")
     assert properties.allows(None, None)
     assert properties.allows([Env.LOCAL], [Env.LOCAL])
 
@@ -150,7 +150,7 @@ def test_global_properties_are_read_from_the_environment(
         "VERSION": "1.2.3",
     }.items():
         monkeypatch.setenv(name, value)
-    assert build_global_properties() == ForgeGlobalProperties(
+    assert build_global_properties() == OctoponGlobalProperties(
         public_name="ThoughtForge",
         description="A tool",
         universe=Universe("thoughtforge"),
@@ -183,7 +183,7 @@ async def test_the_migrations_make_what_the_framework_keeps_its_log_in(
     """The same tables as the framework would make by itself, and they can be used."""
     migrated = build_postgres_connection(await postgres_server.database_from())
     by_itself = build_postgres_connection(await postgres_server.database_from())
-    codecs = ModuleExplorerRealmCodecRegistry.build_from_module_root(forge.core)
+    codecs = ModuleExplorerRealmCodecRegistry.build_from_module_root(octopon.core)
     record = MutationInvocationRecord.build_success(
         TraceId.new(),
         MutationId.new(),
@@ -231,7 +231,7 @@ class _WhoResult(UseCaseResultBase):
     user_ref_id: EntityId | None
 
 
-class _WhoUseCase(ForgeGuestReadonlyUseCase[_WhoArgs, _WhoResult]):
+class _WhoUseCase(OctoponGuestReadonlyUseCase[_WhoArgs, _WhoResult]):
     """Say who asks."""
 
     async def _execute(
@@ -257,7 +257,7 @@ async def test_a_guest_use_case_knows_who_asks(user: EntityId | None) -> None:
     if user is not None:
         token = _STAMPER.stamp_for_general_long(user).to_ext()
     _, result = await use_case.execute(
-        GuestSession(ForgeComponentProperties("test", "1"), TraceId.new(), token),
+        GuestSession(OctoponComponentProperties("test", "1"), TraceId.new(), token),
         _WhoArgs(),
     )
     assert result.user_ref_id == user

@@ -1,12 +1,12 @@
 """Tests for instances."""
 
 import pytest
-from forge.core.instance import (
+from jupiter.framework.errors import InputValidationError
+from octopon.core.instance import (
     Instance,
     InstanceDatabaseDecoder,
     InstanceDatabaseEncoder,
 )
-from jupiter.framework.errors import InputValidationError
 
 
 def test_is_known_by_its_name() -> None:

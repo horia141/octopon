@@ -12,7 +12,7 @@ together are hard to split later.
 
 ## Decision
 
-- One server process has all four, each as a package in `forge.core`.
+- One server process has all four, each as a package in `octopon.core`.
 - They call each other only through their public interfaces. A convention check on imports holds
   them to it, as Thrive does for its packages.
 - The program that runs agents, AgentWorker, is separate and has its own container, as it runs

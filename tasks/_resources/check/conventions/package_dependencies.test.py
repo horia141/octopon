@@ -30,7 +30,7 @@ _PACKAGES: dict[str, set[str]] = {
 
 # The modules that the architecture names. None of them is there yet.
 _MODULES = ("users", "apps", "app_source", "builder")
-_IN_MODULE = re.compile(rf"forge\.core\.({'|'.join(_MODULES)})(?:\.(\w+))?(?:\.|$)")
+_IN_MODULE = re.compile(rf"octopon\.core\.({'|'.join(_MODULES)})(?:\.(\w+))?(?:\.|$)")
 
 
 def _package_of(path: str) -> str | None:
@@ -134,12 +134,12 @@ def test_declares_what_it_imports(package: str) -> None:
 @pytest.mark.parametrize(
     ("importer", "imported", "wrong"),
     [
-        ("forge.core.apps.root", "forge.core.users.root.User", True),
-        ("forge.core.apps.root", "forge.core.users", True),
-        ("forge.core.apps.root", "forge.core.users.public.find_user", False),
-        ("forge.core.apps.root", "forge.core.apps.name.AppName", False),
-        ("forge.core.apps.root", "forge.core.env.Env", False),
-        ("forge.webapi.main", "forge.core.users.root.User", False),
+        ("octopon.core.apps.root", "octopon.core.users.root.User", True),
+        ("octopon.core.apps.root", "octopon.core.users", True),
+        ("octopon.core.apps.root", "octopon.core.users.public.find_user", False),
+        ("octopon.core.apps.root", "octopon.core.apps.name.AppName", False),
+        ("octopon.core.apps.root", "octopon.core.env.Env", False),
+        ("octopon.webapi.main", "octopon.core.users.root.User", False),
     ],
 )
 def test_knows_what_reaches_into_a_module(

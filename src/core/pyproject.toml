@@ -1,5 +1,5 @@
 [project]
-name = "forge-core"
+name = "octopon-core"
 version = "0.1.0"
 description = "ThoughtForge itself: its use cases, entities and migrations"
 requires-python = ">=3.13,<4"
@@ -19,7 +19,7 @@ Repository = "https://github.com/horia141/octopon"
 jupiter-framework = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
-include = ["forge"]
+include = ["octopon"]
 
 [build-system]
 requires = ["hatchling"]

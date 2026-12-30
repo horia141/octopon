@@ -7,10 +7,6 @@ from pathlib import Path
 from typing import Final, Generic, TypeVar
 
 import dotenv
-from forge.core.env import Env
-from forge.core.health.database_check import DatabaseCheck
-from forge.core.instance import Instance
-from forge.core.universe import Universe
 from jupiter.framework.auth.auth_token import AuthToken
 from jupiter.framework.component_properties import ComponentProperties
 from jupiter.framework.global_properties import GlobalProperties
@@ -25,6 +21,10 @@ from jupiter.framework.use_case import (
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
 from jupiter.framework.utils.find_up_the_dir_tree import find_up_the_dir_tree
 from jupiter.framework.value import EnumValue
+from octopon.core.env import Env
+from octopon.core.health.database_check import DatabaseCheck
+from octopon.core.instance import Instance
+from octopon.core.universe import Universe
 
 _MIGRATIONS: Final[Path] = Path(__file__).resolve().parents[2] / "migrations"
 
@@ -33,14 +33,14 @@ _ResultT = TypeVar("_ResultT", bound=UseCaseResultBase | None)
 
 
 @dataclass(frozen=True)
-class ForgePorts(DomainPorts):
+class OctoponPorts(DomainPorts):
     """What the use cases reach the world through."""
 
     database_check: DatabaseCheck
 
 
 @dataclass(frozen=True)
-class ForgeGlobalProperties(GlobalProperties):
+class OctoponGlobalProperties(GlobalProperties):
     """What every program knows about the copy of ThoughtForge it is a part of."""
 
     public_name: str
@@ -60,7 +60,7 @@ class ForgeGlobalProperties(GlobalProperties):
 
 
 @dataclass(frozen=True)
-class ForgeComponentProperties(ComponentProperties):
+class OctoponComponentProperties(ComponentProperties):
     """The program that something was asked through, such as the web API."""
 
     component: str
@@ -99,9 +99,9 @@ def required_variable(name: str) -> str:
     return value
 
 
-def build_global_properties() -> ForgeGlobalProperties:
+def build_global_properties() -> OctoponGlobalProperties:
     """What the environment says, once the config files are read into it."""
-    return ForgeGlobalProperties(
+    return OctoponGlobalProperties(
         public_name=required_variable("PUBLIC_NAME"),
         description=required_variable("DESCRIPTION"),
         universe=Universe(required_variable("UNIVERSE")),
@@ -124,11 +124,11 @@ def build_postgres_connection(url: str) -> PostgresConnection:
     )
 
 
-class ForgeGuestReadonlyUseCase(
+class OctoponGuestReadonlyUseCase(
     GuestReadonlyUseCase[
-        ForgePorts,
-        ForgeGlobalProperties,
-        ForgeComponentProperties,
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
         GuestSession,
         GuestReadonlyContext,
         _ArgsT,

@@ -4,14 +4,6 @@ from dataclasses import dataclass
 from typing import Final, Generic, TypeVar
 
 from fastapi import HTTPException, Request
-from forge.core.config import (
-    ForgeComponentProperties,
-    ForgeGlobalProperties,
-    ForgeGuestReadonlyUseCase,
-    ForgePorts,
-    required_variable,
-)
-from forge.core.env import Env
 from jupiter.framework.appform.webapi.appform import WebApiAppForm
 from jupiter.framework.appform.webapi.commands import (
     GuestMutationCommand,
@@ -34,6 +26,14 @@ from jupiter.framework.use_case import (
     LoggedInSession,
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
+from octopon.core.config import (
+    OctoponComponentProperties,
+    OctoponGlobalProperties,
+    OctoponGuestReadonlyUseCase,
+    OctoponPorts,
+    required_variable,
+)
+from octopon.core.env import Env
 from starlette.status import HTTP_401_UNAUTHORIZED
 
 _FAKE_KEY: Final[str] = "FAKEFAKE"
@@ -42,9 +42,9 @@ _ResultT = TypeVar("_ResultT", bound=UseCaseResultBase | None)
 _GuestMutationT = TypeVar(
     "_GuestMutationT",
     bound=GuestMutationUseCase[
-        ForgePorts,
-        ForgeGlobalProperties,
-        ForgeComponentProperties,
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
         GuestSession,
         GuestMutationContext,
         UseCaseArgsBase,
@@ -53,14 +53,14 @@ _GuestMutationT = TypeVar(
 )
 _GuestReadonlyT = TypeVar(
     "_GuestReadonlyT",
-    bound=ForgeGuestReadonlyUseCase[UseCaseArgsBase, UseCaseResultBase | None],
+    bound=OctoponGuestReadonlyUseCase[UseCaseArgsBase, UseCaseResultBase | None],
 )
 _LoggedInMutationT = TypeVar(
     "_LoggedInMutationT",
     bound=LoggedInMutationUseCase[
-        ForgePorts,
-        ForgeGlobalProperties,
-        ForgeComponentProperties,
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
         LoggedInSession,
         LoggedInMutationContext,
         UseCaseArgsBase,
@@ -70,9 +70,9 @@ _LoggedInMutationT = TypeVar(
 _LoggedInReadonlyT = TypeVar(
     "_LoggedInReadonlyT",
     bound=LoggedInReadonlyUseCase[
-        ForgePorts,
-        ForgeGlobalProperties,
-        ForgeComponentProperties,
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
         LoggedInSession,
         LoggedInReadonlyContext,
         UseCaseArgsBase,
@@ -82,7 +82,7 @@ _LoggedInReadonlyT = TypeVar(
 
 
 @dataclass(frozen=True)
-class ForgeWebApiProperties(ServiceProperties):
+class OctoponWebApiProperties(ServiceProperties):
     """The settings that only the server has."""
 
     host: str
@@ -91,13 +91,13 @@ class ForgeWebApiProperties(ServiceProperties):
     auth_token_secret: str
 
 
-def build_service_properties(env: Env) -> ForgeWebApiProperties:
+def build_service_properties(env: Env) -> OctoponWebApiProperties:
     """What the environment says, once the config files are read into it."""
     auth_token_secret = required_variable("AUTH_TOKEN_SECRET")
     # That one is in git, so with it anybody could sign in as anybody.
     if env.is_live and auth_token_secret == _FAKE_KEY:
         raise ValueError(f"AUTH_TOKEN_SECRET has to be a real key in {env.value}")
-    return ForgeWebApiProperties(
+    return OctoponWebApiProperties(
         host=required_variable("HOST"),
         port=int(required_variable("PORT")),
         postgres_db_url=required_variable("POSTGRES_DB_URL"),
@@ -109,7 +109,7 @@ def guest_session(request: Request, version: str) -> GuestSession:
     """The session of somebody who may be signed in, or not."""
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
     return GuestSession(
-        component_properties=ForgeComponentProperties("webapi", version),
+        component_properties=OctoponComponentProperties("webapi", version),
         trace_id=TraceId.from_header_or_new(request.headers.get(TRACE_ID_HEADER)),
         auth_token_ext=(
             AuthTokenExt(token) if scheme.lower() == "bearer" and token else None
@@ -137,11 +137,11 @@ def logged_in_session(request: Request, version: str) -> LoggedInSession:
 # people who are signed in yet, nor any that change something, so those take the framework's.
 
 
-class ForgeGuestMutationCommand(
+class OctoponGuestMutationCommand(
     GuestMutationCommand[
         _GuestMutationT,
-        ForgeGlobalProperties,
-        ForgeWebApiProperties,
+        OctoponGlobalProperties,
+        OctoponWebApiProperties,
         GuestSession,
         GuestMutationContext,
         _ResultT,
@@ -154,11 +154,11 @@ class ForgeGuestMutationCommand(
         return guest_session(request, self._global_properties.version)
 
 
-class ForgeGuestReadonlyCommand(
+class OctoponGuestReadonlyCommand(
     GuestReadonlyCommand[
         _GuestReadonlyT,
-        ForgeGlobalProperties,
-        ForgeWebApiProperties,
+        OctoponGlobalProperties,
+        OctoponWebApiProperties,
         GuestSession,
         GuestReadonlyContext,
         _ResultT,
@@ -171,11 +171,11 @@ class ForgeGuestReadonlyCommand(
         return guest_session(request, self._global_properties.version)
 
 
-class ForgeLoggedInMutationCommand(
+class OctoponLoggedInMutationCommand(
     LoggedInMutationCommand[
         _LoggedInMutationT,
-        ForgeGlobalProperties,
-        ForgeWebApiProperties,
+        OctoponGlobalProperties,
+        OctoponWebApiProperties,
         LoggedInSession,
         LoggedInMutationContext,
         _ResultT,
@@ -188,11 +188,11 @@ class ForgeLoggedInMutationCommand(
         return logged_in_session(request, self._global_properties.version)
 
 
-class ForgeLoggedInReadonlyCommand(
+class OctoponLoggedInReadonlyCommand(
     LoggedInReadonlyCommand[
         _LoggedInReadonlyT,
-        ForgeGlobalProperties,
-        ForgeWebApiProperties,
+        OctoponGlobalProperties,
+        OctoponWebApiProperties,
         LoggedInSession,
         LoggedInReadonlyContext,
         _ResultT,
@@ -205,12 +205,12 @@ class ForgeLoggedInReadonlyCommand(
         return logged_in_session(request, self._global_properties.version)
 
 
-class ForgeWebApiAppForm(
+class OctoponWebApiAppForm(
     WebApiAppForm[
-        ForgePorts,
-        ForgeGlobalProperties,
-        ForgeWebApiProperties,
-        ForgeComponentProperties,
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponWebApiProperties,
+        OctoponComponentProperties,
     ]
 ):
     """ThoughtForge, as a web API."""

@@ -1,6 +1,6 @@
 # The root is no package. It has the tools for development, and lists the packages.
 [project]
-name = "thoughtforge"
+name = "octopon"
 version = "0.1.0"
 description = "A tool to build, iterate on and operate software with AI agents"
 requires-python = ">=3.13,<4"
