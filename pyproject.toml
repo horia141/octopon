@@ -1,0 +1,47 @@
+# The root is no package. It has the tools for development, and lists the packages.
+[project]
+name = "thoughtforge"
+version = "0.1.0"
+description = "A tool to build, iterate on and operate software with AI agents"
+requires-python = ">=3.13,<4"
+readme = "README.md"
+license = "Elastic-2.0"
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = []
+
+[dependency-groups]
+dev = [
+  "autoflake>=2.3.1,<3",
+  "bandit>=1.8.3,<2",
+  "black>=25.1.0,<26",
+  "mypy>=1.18.0,<2",
+  "pydocstyle>=6.3.0,<7",
+  "pyflakes>=3.2.0,<4",
+  "pytest>=8.3.5,<9",
+  "pytest-asyncio>=1.0,<2",
+  "pytest-cov>=7.1.0,<8",
+  "pytest-xdist>=3.6,<4",
+  "pyyaml>=6.0.2,<7",
+  "ruff>=0.4.0,<0.5",
+  "types-pyyaml>=6.0.12",
+  "yamllint>=1.36.2,<2",
+]
+
+# The settings of the other linters are in tasks/_resources/check/lint. mise takes any TOML file
+# there for tasks, so these cannot be.
+[tool.ruff]
+cache-dir = ".build-cache/ruff"
+target-version = "py313"
+line-length = 190 # black takes care of this
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "I", "N", "YTT", "BLE", "B", "A", "DTZ", "T10", "EXE", "ICN", "G", "INP", "PIE", "PYI", "PT", "Q", "RSE", "TID", "PTH", "PLC", "PLE", "RUF"]
+ignore = ["PYI019", "N999"]
+
+# The convention checks are no package.
+[tool.ruff.lint.per-file-ignores]
+"tasks/**" = ["INP001"]

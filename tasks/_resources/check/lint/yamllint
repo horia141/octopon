@@ -1,0 +1,7 @@
+---
+extends: default
+
+rules:
+  line-length: {max: 120}
+  # GitHub has a key called `on`, and so do our changes.
+  truthy: {check-keys: false}

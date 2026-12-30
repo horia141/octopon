@@ -1,0 +1,12 @@
+# What the tasks make
+.build-cache/
+node_modules/
+__pycache__/
+
+# Keys and passwords
+secrets/
+.env
+
+.DS_Store
+.idea/
+.vscode/

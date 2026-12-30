@@ -1,0 +1,16 @@
+{
+  "name": "thoughtforge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A tool to build, iterate on and operate software with AI agents",
+  "license": "Elastic-2.0",
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.0.3",
+    "eslint": "^8.57.1",
+    "eslint-plugin-toml": "^0.13.1",
+    "markdownlint-cli2": "^0.23.3",
+    "typescript": "^6.0.3",
+    "vitest": "5.0.3"
+  }
+}

@@ -19,4 +19,4 @@ browser ── landing
 ## Development
 
 mise installs the tools and runs the tasks. uv manages the Python packages, and pnpm the
-TypeScript ones. `(planned, 0002)`
+TypeScript ones.

@@ -1,0 +1,44 @@
+---
+name: Check
+
+"on":
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to a pull request makes the run of the older one moot.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # Fail if a lock file is behind, instead of updating it.
+  UV_LOCKED: "1"
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.22
+      - run: mise run install
+      - run: mise run check
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.22
+      - run: mise run install
+      - run: mise run test
