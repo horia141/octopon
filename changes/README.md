@@ -3,6 +3,8 @@
 Each piece of work on ThoughtForge is a change, with a folder here: `000x.name`. The spec says
 what the product is, and the changes how it got there.
 
+[The plan](plan.md) has what comes next, and what is left for later.
+
 ## What a change has
 
 | File | What it is | When |
