@@ -18,3 +18,12 @@ def test_a_name_is_not_empty() -> None:
     """Spaces alone do not make one."""
     with pytest.raises(InputValidationError):
         read(OrganisationName, "   ")
+
+
+def test_a_name_has_to_fit_where_it_is_kept() -> None:
+    """In a hundred characters."""
+    assert stored_and_read_back(OrganisationName("a" * 100)) == OrganisationName(
+        "a" * 100
+    )
+    with pytest.raises(InputValidationError, match="at most 100 characters"):
+        read(OrganisationName, "a" * 101)
