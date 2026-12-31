@@ -14,8 +14,8 @@ These components, all `planned` until their pull request:
 | Component | Path | What it is |
 | --- | --- | --- |
 | `framework` | `src/alib/py/framework` | `jupiter.framework`, from Thrive. Knows nothing of ThoughtForge |
-| `core` | `src/core` | `forge.core`: the use cases, entities and migrations |
-| `webapi` | `src/webapi/srv` | `forge.webapi`: the one server process, which serves the use cases of `core` |
+| `core` | `src/core` | `octopon.core`: the use cases, entities and migrations |
+| `webapi` | `src/webapi/srv` | `octopon.webapi`: the one server process, which serves the use cases of `core` |
 | `webapi-client` | `gen/ts/webapi-client` | The TypeScript client, generated |
 | `webui` | `src/webui` | The web app, with React Router |
 | `landing` | `src/landing` | The public site, with React Router, built into static files |
@@ -38,13 +38,13 @@ And as external: Postgres, and Redis. Nothing uses Redis before step D.
 4. **Server.** Health is a guest readonly use case that reads from the database, and says
    whether that worked. The framework's own `/healthz` stays, and only says that the process is
    up. The server joins `run:srv`, and migrates the database when it starts. `run:db:migrate`
-   does only that. The universe, environment and instance are in `forge.core`, and so is what
+   does only that. The universe, environment and instance are in `octopon.core`, and so is what
    reads the config files. `UNIVERSE` joins the other two in `src/Config.global`.
 5. **Client generation.** `mise run generate-client-code`. A check fails if the client in git is
    not what the server gives.
 6. **Web UI and landing.** A page each. The one of the web UI shows the result of health. Both
    join `run:srv`, and `run:web` opens the web UI in the browser.
-7. **Test harness.** The `World` for `forge.core`, tests for TypeScript, and one browser test
+7. **Test harness.** The `World` for `octopon.core`, tests for TypeScript, and one browser test
    that sees health go through to the database.
 8. **CI.** Check, test and the browser test, on pull requests and on `main`.
 

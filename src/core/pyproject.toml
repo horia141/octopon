@@ -1,0 +1,26 @@
+[project]
+name = "octopon-core"
+version = "0.1.0"
+description = "ThoughtForge itself: its use cases, entities and migrations"
+requires-python = ">=3.13,<4"
+readme = "README.md"
+license = "Elastic-2.0"
+dependencies = [
+  "alembic>=1.15.1,<2",
+  "jupiter-framework",
+  "python-dotenv>=1.0.1,<2",
+  "SQLAlchemy>=2.0.44,<2.1",
+]
+
+[project.urls]
+Repository = "https://github.com/horia141/octopon"
+
+[tool.uv.sources]
+jupiter-framework = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+include = ["octopon"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

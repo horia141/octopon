@@ -22,11 +22,7 @@ if [[ "$lang" != "ts" ]]; then
   if [[ ${#packages[@]} -eq 0 ]]; then
     echo "No Python packages to test yet."
   else
-    mkdir -p .build-cache/test/coverage/python
-    pytest -c tasks/_resources/test/pytest.ini --rootdir . -n auto \
-      "${packages[@]/#/--cov=}" --cov-config=tasks/_resources/test/coveragerc \
-      --cov-report=term-missing:skip-covered --cov-report=html \
-      "${packages[@]}" || failed+=("python")
+    bash tasks/_resources/test/python.sh "${packages[@]}" || failed+=("python")
   fi
 fi
 

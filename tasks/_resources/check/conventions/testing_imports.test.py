@@ -12,7 +12,7 @@ from pathlib import Path
 from repository import ROOT, repo_files
 
 # A module of ours in a `testing` package, such as `jupiter.framework.testing.sample`.
-_TESTING = re.compile(r"(jupiter|forge)\.(\w+\.)*testing(\.|$)")
+_TESTING = re.compile(r"(jupiter|octopon)\.(\w+\.)*testing(\.|$)")
 
 
 def _is_for_tests(path: str) -> bool:

@@ -12,7 +12,7 @@ built the way projects built with it are to be, starting with how it is describe
 | [`design`](design/README.md) | What everything that people see has in common |
 | [`legal`](legal/README.md) | The license, privacy policy and the like |
 | [`changes`](changes/README.md) | Each piece of work: what was asked, what was approved, and the decisions made, as ADRs in `changes/*/adrs` |
-| `src` | The code, with a folder for each package. Only the framework and the config are there yet |
+| `src` | The code, with a folder for each package. There is no web UI or landing page yet |
 | `mise.toml` and `tasks` | The tools, and the everyday tasks |
 
 ## Working on a change
@@ -40,8 +40,13 @@ has the steps. The ones that matter most:
 
 ## Writing code
 
+- **People see ThoughtForge, and the code says octopon**, as in `octopon.core` and `OctoponPorts`. The
+  framework has neither name.
 - **One definition per file.** A use case is in a file of its own with its args and result, and
   so is each entity, value and enum. The file is named after it.
+- **Few files with just one function.** Put a function in the file of what it is about, or of what
+  uses it. How the core configures the framework is all in `octopon/core/config.py`: its ports and
+  properties, and the bases of its use cases. How a program does is all in its own `config.py`.
 - **Each source file has a test file next to it**, `foo.test.py` for `foo.py` and `foo.test.ts`
   for `foo.ts`, which tests only that file.
 - **Every line and branch of the Python code is tested**, and nearly every line of the TypeScript
@@ -63,8 +68,12 @@ has the steps. The ones that matter most:
 - A check that is about the repository as a whole, and not one source file, goes in
   `tasks/_resources/check/conventions`. Those there now hold the changes to their statuses and
   checksums, and the elements of the spec, design and stack to the changes they name.
-- A new package needs no tasks of its own. List it in `pyproject.toml` or `pnpm-workspace.yaml`,
-  and the tasks find it.
+- A package imports only those below it: the framework, then the core, then the programs. One module
+  of the core reaches another only through what is in its `public` package.
+- Each package has its tasks in a `package.mise.toml`, such as `mise run package:src:core:lint`,
+  `:fix` and `:test`. `check`, `lint:fix` and `test` run those of all, and `root.mise.toml` has the
+  rest. A new package copies the file of another, and is listed in `mise.toml`, and in
+  `pyproject.toml` or `pnpm-workspace.yaml`.
 - A tool in `mise.toml` has a fixed version.
 
 ## Running it
@@ -78,6 +87,7 @@ what those are. Running one needs Docker. Checks and tests do not.
 | `mise run run:srv` | Runs an instance until you quit. `--clear-first` deletes its data first |
 | `mise run run:stop` | Stops one from elsewhere |
 | `mise run run:dev:logs <service>` | Follows what one of its processes says |
+| `mise run run:db:migrate` | Only migrates its database, which the server does too when it starts |
 | `mise run run:db:clear` | Deletes its data. It asks first |
 | `mise run run:instance:list` | Lists the instances, and the addresses of those that run |
 | `mise run run:instance:remove <instance>` | Deletes one. It asks first |

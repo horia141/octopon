@@ -1,6 +1,6 @@
 # The root is no package. It has the tools for development, and lists the packages.
 [project]
-name = "thoughtforge"
+name = "octopon"
 version = "0.1.0"
 description = "A tool to build, iterate on and operate software with AI agents"
 requires-python = ">=3.13,<4"
@@ -11,7 +11,7 @@ license = "Elastic-2.0"
 package = false
 
 [tool.uv.workspace]
-members = ["src/alib/py/framework"]
+members = ["src/alib/py/framework", "src/core", "src/webapi/srv"]
 
 [dependency-groups]
 dev = [
@@ -30,6 +30,7 @@ dev = [
   "pyyaml>=6.0.2,<7",
   "ruff>=0.4.0,<0.5",
   "types-pyyaml>=6.0.12",
+  "watchfiles>=1.0.4,<2",
   "yamllint>=1.36.2,<2",
 ]
 
@@ -44,6 +45,7 @@ line-length = 190 # black takes care of this
 select = ["F", "E", "W", "I", "N", "YTT", "BLE", "B", "A", "DTZ", "T10", "EXE", "ICN", "G", "INP", "PIE", "PYI", "PT", "Q", "RSE", "TID", "PTH", "PLC", "PLE", "RUF"]
 ignore = ["PYI019", "N999"]
 
-# The convention checks are no package.
+# The convention checks are no package, and neither are the migrations.
 [tool.ruff.lint.per-file-ignores]
+"src/core/migrations/**" = ["INP001"]
 "tasks/**" = ["INP001"]

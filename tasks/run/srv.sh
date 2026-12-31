@@ -11,6 +11,7 @@ source tasks/run/_common.sh
 
 # The standard instance always has the same ports, which are not those of Thrive, so that both
 # can run at once.
+STANDARD_WEBAPI_PORT=8104
 STANDARD_POSTGRES_PORT=8105
 STANDARD_REDIS_PORT=8106
 
@@ -18,22 +19,20 @@ instance="$(instance_name "${usage_instance:-}")"
 wake_pm2
 require_stopped "$instance"
 
-if ! docker info >/dev/null 2>&1; then
-  log error "Postgres and Redis run in Docker, and it is not running"
-  exit 1
-fi
+require_docker
 
 if [[ "$instance" == "$STANDARD_INSTANCE" ]]; then
+  webapi_port=$STANDARD_WEBAPI_PORT
   postgres_port=$STANDARD_POSTGRES_PORT
   redis_port=$STANDARD_REDIS_PORT
-  for port in "$postgres_port" "$redis_port"; do
+  for port in "$webapi_port" "$postgres_port" "$redis_port"; do
     if port_is_taken "$port"; then
       log error "Something else uses port $port, which instance $instance needs"
       exit 1
     fi
   done
 else
-  read -r postgres_port redis_port < <(free_ports 2)
+  read -r webapi_port postgres_port redis_port < <(free_ports 3)
 fi
 
 if [[ "${usage_clear_first:-false}" == "true" ]]; then
@@ -41,49 +40,30 @@ if [[ "${usage_clear_first:-false}" == "true" ]]; then
   clear_instance "$instance"
 fi
 
-folder="$RUN_ROOT/$instance"
-mkdir -p "$folder/pgdata" "$folder/redisdata"
-rm -f "${folder:?}"/*.log "${folder:?}"/*.url
-
 # What the processes are started with: see pm2.config.cjs.
-export INSTANCE="$instance"
-export RUN_FOLDER="$PWD/$folder"
+export WEBAPI_PORT="$webapi_port"
 export POSTGRES_PORT="$postgres_port"
 export REDIS_PORT="$redis_port"
-# On Linux what a container writes belongs to its own user, and we could not delete it. Docker on
-# macOS takes care of that itself.
-CONTAINER_USER=""
-if [[ "$(uname -s)" == "Linux" ]]; then CONTAINER_USER="$(id -u):$(id -g)"; fi
-export CONTAINER_USER
-
-# Before anything starts, so that a slow download does not count as a slow start.
-for image in "postgres:$POSTGRES_VERSION" "redis:$REDIS_VERSION"; do
-  if ! docker image inspect "$image" >/dev/null 2>&1; then
-    log info "Downloading $image"
-    docker pull --quiet "$image" >/dev/null
-  fi
-done
-
-# Stop it when we quit, unless it was stopped already and somebody else has started it since.
-echo $$ >"$folder/run.pid"
-trap 'if [[ "$(cat "$folder/run.pid" 2>/dev/null)" == $$ ]]; then stop_instance "$instance"; fi' EXIT
+prepare_instance "$instance"
+folder="$RUN_ROOT/$instance"
 
 log info "Starting instance $instance"
 pm2 --silent start tasks/_resources/run/pm2.config.cjs
 
 if ! {
-  # Over TCP, as the server that sets up the database at the first start has only a socket.
-  wait_for Postgres docker exec "octopon-$instance-postgres" \
-    pg_isready --host=127.0.0.1 --username=octopon --dbname=octopon &&
-    wait_for Redis docker exec "octopon-$instance-redis" redis-cli ping
+  wait_for_postgres "$instance" &&
+    wait_for Redis docker exec "octopon-$instance-redis" redis-cli ping &&
+    wait_for "the server" curl --fail --noproxy '*' "http://127.0.0.1:$webapi_port/healthz"
 }; then
   tail -n 20 "$folder"/*.log >&2
   exit 1
 fi
 
-echo "postgresql://octopon:secret@127.0.0.1:$postgres_port/octopon" >"$folder/postgres.url"
+echo "http://127.0.0.1:$webapi_port" >"$folder/webapi.url"
+postgres_url "$postgres_port" >"$folder/postgres.url"
 echo "redis://127.0.0.1:$redis_port" >"$folder/redis.url"
 
+log info "The server is at $(cat "$folder/webapi.url"), and describes itself at /docs"
 log info "Postgres is at $(cat "$folder/postgres.url")"
 log info "Redis is at $(cat "$folder/redis.url")"
 log info "Instance $instance is up"

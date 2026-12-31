@@ -13,7 +13,7 @@ browser ── landing
 ```
 
 - There is one server process. The parts of the product are modules in `core`, which call each
-  other only through their public interfaces. `(planned, 0002)`
+  other only through their public interfaces.
 - The framework never names or imports anything of ThoughtForge.
 
 ## Development

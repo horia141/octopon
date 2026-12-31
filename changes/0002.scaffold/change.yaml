@@ -3,10 +3,10 @@ status: approved
 approved:
   on: 2026-12-30
   documents:
-    prd.md: 5bea5fa2b5c3ae118fe428b7ef296cf3a23ce2112e4c6163f7a1badffdeed880
+    prd.md: a08aca0b1dc7799e42f9640e4fddef3b7624c1c79a2017b45ec017a0c2ff6755
     adrs/config-and-secrets-files.md: db241f6c3a3bd2235e7ce3d5b23e2248e99ee8432c5f4f13936728f586818614
     adrs/environments-and-instances.md: 3088c061322f8e3117f92f071eae3cd4d4b24b9fdbde8df44aace5ff315c8a0c
     adrs/framework-copied-from-thrive.md: c913947697806267c563d249a67e88146df8269f1e4bf92da3d4c834bc06bf43
     adrs/one-repository-set-up-like-thrive.md: 9014ef7743651d5425d62aaa5151bb2aa3c12d045f02ae00c53ca8d8e484fbef
-    adrs/one-server-with-modules.md: f2b965400ca9173eb9a0286006d3dbe629ae2fb740863d6221590a1f819fabd3
+    adrs/one-server-with-modules.md: 1a9a5c8fffb1e88db331842977ba216f9b938dae0216484614e25aaf74544dae
     adrs/postgres-only.md: a91925d0e51f31bf2f807878effe2ea3495069693e87cea5f8704b3b3bf22351

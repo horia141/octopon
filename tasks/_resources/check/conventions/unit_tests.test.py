@@ -11,7 +11,6 @@ _SUFFIX = re.compile(r"(\.test)?\.(py|tsx?)$")
 # What has no logic of its own to test, or is what tests are built on.
 _WITHOUT_TEST = (
     "**/__init__.py",
-    "**/config.py",
     "**/conftest.py",
     "**/*.d.ts",
     "**/*.config.ts",

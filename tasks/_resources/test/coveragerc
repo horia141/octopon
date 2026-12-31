@@ -11,7 +11,6 @@ concurrency =
 omit =
     */*.test.py
     */conftest.py
-    */config.py
     */migrations/*
     # What tests are built on, which is not tested itself.
     */testing/*

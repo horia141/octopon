@@ -1,0 +1,12 @@
+# The core
+
+ThoughtForge itself: its use cases, entities and what they are kept in. It is built on the
+[framework](../alib/py/framework/README.md), and the programs run what is here.
+
+- `octopon/core` has the code, in a package for each area, such as `health`. In there, `use_case` has
+  what the area can do, and `impl` what depends on a particular technology.
+- `octopon/core/config.py` has how all of it configures the framework, such as what every use case can
+  reach, and what is known of the instance.
+- `migrations` has the changes to the database, in the order that they are applied. The server
+  applies them when it starts. A new one is a file in `migrations/versions`, named after its date
+  and time, that has the `revision` of the one before it as its `down_revision`.

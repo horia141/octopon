@@ -1,5 +1,5 @@
-# The parts of `install`, `check` and `lint:fix`. Each linter runs over every package at once,
-# on the files that git knows or would add, so a new package needs no tasks of its own.
+# The parts of `install`, and of `check` and `lint:fix` for what is in no package. Each package has
+# a `package.mise.toml` for its own. The linters run on the files that git knows or would add.
 
 ["install:python"]
 hide = true
@@ -14,57 +14,58 @@ run = "pnpm install"
 hide = true
 run = "mkdir -p secrets && touch secrets/Config.secrets"
 
-["lint:black"]
+["root:lint:black"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.py' -- black --check --quiet"
+run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' -- black --check --quiet"
 
-["lint:ruff"]
+["root:lint:ruff"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.py' -- ruff check --quiet"
+run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' -- ruff check --quiet"
 
-["lint:pyflakes"]
+["root:lint:pyflakes"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.py' -- pyflakes"
+run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' -- pyflakes"
 
-["lint:mypy"]
+["root:lint:mypy"]
 hide = true
-run = "bash tasks/_resources/check/lint/mypy.sh"
+run = "bash tasks/_resources/check/lint/mypy.sh tasks"
 
-["lint:bandit"]
+["root:lint:toml"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh 'src/*.py' ':!*.test.py' -- bandit --quiet --ini=tasks/_resources/check/lint/bandit.ini"
+run = "bash tasks/_resources/check/lint/over.sh '*.toml' ':!src' -- pnpm exec eslint --max-warnings=0"
 
-["lint:pydocstyle"]
+["root:lint:markdown"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh 'src/*.py' ':!*.test.py' -- pydocstyle --config=tasks/_resources/check/lint/pydocstyle"
+run = "bash tasks/_resources/check/lint/over.sh '*.md' ':!src' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
 
-["lint:toml"]
-hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.toml' -- pnpm exec eslint --max-warnings=0"
-
-["lint:yaml"]
+# No package has YAML or scripts, so these two are for the whole repository.
+["root:lint:yaml"]
 hide = true
 run = "bash tasks/_resources/check/lint/over.sh '*.yaml' '*.yml' ':!pnpm-lock.yaml' -- yamllint --strict --config-file=tasks/_resources/check/lint/yamllint"
 
-["lint:markdown"]
-hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
-
-["lint:shell"]
+["root:lint:shell"]
 hide = true
 run = "bash tasks/_resources/check/lint/over.sh '*.sh' -- shellcheck --external-sources --shell=bash"
 
-["lint:conventions"]
+["root:lint:conventions"]
 description = "Check that the parts of the repository agree"
 run = "pytest -q -c tasks/_resources/check/conventions/pytest.ini --rootdir . tasks/_resources/check/conventions"
 
-# One after the other, as they all write to the same files.
+["root:lint"]
+description = "Check what is in no package"
+depends = ["root:lint:*"]
+
+# One after the other, as they write to the same files.
+["root:fix"]
+description = "Fix what can be fixed automatically in what is in no package"
+run = [
+  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' -- autoflake --config=tasks/_resources/check/lint/autoflake",
+  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' -- ruff check --quiet --fix",
+  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh '*.toml' ':!src' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh '*.md' ':!src' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
 ["lint:fix"]
 description = "Fix what can be fixed automatically"
-run = [
-  "bash tasks/_resources/check/lint/over.sh '*.py' -- autoflake --config=tasks/_resources/check/lint/autoflake",
-  "bash tasks/_resources/check/lint/over.sh '*.py' -- ruff check --quiet --fix",
-  "bash tasks/_resources/check/lint/over.sh '*.py' -- black --quiet",
-  "bash tasks/_resources/check/lint/over.sh '*.toml' -- pnpm exec eslint --fix",
-  "bash tasks/_resources/check/lint/over.sh '*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
-]
+depends = ["root:fix", "package:**:fix"]

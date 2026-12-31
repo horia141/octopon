@@ -1,0 +1,52 @@
+# The tasks of the core. `check` runs its `lint`, and `lint:fix` its `fix`, as for every package.
+
+["package:src:core:lint:black"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' -- black --check --quiet"
+
+["package:src:core:lint:ruff"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' -- ruff check --quiet"
+
+["package:src:core:lint:pyflakes"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' -- pyflakes"
+
+["package:src:core:lint:mypy"]
+hide = true
+run = "bash tasks/_resources/check/lint/mypy.sh src/core"
+
+["package:src:core:lint:bandit"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' ':!src/core/*.test.py' -- bandit --quiet --ini=tasks/_resources/check/lint/bandit.ini"
+
+["package:src:core:lint:pydocstyle"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' ':!src/core/*.test.py' -- pydocstyle --config=tasks/_resources/check/lint/pydocstyle"
+
+["package:src:core:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:core:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:src:core:lint"]
+description = "Check src/core"
+depends = ["package:src:core:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:src:core:fix"]
+description = "Fix what can be fixed automatically in src/core"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' -- autoflake --config=tasks/_resources/check/lint/autoflake",
+  "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' -- ruff check --quiet --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh 'src/core/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/core/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+["package:src:core:test"]
+description = "Run the unit tests of src/core, with coverage"
+run = "bash tasks/_resources/test/python.sh src/core"
