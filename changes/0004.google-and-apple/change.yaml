@@ -1,2 +1,8 @@
 ---
-status: draft
+status: approved
+approved:
+  on: 2026-12-31
+  documents:
+    prd.md: beaa11284bced739bd5cd994496579934c1691877849df539df413af3810e999
+    adrs/return-through-one-page.md: e808d252e042fe54eff477de96b19fa52d975b974e36aef9bc0d96822e6c55e4
+    adrs/several-ways-to-sign-in.md: 8137e786fc684e411e96ed4361a79d897fd5d9085f7e2c9438d441805cd24b61

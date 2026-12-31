@@ -1,6 +1,6 @@
 ---
-status: built
-change: "0003"
+status: changing
+change: "0004"
 ---
 
 # Signing up and in
@@ -20,6 +20,21 @@ Anybody can get an account, and use ThoughtForge with it.
 
 - It takes the email address and the password.
 - ThoughtForge opens on the apps of the organisation that was used last.
+
+## Google and Apple
+
+An instance that is set up for it has a button for each, on the pages for signing up, signing in and
+an invite.
+
+- The first time creates an account. After that it signs in to that account, also when the person
+  has changed their address at Google or Apple.
+- There is no password then, and no recovery token.
+- The name and address come from Google or Apple. Without a name, it is the start of the address.
+- An address that they have verified needs no code.
+- If an account has the address already, nothing is created or connected. The person is told how
+  that account signs in, and that they can
+  [connect the other one](account.md#ways-to-sign-in) there.
+- Whoever changes their mind at Google or Apple is back on the page to sign in.
 
 ## A forgotten password
 

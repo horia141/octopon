@@ -17,7 +17,8 @@ components:
     connections: []
 
   core:
-    status: built
+    status: changing
+    change: "0004"
     type: library
     path: src/core
     description: >-
@@ -38,9 +39,14 @@ components:
         how: calls the web API through it, for the sites
       - to: resend
         how: sends the codes that verify an address, where that is on
+      - to: google
+        how: asks who somebody is, where that is on
+      - to: apple
+        how: asks who somebody is, where that is on
 
   webapi:
-    status: built
+    status: changing
+    change: "0004"
     type: server
     path: src/webapi/srv
     description: The one server process, which serves the use cases of the core.
@@ -52,11 +58,39 @@ components:
         how: runs its use cases
 
   webapi-clear-abandoned-users:
-    status: built
+    status: changing
+    change: "0004"
     type: job
     path: src/webapi/clear-abandoned-users-do-all
     description: >-
       Deletes the accounts whose address was never verified, and stops. It is started once a day.
+    tech:
+      language: python
+    connections:
+      - to: core
+        how: runs its use case
+
+  webapi-sync-google-user-data:
+    status: planned
+    change: "0004"
+    type: job
+    path: src/webapi/sync-google-user-data-do-all
+    description: >-
+      Takes over the names and addresses that people have at Google, and stops. It is started once
+      a day.
+    tech:
+      language: python
+    connections:
+      - to: core
+        how: runs its use case
+
+  webapi-sync-apple-user-data:
+    status: planned
+    change: "0004"
+    type: job
+    path: src/webapi/sync-apple-user-data-do-all
+    description: >-
+      Checks that Apple still knows those who sign in with it, and stops. It is started once a day.
     tech:
       language: python
     connections:
@@ -75,7 +109,8 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: built
+    status: changing
+    change: "0004"
     type: web-app
     path: src/webui
     description: The app that people use in the browser.
@@ -125,3 +160,11 @@ external:
     type: email
     description: >-
       Sends emails, where addresses are verified. Locally that is off, and a code is only printed.
+
+  google:
+    type: sign-in
+    description: Says who somebody is, on instances that have it.
+
+  apple:
+    type: sign-in
+    description: Says who somebody is, on instances that have it.

@@ -12,6 +12,7 @@ an app from a template, and improves it together with an agent.
 | --- | --- | --- |
 | A. Scaffold | Everything runs and is tested, with almost nothing in it | [0002](0002.scaffold/prd.md), done |
 | B. Users and apps | Accounts, organisations with members, and a list of apps | [0003](0003.users-and-apps/prd.md), done |
+| Google and Apple | Signing in with them, next to a password | [0004](0004.google-and-apple/prd.md), approved |
 | C. App source and templates | An app has a git repository, made from a template. Its files and history can be browsed | |
 | D. Quick edit | Somebody asks an agent for a change, watches it work, and accepts or discards the result | |
 
@@ -25,11 +26,8 @@ Known work that is waiting for its time. None of it holds up the steps.
 
 ### Accounts
 
-- Google and Apple, to sign up and in
-- Linking and unlinking ways to sign in
-- Changing a password while signed in
 - Resetting a password by email
-- Pictures of users
+- Pictures of users, also the one that somebody has at Google
 - Devices: seeing where an account is signed in, and signing out there
 - Notifications
 
@@ -46,7 +44,7 @@ Known work that is waiting for its time. None of it holds up the steps.
 
 ## Before anybody else uses it
 
-- Terms and a privacy policy
+- Terms and a privacy policy, which name Google and Apple
 - A limit on how often somebody can try a password, a code or a recovery token
 - Deleting the data of a closed account for good
 - Forgetting the names and addresses in the log of mutations, once the account is deleted
