@@ -1,7 +1,8 @@
 """Each package imports only the packages below it, and each module of the core only its own.
 
 From the bottom: the framework, which could serve any project; the core, which is ThoughtForge;
-and the programs, which run the core. A new package has to be placed in `_PACKAGES`, which is the
+and the programs, which run the core. The browser tests use the programs as people do, so they
+import nothing of ours. A new package has to be placed in `_PACKAGES`, which is the
 moment to decide where it sits.
 
 The core has modules that may become services of their own one day. So one of them reaches another
@@ -20,12 +21,16 @@ from repository import ROOT, repo_files
 _FRAMEWORK = "src/alib/py/framework"
 _CORE = "src/core"
 _WEBAPI = "src/webapi/srv"
+_ITESTS = "itests"
+
+_FILES = ("src/*.py", f"{_ITESTS}/*.py")
 
 # What each Python package, by its folder, may import of the others.
 _PACKAGES: dict[str, set[str]] = {
     _FRAMEWORK: set(),
     _CORE: {_FRAMEWORK},
     _WEBAPI: {_FRAMEWORK, _CORE},
+    _ITESTS: set(),
 }
 
 # The modules that the architecture names. None of them is there yet.
@@ -47,7 +52,7 @@ def _names() -> dict[str, str]:
     """The package that has each of our modules, by the name that it is imported with."""
     return {
         _module_name(path, package): package
-        for path in repo_files("src/*.py")
+        for path in repo_files(*_FILES)
         if (package := _package_of(path)) and ".test." not in path
     }
 
@@ -63,7 +68,7 @@ def _package_of_import(name: str) -> str | None:
 def _imports() -> tuple[tuple[str, int, str], ...]:
     """Each import of something of ours: its file, its line, and what it is."""
     found = []
-    for path in repo_files("src/*.py"):
+    for path in repo_files(*_FILES):
         for node in ast.walk(ast.parse((ROOT / path).read_text(), path)):
             names: list[str] = []
             if isinstance(node, ast.Import):
@@ -88,8 +93,7 @@ def _reaches_into(importer: str, imported: str) -> bool:
 def test_every_package_is_placed() -> None:
     """A new one says what it may import, and one that is gone leaves the list."""
     folders = [
-        path.removesuffix("/pyproject.toml")
-        for path in repo_files("src/**/pyproject.toml")
+        path.removesuffix("/pyproject.toml") for path in repo_files("**/pyproject.toml")
     ]
     assert sorted(_PACKAGES) == folders
 

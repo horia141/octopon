@@ -19,7 +19,7 @@ folders() {
   while IFS= read -r file; do echo "${file%/*}"; done
 }
 
-# The folder of each Python package in src.
+# The folder of each Python package in src. The browser tests are one too, but not in there.
 python_packages() {
   repo_files 'src/**/pyproject.toml' | folders
 }

@@ -1,31 +1,26 @@
 """Tests for how ThoughtForge configures the framework."""
 
 import os
-from collections.abc import Callable
+import sys
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, Mock
+from unittest.mock import Mock
 
+import octopon.core
 import pytest
 from jupiter.framework.auth.auth_token import AuthToken
 from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.base.entity_id import EntityId
-from jupiter.framework.base.trace_id import TraceId
-from jupiter.framework.progress_reporter.reporter import ProgressReporter
-from jupiter.framework.progress_reporter.reporters.noop import (
-    NoOpProgressReporterFactory,
+from jupiter.framework.mutation_inovcation.invocation_record import (
+    MutationInvocationRecord,
 )
+from jupiter.framework.progress_reporter.reporter import ProgressReporter
+from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.telemetry.log_context import LogIdentity
-from jupiter.framework.testing.fixed_time_provider import (
-    DEFAULT_TEST_TIME,
-    FixedTimeProvider,
-)
-from jupiter.framework.testing.kept_invocation_recorder import (
-    KeptMutationInvocationRecorder,
-)
+from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
 from jupiter.framework.time_provider import TimeProvider
-from jupiter.framework.use_case import EmptySession
 from jupiter.framework.use_case_io import (
     UseCaseArgsBase,
     UseCaseResultBase,
@@ -51,13 +46,10 @@ from octopon.core.config import (
     OctoponGuestMutationUseCase,
     OctoponGuestReadonlyContext,
     OctoponGuestReadonlyUseCase,
-    OctoponGuestSession,
     OctoponLoggedInMutationContext,
     OctoponLoggedInMutationUseCase,
     OctoponLoggedInReadonlyContext,
     OctoponLoggedInReadonlyUseCase,
-    OctoponLoggedInSession,
-    OctoponPorts,
     OctoponTransactionalLoggedInMutationUseCase,
     OctoponTransactionalLoggedInReadOnlyUseCase,
     build_global_properties,
@@ -66,10 +58,10 @@ from octopon.core.config import (
 from octopon.core.env import Env
 from octopon.core.instance import Instance
 from octopon.core.testing.config import (
-    FakeDatabaseCheck,
     make_component_properties,
     make_global_properties,
 )
+from octopon.core.testing.world import MakeWorld, World
 from octopon.core.universe import Universe
 
 _STAMPER = AuthTokenStamper("a secret that is long enough for a test", TimeProvider())
@@ -226,6 +218,14 @@ class _GuestReadonlyUseCase(OctoponGuestReadonlyUseCase[_WhoArgs, _WhoResult]):
         return _WhoResult(context.as_str())
 
 
+class _GuestTokenUseCase(OctoponGuestReadonlyUseCase[_WhoArgs, _WhoResult]):
+    async def _execute(
+        self, context: OctoponGuestReadonlyContext, args: _WhoArgs
+    ) -> _WhoResult:
+        assert context.auth_token
+        return _WhoResult(str(context.auth_token.user_ref_id))
+
+
 class _LoggedInMutationUseCase(OctoponLoggedInMutationUseCase[_WhoArgs, _WhoResult]):
     async def _perform_mutation(
         self,
@@ -279,111 +279,77 @@ class _CleanUpUseCase(OctoponBackgroundMutationUseCase[_WhoArgs, _WhoResult]):
 _CleanUpUseCase.__name__ = "CleanUpUseCase"
 
 
-def _ports() -> OctoponPorts:
-    """A database with nothing in it, that can be used in a transaction."""
-    unit_of_work = MagicMock(__aenter__=AsyncMock(), __aexit__=AsyncMock())
-    storage = Mock(get_unit_of_work=Mock(return_value=unit_of_work))
-    return OctoponPorts(
-        domain_storage_engine=storage, database_check=FakeDatabaseCheck(True)
+@pytest.fixture()
+async def world(make_world: MakeWorld) -> AsyncIterator[World]:
+    """One that knows what the use cases of this file take and give."""
+    realms = ModuleExplorerRealmCodecRegistry.build_from_module_root(
+        octopon.core, sys.modules[__name__]
     )
-
-
-def _mutation(kind: Any, recorder: KeptMutationInvocationRecorder, **more: Any) -> Any:
-    """A use case that changes something."""
-    return kind(
-        ports=_ports(),
-        global_properties=make_global_properties(),
-        time_provider=FixedTimeProvider(),
-        realm_codec_registry=Mock(),
-        concept_registry=Mock(),
-        invocation_recorder=recorder,
-        progress_reporter_factory=NoOpProgressReporterFactory(),
-        **more,
-    )
-
-
-def _readonly(kind: Any) -> Any:
-    """A use case that only reads."""
-    return kind(
-        ports=_ports(),
-        global_properties=make_global_properties(),
-        time_provider=FixedTimeProvider(),
-        realm_codec_registry=Mock(),
-        concept_registry=Mock(),
-        invocation_reader=Mock(),
-        auth_token_stamper=_STAMPER,
-    )
-
-
-def _guest() -> OctoponGuestSession:
-    return OctoponGuestSession(make_component_properties(), TraceId.new(), None)
-
-
-def _logged_in() -> OctoponLoggedInSession:
-    token = _STAMPER.stamp_for_general_long(_USER).to_ext()
-    return OctoponLoggedInSession(make_component_properties(), TraceId.new(), token)
+    async with make_world(realms=realms) as the_world:
+        yield the_world
 
 
 @pytest.mark.parametrize(
-    ("kind", "session", "who"),
+    ("kind", "as_user", "who"),
     [
-        (_GuestMutationUseCase, _guest, "guest"),
-        (_LoggedInMutationUseCase, _logged_in, "user:7"),
-        (_TransactionalMutationUseCase, _logged_in, "user:7"),
+        (_GuestMutationUseCase, None, "guest"),
+        (_LoggedInMutationUseCase, _USER, "user:7"),
+        (_TransactionalMutationUseCase, _USER, "user:7"),
     ],
 )
 async def test_a_mutation_is_recorded_for_who_made_it(
-    kind: Any, session: Callable[[], Any], who: str
+    world: World, kind: Any, as_user: EntityId | None, who: str
 ) -> None:
     """With the app that it was made in."""
-    recorder = KeptMutationInvocationRecorder()
-    use_case = _mutation(kind, recorder, auth_token_stamper=_STAMPER)
-    _, result = await use_case.execute(session(), _WhoArgs())
-    assert result == _WhoResult(who)
-    [record] = recorder.records
-    assert (record.name, record.context_str) == (kind.__name__, who)
+    assert await world.execute(kind, _WhoArgs(), as_user=as_user) == _WhoResult(who)
+    record = await _only_record(world, who)
+    assert record.name == kind.__name__
     assert record.source == make_component_properties().as_event_source()
 
 
 @pytest.mark.parametrize(
-    ("kind", "session", "who"),
+    ("kind", "as_user", "who"),
     [
-        (_GuestReadonlyUseCase, _guest, "guest"),
-        (_LoggedInReadonlyUseCase, _logged_in, "user:7"),
-        (_TransactionalReadonlyUseCase, _logged_in, "user:7"),
+        (_GuestReadonlyUseCase, None, "guest"),
+        (_LoggedInReadonlyUseCase, _USER, "user:7"),
+        (_TransactionalReadonlyUseCase, _USER, "user:7"),
     ],
 )
 async def test_something_is_read_for_who_asks(
-    kind: Any, session: Callable[[], Any], who: str
+    world: World, kind: Any, as_user: EntityId | None, who: str
 ) -> None:
     """Somebody who is logged in, or anybody."""
-    _, result = await _readonly(kind).execute(session(), _WhoArgs())
-    assert result == _WhoResult(who)
+    assert await world.execute(kind, _WhoArgs(), as_user=as_user) == _WhoResult(who)
 
 
-async def test_a_guest_can_be_logged_in() -> None:
+async def test_a_guest_can_be_logged_in(world: World) -> None:
     """Then what they do can know who they are."""
-    session = _logged_in()
-    context, _ = await _readonly(_GuestReadonlyUseCase).execute(
-        OctoponGuestSession(
-            session.component_properties, session.trace_id, session.auth_token_ext
-        ),
-        _WhoArgs(),
-    )
-    assert context.auth_token.user_ref_id == _USER
+    result = await world.execute(_GuestTokenUseCase, _WhoArgs(), as_user=_USER)
+    assert result == _WhoResult("7")
 
 
-async def test_a_background_job_is_recorded_for_the_system() -> None:
+async def test_a_background_job_is_recorded_for_the_system(world: World) -> None:
     """Under the name of the job. It runs every hour, unless it says otherwise."""
-    recorder = KeptMutationInvocationRecorder()
-    use_case = _mutation(_CleanUpUseCase, recorder)
-    context, result = await use_case.execute(EmptySession(), _WhoArgs())
-    assert result == _WhoResult("system")
-    [record] = recorder.records
-    assert (record.context_str, record.source) == ("system", "CleanUp@1.2.3")
+    assert await world.execute(_CleanUpUseCase, _WhoArgs()) == _WhoResult("system")
+    record = await _only_record(world, "system")
+    assert record.source == "CleanUp@1.2.3"
     assert record.timestamp == DEFAULT_TEST_TIME
-    assert context.allows([Env.LOCAL]) is None
+    use_case = world.use_case(_CleanUpUseCase)
     assert use_case.get_background_mutation_crontab() == "0 * * * *"
+
+
+def test_a_background_job_needs_nothing_of_a_user() -> None:
+    """There is none, so all that it asks for is there."""
+    context = OctoponBackgroundMutationContext(Mock())
+    assert context.allows([Env.LOCAL]) is None
+
+
+async def _only_record(world: World, who: str) -> MutationInvocationRecord:
+    """What the log has for somebody, who did one thing."""
+    recorder = world.invocation_recorder
+    records, _ = await recorder.find_all_invocation_records_by_context_str(who, 0, 10)
+    [record] = records
+    return record
 
 
 def _token() -> AuthToken:

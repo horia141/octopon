@@ -16,15 +16,15 @@ run = "mkdir -p secrets && touch secrets/Config.secrets"
 
 ["root:lint:black"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' -- black --check --quiet"
+run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- black --check --quiet"
 
 ["root:lint:ruff"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' -- ruff check --quiet"
+run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- ruff check --quiet"
 
 ["root:lint:pyflakes"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' -- pyflakes"
+run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- pyflakes"
 
 ["root:lint:mypy"]
 hide = true
@@ -32,11 +32,11 @@ run = "bash tasks/_resources/check/lint/mypy.sh tasks"
 
 ["root:lint:toml"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.toml' ':!src' ':!gen' -- pnpm exec eslint --max-warnings=0"
+run = "bash tasks/_resources/check/lint/over.sh '*.toml' ':!src' ':!gen' ':!itests' -- pnpm exec eslint --max-warnings=0"
 
 ["root:lint:markdown"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.md' ':!src' ':!gen' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+run = "bash tasks/_resources/check/lint/over.sh '*.md' ':!src' ':!gen' ':!itests' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
 
 # No package has YAML or scripts, so these two are for the whole repository.
 ["root:lint:yaml"]
@@ -59,11 +59,11 @@ depends = ["root:lint:*"]
 ["root:fix"]
 description = "Fix what can be fixed automatically in what is in no package"
 run = [
-  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' -- autoflake --config=tasks/_resources/check/lint/autoflake",
-  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' -- ruff check --quiet --fix",
-  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' -- black --quiet",
-  "bash tasks/_resources/check/lint/over.sh '*.toml' ':!src' ':!gen' -- pnpm exec eslint --fix",
-  "bash tasks/_resources/check/lint/over.sh '*.md' ':!src' ':!gen' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- autoflake --config=tasks/_resources/check/lint/autoflake",
+  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- ruff check --quiet --fix",
+  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh '*.toml' ':!src' ':!gen' ':!itests' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh '*.md' ':!src' ':!gen' ':!itests' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
 ]
 
 ["lint:fix"]

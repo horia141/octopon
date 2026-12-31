@@ -1,36 +1,22 @@
 """Tests for finding out whether ThoughtForge works."""
 
-from unittest.mock import Mock
-
-import pytest
-from jupiter.framework.base.trace_id import TraceId
-from octopon.core.config import OctoponGuestSession, OctoponPorts
 from octopon.core.health.use_case.health_check import (
     HealthCheckArgs,
     HealthCheckResult,
     HealthCheckUseCase,
 )
-from octopon.core.testing.config import (
-    FakeDatabaseCheck,
-    make_component_properties,
-    make_global_properties,
-)
+from octopon.core.testing.config import FakeDatabaseCheck
+from octopon.core.testing.world import MakeWorld, World
 
 
-@pytest.mark.parametrize("works", [True, False])
-async def test_says_whether_the_database_works(works: bool) -> None:
-    """If it does not, that is an answer, and not an error."""
-    use_case = HealthCheckUseCase(
-        ports=OctoponPorts(Mock(), FakeDatabaseCheck(works)),
-        global_properties=make_global_properties(),
-        time_provider=Mock(),
-        realm_codec_registry=Mock(),
-        concept_registry=Mock(),
-        invocation_reader=Mock(),
-        auth_token_stamper=Mock(),
-    )
-    _, result = await use_case.execute(
-        OctoponGuestSession(make_component_properties(), TraceId.new(), None),
-        HealthCheckArgs(),
-    )
-    assert result == HealthCheckResult(database_works=works)
+async def test_works_down_to_the_database(world: World) -> None:
+    """Anybody can ask."""
+    result = await world.execute(HealthCheckUseCase, HealthCheckArgs())
+    assert result == HealthCheckResult(database_works=True)
+
+
+async def test_says_that_the_database_does_not_work(make_world: MakeWorld) -> None:
+    """That is an answer, and not an error."""
+    async with make_world(database_check=FakeDatabaseCheck(False)) as world:
+        result = await world.execute(HealthCheckUseCase, HealthCheckArgs())
+    assert result == HealthCheckResult(database_works=False)

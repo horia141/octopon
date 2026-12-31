@@ -1,0 +1,19 @@
+[project]
+name = "octopon-itests"
+version = "0.1.0"
+description = "The browser tests"
+requires-python = ">=3.13,<4"
+readme = "README.md"
+license = "Elastic-2.0"
+dependencies = [
+  "playwright>=1.63.0,<1.64",
+  "pytest>=8.3.5,<9",
+  "pytest-playwright>=0.9.0,<0.11",
+]
+
+[project.urls]
+Repository = "https://github.com/horia141/octopon"
+
+# It is only ever run from here, and never installed.
+[tool.uv]
+package = false

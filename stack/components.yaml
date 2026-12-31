@@ -85,8 +85,7 @@ components:
     connections: []
 
   itests:
-    status: planned
-    change: "0002"
+    status: built
     type: tests
     path: itests
     description: The tests that go through a browser and everything behind it.

@@ -69,6 +69,15 @@ require_stopped() {
   fi
 }
 
+# Where the web UI of an instance is, if it is up.
+webui_url() {
+  if ! is_running "$1" || [[ ! -f "$RUN_ROOT/$1/webui.url" ]]; then
+    log error "Instance $1 is not up. Start it first: mise run run:srv --instance $1"
+    return 1
+  fi
+  cat "$RUN_ROOT/$1/webui.url"
+}
+
 require_docker() {
   if ! docker info >/dev/null 2>&1; then
     log error "Postgres and Redis run in Docker, and it is not running"

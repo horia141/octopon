@@ -1,0 +1,54 @@
+# The tasks of the browser tests. `check` runs its `lint`, and `lint:fix` its `fix`, as for every package. What runs
+# the tests is `test:int`, as they need an instance.
+
+["package:itests:lint:black"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'itests/*.py' -- black --check --quiet"
+
+["package:itests:lint:ruff"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'itests/*.py' -- ruff check --quiet"
+
+["package:itests:lint:pyflakes"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'itests/*.py' -- pyflakes"
+
+["package:itests:lint:mypy"]
+hide = true
+run = "bash tasks/_resources/check/lint/mypy.sh itests"
+
+["package:itests:lint:bandit"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'itests/*.py' ':!itests/*.test.py' -- bandit --quiet --ini=tasks/_resources/check/lint/bandit.ini"
+
+["package:itests:lint:pydocstyle"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'itests/*.py' ':!itests/*.test.py' -- pydocstyle --config=tasks/_resources/check/lint/pydocstyle"
+
+["package:itests:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'itests/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:itests:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'itests/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:itests:lint"]
+description = "Check itests"
+depends = ["package:itests:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:itests:fix"]
+description = "Fix what can be fixed automatically in itests"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'itests/*.py' -- autoflake --config=tasks/_resources/check/lint/autoflake",
+  "bash tasks/_resources/check/lint/over.sh 'itests/*.py' -- ruff check --quiet --fix",
+  "bash tasks/_resources/check/lint/over.sh 'itests/*.py' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh 'itests/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'itests/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+# The browser is not part of `install`, as it is large and only these tests need it.
+["package:itests:prepare"]
+description = "Download the browser that the tests use, if it is not there yet"
+run = "bash tasks/_resources/test/browser.sh"
