@@ -9,6 +9,8 @@ ThoughtForge itself: its use cases, entities and what they are kept in. It is bu
   reach, and what is known of the instance.
 - The TypeScript next to the Python is what the sites share, such as how they read their config and
   call the web API.
+- `octopon/core/testing` has what the tests are built on. A test of a use case runs it in a `World`,
+  which has a real database of its own and a clock that stands still.
 - `migrations` has the changes to the database, in the order that they are applied. The server
   applies them when it starts. A new one is a file in `migrations/versions`, named after its date
   and time, that has the `revision` of the one before it as its `down_revision`.

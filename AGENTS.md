@@ -14,6 +14,7 @@ built the way projects built with it are to be, starting with how it is describe
 | [`changes`](changes/README.md) | Each piece of work: what was asked, what was approved, and the decisions made, as ADRs in `changes/*/adrs` |
 | `src` | The code, with a folder for each package |
 | `gen` | The code that is generated: the TypeScript client of the web API. Never edit it |
+| [`itests`](itests/README.md) | The browser tests, which use ThoughtForge as a person would |
 | `mise.toml` and `tasks` | The tools, and the everyday tasks |
 
 ## Working on a change
@@ -55,6 +56,11 @@ has the steps. The ones that matter most:
   exception is a file that only puts a program together and starts it. It says so near its top,
   as in `# Wiring: builds the server from its config, and serves it.`
 - What only tests use goes in a package named `testing`. Nothing else imports that.
+- **A use case is tested in a `World`**, with a real database: take the `world` fixture and
+  `await world.execute(SomeUseCase, SomeArgs(...))`. Replace only what is outside of ThoughtForge.
+  `make_world` opens one that differs in something. Both are in `octopon/core/testing`.
+- **A browser test is for what only a browser can show**, such as that something works all the way
+  through. The rest is a unit test.
 
 ## Checking your work
 
@@ -64,8 +70,10 @@ has the steps. The ones that matter most:
 | `mise run check` | Runs the linters, type checkers and convention checks |
 | `mise run lint:fix` | Fixes what can be fixed automatically |
 | `mise run test` | Runs the unit tests, with coverage. `--lang python` or `--lang ts` runs one side |
+| `mise run test:int` | Runs the browser tests, on an instance that it makes and deletes again. `--instance <name>` tests one that is up |
 
-- `check` and `test` have to pass before a task is done. CI runs both on every pull request.
+- `check` and `test` have to pass before a task is done. CI runs both on every pull request. Run
+  `test:int` too after a change to a site, the server or how they are started.
 - A check that is about the repository as a whole, and not one source file, goes in
   `tasks/_resources/check/conventions`. Those there now hold the changes to their statuses and
   checksums, and the elements of the spec, design and stack to the changes they name.
@@ -85,7 +93,7 @@ has the steps. The ones that matter most:
 
 An instance is a running copy with data of its own. Here it is always in the universe `dev` and
 the environment `local`. [This ADR](changes/0002.scaffold/adrs/environments-and-instances.md) says
-what those are. Running one needs Docker. Checks and tests do not.
+what those are. Running one needs Docker, and so do the browser tests. `check` and `test` do not.
 
 | Task | What it does |
 | --- | --- |

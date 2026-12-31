@@ -10,6 +10,7 @@ from typing import Final
 import sqlalchemy.exc
 from alembic import command
 from alembic.config import Config
+from asyncpg.exceptions import CannotConnectNowError  # type: ignore[import-untyped]
 from jupiter.framework.storage.connection import Connection, ConnectionPrepareError
 from pydantic_core import to_jsonable_python
 from sqlalchemy import text
@@ -81,7 +82,14 @@ class PostgresConnection(Connection):
 
                     await connection.run_sync(do_alembic_upgrade)
                 return
-            except (sqlalchemy.exc.OperationalError, OSError, ConnectionError) as exc:
+            except (
+                sqlalchemy.exc.OperationalError,
+                OSError,
+                ConnectionError,
+                # A server that listens, but is still starting. SQLAlchemy does
+                # not wrap what goes wrong while asyncpg connects.
+                CannotConnectNowError,
+            ) as exc:
                 if attempt == _MAX_PREPARE_ATTEMPTS:
                     raise ConnectionPrepareError(
                         "Failed to prepare PostgreSQL connection",

@@ -15,6 +15,7 @@ mise trust
 mise run install
 mise run check
 mise run test
+mise run test:int
 mise run run:srv
 ```
 

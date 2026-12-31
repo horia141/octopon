@@ -11,7 +11,7 @@ license = "Elastic-2.0"
 package = false
 
 [tool.uv.workspace]
-members = ["src/alib/py/framework", "src/core", "src/webapi/srv"]
+members = ["itests", "src/alib/py/framework", "src/core", "src/webapi/srv"]
 
 [dependency-groups]
 dev = [

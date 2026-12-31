@@ -3,8 +3,11 @@
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
+import asyncpg  # type: ignore[import-untyped]
 import pytest
+from asyncpg.exceptions import CannotConnectNowError  # type: ignore[import-untyped]
 from jupiter.framework.storage.connection import ConnectionPrepareError
 from jupiter.framework.storage.postgres import connection as postgres_connection
 from jupiter.framework.storage.postgres.connection import PostgresConnection
@@ -154,6 +157,26 @@ async def test_prepare_retries_then_fails_where_there_is_no_server(
         await connection.prepare()
     await connection.dispose()
     assert isinstance(error.value.__cause__, OSError)
+
+
+async def test_waits_for_a_server_that_answers_that_it_is_still_starting(
+    tmp_path: Path, db_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """For a moment it listens already, but takes no connections."""
+    monkeypatch.setattr(postgres_connection, "_PREPARE_RETRY_DELAY_SECONDS", 0.0)
+    connect = asyncpg.connect
+    answers = [CannotConnectNowError("the database system is starting up")]
+
+    async def connect_later(*args: Any, **kwargs: Any) -> asyncpg.Connection:
+        if answers:
+            raise answers.pop()
+        return await connect(*args, **kwargs)
+
+    monkeypatch.setattr(asyncpg, "connect", connect_later)
+    connection = _connection(tmp_path, db_url)
+    await connection.prepare()
+    await connection.dispose()
+    assert answers == []
 
 
 async def test_a_failed_transaction_keeps_nothing_done_in_a_savepoint(
