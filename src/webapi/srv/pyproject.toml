@@ -9,6 +9,7 @@ dependencies = [
   "fastapi>=0.142.2,<0.143",
   "octopon-core",
   "jupiter-framework",
+  "rich>=15.0.0,<16",
   "starlette>=1.7.0,<2",
 ]
 
