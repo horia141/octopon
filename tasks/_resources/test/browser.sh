@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 # Download the browser that the browser tests use, unless it is there already.
+# `test:int` does this, and not `install`, as the browser is large and only those tests need it.
 
 set -euo pipefail
 

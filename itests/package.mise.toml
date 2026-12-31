@@ -47,8 +47,3 @@ run = [
   "bash tasks/_resources/check/lint/over.sh 'itests/*.toml' -- pnpm exec eslint --fix",
   "bash tasks/_resources/check/lint/over.sh 'itests/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
 ]
-
-# The browser is not part of `install`, as it is large and only these tests need it.
-["package:itests:prepare"]
-description = "Download the browser that the tests use, if it is not there yet"
-run = "bash tasks/_resources/test/browser.sh"
