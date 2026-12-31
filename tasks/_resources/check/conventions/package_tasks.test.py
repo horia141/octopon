@@ -2,6 +2,7 @@
 
 import tomllib
 
+import pytest
 from repository import ROOT, repo_files
 
 _PYTHON = [
@@ -11,7 +12,10 @@ _TYPESCRIPT = [
     path.removesuffix("/package.json")
     for path in repo_files("src/**/package.json", "gen/**/package.json")
 ]
-_PACKAGES = sorted([*_PYTHON, *_TYPESCRIPT])
+# Without the client, which is generated.
+_WRITTEN_TYPESCRIPT = [path for path in _TYPESCRIPT if path.startswith("src/")]
+_IN_BOTH = set(_PYTHON) & set(_TYPESCRIPT)
+_PACKAGES = sorted({*_PYTHON, *_TYPESCRIPT})
 
 
 def _tasks(package: str) -> dict[str, object]:
@@ -32,18 +36,31 @@ def test_the_tasks_of_each_package_are_known_to_mise() -> None:
     assert sorted(listed) == [f"{package}/package.mise.toml" for package in _PACKAGES]
 
 
-def test_python_packages_have_the_same_tasks() -> None:
-    """A linter that is missing for one would never say so. A package may have more tasks."""
-    first = _PYTHON[0]
+def _steps(task: object) -> list[str]:
+    """What a task runs, one after the other."""
+    assert isinstance(task, dict), "there is no such task"
+    run = task.get("run", [])
+    return [run] if isinstance(run, str) else run
+
+
+@pytest.mark.parametrize("packages", [_PYTHON, _WRITTEN_TYPESCRIPT])
+def test_packages_in_a_language_have_the_same_tasks(packages: list[str]) -> None:
+    """A linter that is missing for one would never say so.
+
+    A package may have more tasks, and its tasks may do more. The core does, as it is in both
+    languages. The first package is one that is only in this one.
+    """
+    first = next(one for one in packages if one not in _IN_BOTH)
     expected = _tasks(first)
     assert {"package:<it>:lint", "package:<it>:fix", "package:<it>:test"} <= set(
         expected
     )
-    for package in _PYTHON[1:]:
+    for package in packages:
         tasks = _tasks(package)
-        assert {
-            name: tasks.get(name) for name in expected
-        } == expected, f"the tasks of {package} differ from those of {first}"
+        for name, task in expected.items():
+            assert set(_steps(task)) <= set(
+                _steps(tasks.get(name))
+            ), f"{name} of {package} does less than that of {first}"
 
 
 def test_everything_in_src_and_gen_is_checked() -> None:
@@ -54,7 +71,7 @@ def test_everything_in_src_and_gen_is_checked() -> None:
             *(
                 f"{top}/*.{kind}"
                 for top in ("src", "gen")
-                for kind in ("py", "toml", "md")
+                for kind in ("py", "ts", "tsx", "mts", "toml", "md")
             )
         )
         if not path.startswith(tuple(f"{package}/" for package in _PACKAGES))

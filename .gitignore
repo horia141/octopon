@@ -3,6 +3,8 @@
 node_modules/
 __pycache__/
 gen/ts/webapi-client/dist/
+src/*/.react-router/
+src/*/build/
 
 # Keys and passwords
 secrets/

@@ -1,0 +1,39 @@
+# The tasks of the web UI. `check` runs its `lint`, and `lint:fix` its `fix`, as for every package.
+
+["package:src:webui:lint:tsc"]
+hide = true
+run = "pnpm exec tsc --project src/webui"
+
+["package:src:webui:lint:prettier"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webui/*.ts' 'src/webui/*.tsx' 'src/webui/*.mts' 'src/webui/*.json' -- pnpm exec prettier --check --log-level=warn"
+
+["package:src:webui:lint:eslint"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webui/*.ts' 'src/webui/*.tsx' 'src/webui/*.mts' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:webui:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webui/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:webui:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webui/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:src:webui:lint"]
+description = "Check src/webui"
+depends = ["package:src:webui:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:src:webui:fix"]
+description = "Fix what can be fixed automatically in src/webui"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/webui/*.ts' 'src/webui/*.tsx' 'src/webui/*.mts' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/webui/*.ts' 'src/webui/*.tsx' 'src/webui/*.mts' 'src/webui/*.json' -- pnpm exec prettier --write --log-level=warn",
+  "bash tasks/_resources/check/lint/over.sh 'src/webui/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/webui/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+["package:src:webui:test"]
+description = "Run the unit tests of src/webui"
+run = "pnpm --dir src/webui exec vitest run"

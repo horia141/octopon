@@ -1,0 +1,14 @@
+{
+  "name": "@octopon/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "The TypeScript of the core, which the sites share",
+  "license": "Elastic-2.0",
+  "dependencies": {
+    "@octopon/webapi-client": "workspace:*",
+    "dotenv": "^18.0.5"
+  },
+  "devDependencies": {}
+}

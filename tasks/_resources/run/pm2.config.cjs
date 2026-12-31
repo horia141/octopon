@@ -1,6 +1,11 @@
 // The processes of a local instance. `run:srv` starts them, and sets what is read here.
 
+const path = require("node:path");
+
 const { env } = process;
+
+// pnpm puts the programs of every package here.
+const BIN = path.resolve(__dirname, "../../../node_modules/.bin");
 
 // A process that is a Docker container, and stops when the process does.
 function container(name, { image, port, data, variables = {} }) {
@@ -48,9 +53,40 @@ function program(name, { folder, main, code, variables }) {
   };
 }
 
+// A site of ours. React Router shows a change to its code by itself.
+function site(name, { folder, variables }) {
+  return {
+    name: `octopon:${env.INSTANCE}:${name}`,
+    cwd: folder,
+    interpreter: "none",
+    script: `${BIN}/react-router`,
+    args: ["dev"],
+    log_file: `${env.RUN_FOLDER}/${name}.log`,
+    out_file: "/dev/null",
+    error_file: "/dev/null",
+    max_restarts: 3,
+    env: { INSTANCE: env.INSTANCE, ...variables },
+  };
+}
+
 module.exports = {
+  // Each is before what it uses, as they are stopped in this order.
   apps: [
-    // Before what it uses, as they are stopped in this order.
+    site("landing", {
+      folder: "src/landing",
+      variables: {
+        PORT: env.LANDING_PORT,
+        WEBUI_URL: `http://127.0.0.1:${env.WEBUI_PORT}`,
+      },
+    }),
+    site("webui", {
+      folder: "src/webui",
+      variables: {
+        PORT: env.WEBUI_PORT,
+        WEBAPI_SERVER_HOST: "127.0.0.1",
+        WEBAPI_SERVER_PORT: env.WEBAPI_PORT,
+      },
+    }),
     program("webapi", {
       folder: "src/webapi/srv",
       main: "octopon.webapi.main.main",
