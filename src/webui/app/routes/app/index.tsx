@@ -10,7 +10,7 @@ import {
 import { SmartAppBar } from "@octopon/core/infra/component/smart-appbar";
 import { Title } from "@octopon/core/infra/component/title";
 import type { LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
+import { redirectDocument, useLoaderData } from "react-router";
 
 import { logoutAndRedirectToLogin } from "~/routes/app/lifecycle/logout.server";
 
@@ -20,6 +20,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!user) {
     // Their session has expired, or their account is gone.
     throw await logoutAndRedirectToLogin(request);
+  }
+  if (!user.verified) {
+    throw redirectDocument("/app/lifecycle/email-verification/verify");
   }
 
   return { name: user.name, emailAddress: user.email_address };

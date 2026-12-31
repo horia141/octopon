@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { CreateEmailVerificationAttemptArgs } from '../models/CreateEmailVerificationAttemptArgs';
 import type { InitCreateUserLocalArgs } from '../models/InitCreateUserLocalArgs';
 import type { InitCreateUserLocalResult } from '../models/InitCreateUserLocalResult';
 import type { LoadTopLevelInfoArgs } from '../models/LoadTopLevelInfoArgs';
@@ -10,6 +11,8 @@ import type { LoginLocalArgs } from '../models/LoginLocalArgs';
 import type { LoginLocalResult } from '../models/LoginLocalResult';
 import type { ResetPasswordArgs } from '../models/ResetPasswordArgs';
 import type { ResetPasswordResult } from '../models/ResetPasswordResult';
+import type { VerifyEmailVerificationAttemptArgs } from '../models/VerifyEmailVerificationAttemptArgs';
+import type { VerifyEmailVerificationAttemptResult } from '../models/VerifyEmailVerificationAttemptResult';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import type { BaseHttpRequest } from '../core/BaseHttpRequest';
 export class UseCaseService {
@@ -34,18 +37,78 @@ export class UseCaseService {
             errors: {
                 400: `Error response for EntityAlreadyExistsError`,
                 401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
                 404: `Error response for EntityNotFoundError`,
                 406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
                 410: `Error response for UserNotFoundError`,
-                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
                 426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Use case for creating an email verification attempt.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public createEmailVerificationAttempt(
+        requestBody?: CreateEmailVerificationAttemptArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/create-email-verification-attempt',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Use case for verifying an email verification attempt.
+     * @param requestBody The input data
+     * @returns VerifyEmailVerificationAttemptResult Successful response
+     * @throws ApiError
+     */
+    public verifyEmailVerificationAttempt(
+        requestBody?: VerifyEmailVerificationAttemptArgs,
+    ): CancelablePromise<VerifyEmailVerificationAttemptResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/verify-email-verification-attempt',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
             },
         });
     }
     /**
      * Sign somebody up with an email address and a password.
      *
-     * They are signed in from then on, and are in no organisation.
+     * They are signed in from then on, and are in no organisation. Where the
+     * instance verifies email addresses, they get a code to enter first.
      *
      * @param requestBody The input data
      * @returns InitCreateUserLocalResult Successful response
@@ -62,11 +125,14 @@ export class UseCaseService {
             errors: {
                 400: `Error response for EntityAlreadyExistsError`,
                 401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
                 404: `Error response for EntityNotFoundError`,
                 406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
                 410: `Error response for UserNotFoundError`,
-                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
                 426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
             },
         });
     }
@@ -87,11 +153,14 @@ export class UseCaseService {
             errors: {
                 400: `Error response for EntityAlreadyExistsError`,
                 401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
                 404: `Error response for EntityNotFoundError`,
                 406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
                 410: `Error response for UserNotFoundError`,
-                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
                 426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
             },
         });
     }
@@ -112,11 +181,14 @@ export class UseCaseService {
             errors: {
                 400: `Error response for EntityAlreadyExistsError`,
                 401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
                 404: `Error response for EntityNotFoundError`,
                 406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
                 410: `Error response for UserNotFoundError`,
-                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
                 426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
             },
         });
     }

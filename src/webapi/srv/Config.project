@@ -8,3 +8,8 @@ ALEMBIC_INI_PATH=../../core/migrations/alembic.ini
 ALEMBIC_MIGRATIONS_PATH=../../core/migrations
 # What the tokens of those who are signed in are signed with
 AUTH_TOKEN_SECRET=FAKEFAKE
+# What sends those codes: resend, or noop, which prints them if the instance is a local one
+WEBAPI_EMAIL_SENDER=noop
+RESEND_API_KEY=FAKEFAKE
+# Resend lets anybody send from this address, but only to their own
+RESEND_FROM_EMAIL="ThoughtForge <onboarding@resend.dev>"

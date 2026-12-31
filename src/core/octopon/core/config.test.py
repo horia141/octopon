@@ -34,6 +34,8 @@ from octopon.core.app import (
     AppShell,
     AppVersion,
 )
+from octopon.core.backend_blend import OctoponEmailVerificationStrategy
+from octopon.core.common.email_address import EmailAddress
 from octopon.core.config import (
     OctoponBackgroundMutationContext,
     OctoponBackgroundMutationUseCase,
@@ -60,7 +62,7 @@ from octopon.core.testing.config import (
 )
 from octopon.core.testing.world import MakeWorld, World
 from octopon.core.universe import Universe
-from octopon.core.users.root import UserNotFoundError
+from octopon.core.users.root import UserEmailNotVerifiedError, UserNotFoundError
 
 _CRON = OctoponComponentProperties.for_cron(
     AppComponent("CleanUp"), AppVersion("1.0.0")
@@ -139,12 +141,12 @@ def code(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(os, "environ", os.environ.copy())
     for name in (
         *("PUBLIC_NAME", "DESCRIPTION", "UNIVERSE", "ENV", "INSTANCE", "VERSION"),
-        *("OWN", "KEY"),
+        *("EMAIL_VERIFICATION_STRATEGY", "OWN", "KEY"),
     ):
         os.environ.pop(name, None)
     (tmp_path / "Config.global").write_text(
         'PUBLIC_NAME=ThoughtForge\nDESCRIPTION="A tool"\nUNIVERSE=dev\n'
-        "ENV=local\nINSTANCE=TO-FILL\nVERSION=1.2.3\n"
+        "ENV=local\nINSTANCE=TO-FILL\nVERSION=1.2.3\nEMAIL_VERIFICATION_STRATEGY=verify\n"
     )
     folder = tmp_path / "program/code"
     folder.mkdir(parents=True)
@@ -162,6 +164,7 @@ def test_the_global_properties_are_what_the_config_says(code: Path) -> None:
         env=Env.LOCAL,
         instance=Instance("mine"),
         version=AppVersion("1.2.3"),
+        email_verification_strategy=OctoponEmailVerificationStrategy.VERIFY,
     )
 
 
@@ -323,6 +326,27 @@ async def test_a_guest_can_be_logged_in(world: World) -> None:
     """Then what they do can know who they are."""
     result = await world.execute(_GuestTokenUseCase, _WhoArgs())
     assert result == _WhoResult(str(world.user_ref_id))
+
+
+@pytest.mark.parametrize("kind", [_LoggedInMutationUseCase, _LoggedInReadonlyUseCase])
+async def test_a_user_verifies_their_address_before_anything_else(
+    make_world: MakeWorld, kind: Any
+) -> None:
+    """Where the instance asks for that."""
+    realms = ModuleExplorerRealmCodecRegistry.build_from_module_root(
+        octopon.core, sys.modules[__name__]
+    )
+    verifying = make_global_properties(
+        email_verification_strategy=OctoponEmailVerificationStrategy.VERIFY
+    )
+    async with make_world(realms=realms, global_properties=verifying) as world:
+        bob = await world.sign_up(EmailAddress("bob@example.com"), verify=False)
+        with pytest.raises(UserEmailNotVerifiedError):
+            await world.execute(kind, _WhoArgs(), as_user=bob)
+        carol = await world.sign_up(EmailAddress("carol@example.com"))
+        assert await world.execute(kind, _WhoArgs(), as_user=carol) == _WhoResult(
+            f"user:{carol}"
+        )
 
 
 @pytest.mark.parametrize("kind", [_LoggedInMutationUseCase, _LoggedInReadonlyUseCase])

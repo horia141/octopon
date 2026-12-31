@@ -4,10 +4,15 @@
 #USAGE flag "--instance <instance>" help="Which instance (dev if you give none)"
 #USAGE complete "instance" run="ls .build-cache/run"
 #USAGE flag "--clear-first" help="Delete the data of the instance first, without asking"
+#USAGE flag "--email-verification-strategy <strategy>" help="Whether whoever signs up has to enter a code, which the server prints (none if you give none)" {
+#USAGE   choices "none" "verify"
+#USAGE }
 
 set -euo pipefail
 
 source tasks/run/_common.sh
+
+export EMAIL_VERIFICATION_STRATEGY="${usage_email_verification_strategy:-$EMAIL_VERIFICATION_STRATEGY}"
 
 # The standard instance always has the same ports, which are not those of Thrive, so that both
 # can run at once.
@@ -52,6 +57,8 @@ export WEBUI_PORT="$webui_port"
 export LANDING_PORT="$landing_port"
 prepare_instance "$instance"
 folder="$RUN_ROOT/$instance"
+# For the browser tests, which do not see it before somebody signs up.
+echo "$EMAIL_VERIFICATION_STRATEGY" >"$folder/email-verification-strategy"
 
 log info "Starting instance $instance"
 pm2 --silent start tasks/_resources/run/pm2.config.cjs

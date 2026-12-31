@@ -99,6 +99,7 @@ module.exports = {
       variables: {
         HOST: "127.0.0.1",
         PORT: env.WEBAPI_PORT,
+        EMAIL_VERIFICATION_STRATEGY: env.EMAIL_VERIFICATION_STRATEGY,
         POSTGRES_DB_URL: `postgresql://octopon:secret@127.0.0.1:${env.POSTGRES_PORT}/octopon`,
       },
     }),

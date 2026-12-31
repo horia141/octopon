@@ -2,15 +2,18 @@
 
 import pytest
 from jupiter.framework.errors import InputValidationError
+from octopon.core.backend_blend import OctoponEmailVerificationStrategy
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.timezone import Timezone
-from octopon.core.testing.world import AS_GUEST, DEFAULT_PASSWORD, World
+from octopon.core.testing.config import make_global_properties
+from octopon.core.testing.world import AS_GUEST, DEFAULT_PASSWORD, MakeWorld, World
 from octopon.core.users.name import UserName
 from octopon.core.users.root import User, UserAlreadyExistsError
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
 from octopon.core.users.sub.auth_local.password_plain import PasswordPlain
 from octopon.core.users.sub.auth_local.root import AuthLocal
 from octopon.core.users.sub.auth_local.sub.recovery_token.root import RecoveryToken
+from octopon.core.users.sub.email_verification.root import EmailVerificationAttempt
 from octopon.core.users.use_case.init_create_user_local import (
     InitCreateUserLocalArgs,
     InitCreateUserLocalResult,
@@ -67,3 +70,33 @@ async def test_the_passwords_have_to_match(world: World) -> None:
 
     async with world.uow() as uow:
         assert len(await uow.get_for(User).find_all()) == 1
+
+
+async def test_nobody_is_asked_for_a_code_unless_the_instance_verifies(
+    world: World,
+) -> None:
+    """Then they are in at once."""
+    assert (await _sign_up(world)).new_user.verified
+    assert world.email_sender.sent == []
+
+
+@pytest.mark.parametrize("is_down", [False, True])
+async def test_a_new_user_gets_a_code_where_the_instance_verifies(
+    make_world: MakeWorld, is_down: bool
+) -> None:
+    """If it can't be sent they still have their account, and can ask for another."""
+    verifying = make_global_properties(
+        email_verification_strategy=OctoponEmailVerificationStrategy.VERIFY
+    )
+    async with make_world(global_properties=verifying) as world:
+        world.email_sender.is_down = is_down
+
+        user = (await _sign_up(world)).new_user
+
+        assert not user.verified
+        async with world.uow() as uow:
+            [attempt] = await uow.get_for(EmailVerificationAttempt).find_all(
+                parent_ref_id=user.ref_id
+            )
+        assert attempt.email_sent != is_down
+        assert len(world.email_sender.sent) == (0 if is_down else 1)

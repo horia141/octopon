@@ -1,0 +1,19 @@
+"""What an instance is put together from, where there is a choice."""
+
+from jupiter.framework.value import EnumValue, enum_value
+
+
+@enum_value
+class OctoponEmailVerificationStrategy(EnumValue):
+    """Whether new users have to verify their email address before anything else."""
+
+    NONE = "none"
+    VERIFY = "verify"
+
+
+@enum_value
+class OctoponWebApiEmailSender(EnumValue):
+    """What sends the codes that verify an email address."""
+
+    NOOP = "noop"
+    RESEND = "resend"

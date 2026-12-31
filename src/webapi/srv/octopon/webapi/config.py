@@ -34,6 +34,10 @@ from octopon.core.app import (
     AppVersion,
     AppVersionDatabaseDecoder,
 )
+from octopon.core.backend_blend import (
+    OctoponEmailVerificationStrategy,
+    OctoponWebApiEmailSender,
+)
 from octopon.core.config import (
     OctoponComponentProperties,
     OctoponGlobalProperties,
@@ -96,6 +100,9 @@ class OctoponWebApiProperties(ServiceProperties):
     alembic_ini_path: Path
     alembic_migrations_path: Path
     auth_token_secret: str
+    email_sender_backend: OctoponWebApiEmailSender
+    resend_api_key: str
+    resend_from_email: str
 
 
 def build_web_api_properties(
@@ -119,11 +126,32 @@ def build_web_api_properties(
     alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
     alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
     auth_token_secret = cast(str, os.getenv("AUTH_TOKEN_SECRET"))
+    email_sender_backend = OctoponWebApiEmailSender(
+        cast(str, os.getenv("WEBAPI_EMAIL_SENDER"))
+    )
+    resend_api_key = cast(str, os.getenv("RESEND_API_KEY"))
+    resend_from_email = cast(str, os.getenv("RESEND_FROM_EMAIL"))
 
     # The fake key is in git, so with it anybody could sign in as anybody.
     if global_properties.env.is_live and auth_token_secret in ("", "FAKEFAKE"):
         raise Exception(
             f"A real AUTH_TOKEN_SECRET is required when ENV={global_properties.env}"
+        )
+
+    if email_sender_backend == OctoponWebApiEmailSender.RESEND:
+        if resend_api_key in ("", "FAKEFAKE"):
+            raise Exception(
+                "A real RESEND_API_KEY is required when WEBAPI_EMAIL_SENDER=resend"
+            )
+    elif (
+        global_properties.env.is_live
+        and global_properties.email_verification_strategy
+        == OctoponEmailVerificationStrategy.VERIFY
+    ):
+        # Only a local instance prints the codes, so here nobody could get in.
+        raise Exception(
+            "WEBAPI_EMAIL_SENDER=resend is required when "
+            f"EMAIL_VERIFICATION_STRATEGY=verify and ENV={global_properties.env}"
         )
 
     if not alembic_ini_path.is_absolute():
@@ -140,6 +168,9 @@ def build_web_api_properties(
         alembic_ini_path=alembic_ini_path,
         alembic_migrations_path=alembic_migrations_path,
         auth_token_secret=auth_token_secret,
+        email_sender_backend=email_sender_backend,
+        resend_api_key=resend_api_key,
+        resend_from_email=resend_from_email,
     )
 
 

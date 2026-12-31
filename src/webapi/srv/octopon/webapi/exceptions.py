@@ -1,9 +1,19 @@
 """What the server answers when a use case of ThoughtForge goes wrong."""
 
 from jupiter.framework.appform.webapi.exception import WebApiError
-from octopon.core.users.root import UserAlreadyExistsError, UserNotFoundError
+from octopon.core.users.root import (
+    UserAlreadyExistsError,
+    UserEmailAlreadyVerifiedError,
+    UserEmailNotVerifiedError,
+    UserNotFoundError,
+)
 from octopon.core.users.sub.auth_local.use_case.reset_password import (
     InvalidResetPasswordCredentialsError,
+)
+from octopon.core.users.sub.email_verification.email_sender import EmailSendError
+from octopon.core.users.sub.email_verification.root import (
+    NoActiveEmailVerificationAttemptError,
+    TooManyEmailVerificationAttemptsError,
 )
 from octopon.core.users.use_case.login_local import InvalidLoginCredentialsError
 from octopon.webapi.config import OctoponExceptionHandler
@@ -85,4 +95,104 @@ class UserNotFoundHandler(OctoponExceptionHandler[UserNotFoundError]):
             loc=["body"],
             msg="User does not exist",
             error_type="value_error.usernotfounderror",
+        )
+
+
+class UserEmailAlreadyVerifiedHandler(
+    OctoponExceptionHandler[UserEmailAlreadyVerifiedError]
+):
+    """Handle email address already verified errors."""
+
+    @staticmethod
+    def get_status_code() -> int:
+        """Get the status code for the exception."""
+        return status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def get_detail(self, exception: UserEmailAlreadyVerifiedError) -> WebApiError:
+        """Get the detail for the exception."""
+        return WebApiError.validation(
+            "The email address is verified already",
+            loc=["body"],
+            msg="The email address is verified already",
+            error_type="value_error.useremailalreadyverifiederror",
+        )
+
+
+class UserEmailNotVerifiedHandler(OctoponExceptionHandler[UserEmailNotVerifiedError]):
+    """Handle email address not verified errors."""
+
+    @staticmethod
+    def get_status_code() -> int:
+        """Get the status code for the exception."""
+        return status.HTTP_403_FORBIDDEN
+
+    def get_detail(self, exception: UserEmailNotVerifiedError) -> WebApiError:
+        """Get the detail for the exception."""
+        return WebApiError.validation(
+            "The email address has to be verified first",
+            loc=["body"],
+            msg="The email address has to be verified first",
+            error_type="value_error.useremailnotverifiederror",
+        )
+
+
+class NoActiveEmailVerificationAttemptHandler(
+    OctoponExceptionHandler[NoActiveEmailVerificationAttemptError]
+):
+    """Handle no active email verification attempt errors."""
+
+    @staticmethod
+    def get_status_code() -> int:
+        """Get the status code for the exception."""
+        return status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def get_detail(
+        self, exception: NoActiveEmailVerificationAttemptError
+    ) -> WebApiError:
+        """Get the detail for the exception."""
+        return WebApiError.validation(
+            "There is no code that still works. Please ask for a new one.",
+            loc=["body"],
+            msg="There is no code that still works. Please ask for a new one.",
+            error_type="value_error.noactiveemailverificationattempterror",
+        )
+
+
+class TooManyEmailVerificationAttemptsHandler(
+    OctoponExceptionHandler[TooManyEmailVerificationAttemptsError]
+):
+    """Handle too many email verification attempts errors."""
+
+    @staticmethod
+    def get_status_code() -> int:
+        """Get the status code for the exception."""
+        return status.HTTP_429_TOO_MANY_REQUESTS
+
+    def get_detail(
+        self, exception: TooManyEmailVerificationAttemptsError
+    ) -> WebApiError:
+        """Get the detail for the exception."""
+        return WebApiError.validation(
+            "You asked for too many codes. Please try again in an hour.",
+            loc=["body"],
+            msg="You asked for too many codes. Please try again in an hour.",
+            error_type="value_error.toomanyemailverificationattemptserror",
+        )
+
+
+class EmailSendErrorHandler(OctoponExceptionHandler[EmailSendError]):
+    """Handle email send errors."""
+
+    @staticmethod
+    def get_status_code() -> int:
+        """Get the status code for the exception."""
+        return status.HTTP_502_BAD_GATEWAY
+
+    def get_detail(self, exception: EmailSendError) -> WebApiError:
+        """Get the detail for the exception."""
+        return WebApiError.validation(
+            "We could not send the email. Please try again.",
+            loc=["body"],
+            msg="We could not send the email. Please try again.",
+            error_type="value_error.emailsenderror",
         )
