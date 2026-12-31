@@ -65,6 +65,7 @@ def test_a_new_password_is_the_one_to_sign_in_with(page: Page) -> None:
     expect(page).to_have_url(re.compile("/app/account$"))
     expect(page.get_by_label("Current password")).to_have_count(0)
 
+    page.goto("/app")
     sign_out(page, address)
     fill(page, email_address=address, password=NEW_PASSWORD)
     page.get_by_role("button", name="Sign in").click()
