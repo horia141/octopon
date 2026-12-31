@@ -1,0 +1,22 @@
+[project]
+name = "octopon-webapi-sync-google-user-data-do-all"
+version = "0.1.0"
+description = "The program that takes over what people changed at Google"
+requires-python = ">=3.13,<4"
+readme = "README.md"
+license = "Elastic-2.0"
+dependencies = ["octopon-core", "jupiter-framework", "rich>=15.0.0,<16"]
+
+[project.urls]
+Repository = "https://github.com/horia141/octopon"
+
+[tool.uv.sources]
+octopon-core = { workspace = true }
+jupiter-framework = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+include = ["octopon"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

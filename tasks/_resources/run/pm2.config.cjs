@@ -123,7 +123,19 @@ module.exports = {
       folder: "src/webapi/clear-abandoned-users-do-all",
       main: "octopon.webapi_clear_abandoned_users_do_all.main",
       schedule: "0 4 * * *",
-      variables: { POSTGRES_DB_URL },
+      variables: { AUTH_PROVIDER: env.AUTH_PROVIDER, POSTGRES_DB_URL },
+    }),
+    job("sync-google-user-data", {
+      folder: "src/webapi/sync-google-user-data-do-all",
+      main: "octopon.webapi_sync_google_user_data_do_all.main",
+      schedule: "0 5 * * *",
+      variables: { AUTH_PROVIDER: env.AUTH_PROVIDER, POSTGRES_DB_URL },
+    }),
+    job("sync-apple-user-data", {
+      folder: "src/webapi/sync-apple-user-data-do-all",
+      main: "octopon.webapi_sync_apple_user_data_do_all.main",
+      schedule: "0 6 * * *",
+      variables: { AUTH_PROVIDER: env.AUTH_PROVIDER, POSTGRES_DB_URL },
     }),
     program("webapi", {
       folder: "src/webapi/srv",

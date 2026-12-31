@@ -17,6 +17,8 @@ members = [
   "src/core",
   "src/webapi/clear-abandoned-users-do-all",
   "src/webapi/srv",
+  "src/webapi/sync-apple-user-data-do-all",
+  "src/webapi/sync-google-user-data-do-all",
 ]
 
 [dependency-groups]

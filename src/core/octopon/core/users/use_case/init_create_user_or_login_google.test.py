@@ -59,6 +59,7 @@ async def _come_back(
 async def _refresh_token(world: World, user_ref_id: EntityId) -> str:
     async with world.uow() as uow:
         auth = await uow.get_for(AuthGoogle).load_by_parent(user_ref_id)
+    assert auth.refresh_token is not None
     return auth.refresh_token.to_plain(REFRESH_TOKEN_KEY)
 
 

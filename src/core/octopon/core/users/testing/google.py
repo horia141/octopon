@@ -47,6 +47,8 @@ class FakeGoogleOauthClient(GoogleOauthClient):
     who: GoogleUserInfo
     # Each code that was exchanged, with where Google sent whoever has it.
     exchanged: list[tuple[str, SystemUrl]]
+    # What Google says about somebody later on, by the token that we have for them.
+    by_now: dict[str, GoogleUserInfo | Exception]
 
     def __init__(self) -> None:
         """Constructor."""
@@ -57,6 +59,7 @@ class FakeGoogleOauthClient(GoogleOauthClient):
         )
         self.who = google_user_info()
         self.exchanged = []
+        self.by_now = {}
 
     async def get_user_info(
         self, code: OauthCode, ready_url: SystemUrl
@@ -64,3 +67,12 @@ class FakeGoogleOauthClient(GoogleOauthClient):
         """Who the test says."""
         self.exchanged.append((code.code_raw, ready_url))
         return self.who
+
+    async def get_user_info_again(
+        self, refresh_token: OauthRefreshTokenEncrypted
+    ) -> GoogleUserInfo:
+        """What the test says about whoever has the token."""
+        by_now = self.by_now[refresh_token.to_plain(REFRESH_TOKEN_KEY)]
+        if isinstance(by_now, Exception):
+            raise by_now
+        return by_now

@@ -29,7 +29,8 @@ class AuthGoogle(StubEntity):
 
     user: ParentLink
     subject_id: GoogleSubjectId
-    refresh_token: OauthRefreshTokenEncrypted
+    # There is none once Google no longer takes it.
+    refresh_token: OauthRefreshTokenEncrypted | None
 
     @staticmethod
     @create_entity_action
@@ -54,6 +55,11 @@ class AuthGoogle(StubEntity):
         """Take the token that Google gave when they signed in again."""
         return self._new_version(ctx, refresh_token=refresh_token)
 
+    @update_entity_action
+    def revoked(self, ctx: DomainContext) -> "AuthGoogle":
+        """Forget the token, which Google no longer takes."""
+        return self._new_version(ctx, refresh_token=None)
+
 
 class AuthGoogleNotFoundError(EntityNotFoundError):
     """Error raised when nobody signs in with an account at Google."""
@@ -65,3 +71,7 @@ class AuthGoogleRepository(StubEntityRepository[AuthGoogle], abc.ABC):
     @abc.abstractmethod
     async def load_by_subject_id(self, subject_id: GoogleSubjectId) -> AuthGoogle:
         """Load that of an account at Google, also if the user closed theirs here."""
+
+    @abc.abstractmethod
+    async def find_all_auth(self) -> list[AuthGoogle]:
+        """Find those of every user whose account is open."""

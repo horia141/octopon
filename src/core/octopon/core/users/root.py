@@ -86,6 +86,25 @@ class User(RootEntity):
         return self._new_version(ctx, role=UserRole.ADMIN)
 
     @update_entity_action
+    def sync_google_profile(
+        self,
+        ctx: DomainContext,
+        name: UserName,
+        email_address: EmailAddress,
+        verified: bool,
+    ) -> "User":
+        """Take over what Google says about them by now.
+
+        `verified` is whether Google knows that the address is theirs. If not, they keep the one
+        that they have. It could be that of somebody else, who may have an invite.
+        """
+        if not verified:
+            return self._new_version(ctx, name=name)
+        return self._new_version(
+            ctx, name=name, email_address=email_address, verified=True
+        )
+
+    @update_entity_action
     def update(
         self,
         ctx: DomainContext,

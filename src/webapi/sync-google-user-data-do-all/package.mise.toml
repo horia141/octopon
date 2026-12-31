@@ -1,0 +1,53 @@
+# The tasks of the program that takes over what people changed at Google. `check` runs its `lint`, and `lint:fix`
+# its `fix`, as for every package.
+
+["package:src:webapi:sync-google-user-data-do-all:lint:black"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.py' -- black --check --quiet"
+
+["package:src:webapi:sync-google-user-data-do-all:lint:ruff"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.py' -- ruff check --quiet"
+
+["package:src:webapi:sync-google-user-data-do-all:lint:pyflakes"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.py' -- pyflakes"
+
+["package:src:webapi:sync-google-user-data-do-all:lint:mypy"]
+hide = true
+run = "bash tasks/_resources/check/lint/mypy.sh src/webapi/sync-google-user-data-do-all"
+
+["package:src:webapi:sync-google-user-data-do-all:lint:bandit"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.py' ':!src/webapi/sync-google-user-data-do-all/*.test.py' -- bandit --quiet --ini=tasks/_resources/check/lint/bandit.ini"
+
+["package:src:webapi:sync-google-user-data-do-all:lint:pydocstyle"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.py' ':!src/webapi/sync-google-user-data-do-all/*.test.py' -- pydocstyle --config=tasks/_resources/check/lint/pydocstyle"
+
+["package:src:webapi:sync-google-user-data-do-all:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:webapi:sync-google-user-data-do-all:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:src:webapi:sync-google-user-data-do-all:lint"]
+description = "Check src/webapi/sync-google-user-data-do-all"
+depends = ["package:src:webapi:sync-google-user-data-do-all:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:src:webapi:sync-google-user-data-do-all:fix"]
+description = "Fix what can be fixed automatically in src/webapi/sync-google-user-data-do-all"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.py' -- autoflake --config=tasks/_resources/check/lint/autoflake",
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.py' -- ruff check --quiet --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.py' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/sync-google-user-data-do-all/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+["package:src:webapi:sync-google-user-data-do-all:test"]
+description = "Run the unit tests of src/webapi/sync-google-user-data-do-all, with coverage"
+run = "bash tasks/_resources/test/python.sh src/webapi/sync-google-user-data-do-all"

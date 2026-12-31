@@ -15,7 +15,9 @@ from jupiter.framework.errors import InputValidationError
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.system_url import SystemUrl
 from octopon.core.users.name import UserName
+from octopon.core.users.oauth.access_revoked import OauthAccessRevokedError
 from octopon.core.users.oauth.auth_code import OauthCode
+from octopon.core.users.oauth.refresh_token_encrypted import OauthRefreshTokenEncrypted
 from octopon.core.users.sub.auth_google.oauth_client import GoogleOauthClient
 from octopon.core.users.sub.auth_google.subject_id import GoogleSubjectId
 
@@ -167,3 +169,54 @@ async def test_whatever_goes_wrong_they_can_try_again(
     """What exactly it was is in the log, and is not for them."""
     with pytest.raises(InputValidationError, match="Please try again"):
         await _client(answer).get_user_info(OauthCode("the-code"), _READY)
+
+
+_OUR_TOKEN = OauthRefreshTokenEncrypted.from_plain("1//refresh", _KEY)
+
+
+@pytest.mark.parametrize("another", [None, "1//another"])
+async def test_google_says_who_they_are_by_now(another: str | None) -> None:
+    """For the token that it gave when they were here, which it can replace."""
+    asked: list[dict[str, list[str]]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == "https://oauth2.googleapis.com/token":
+            asked.append(urllib.parse.parse_qs(request.content.decode()))
+            return httpx.Response(
+                200, json={"access_token": "ya29.access", "refresh_token": another}
+            )
+        assert str(request.url) == "https://openidconnect.googleapis.com/v1/userinfo"
+        assert request.headers["Authorization"] == "Bearer ya29.access"
+        return httpx.Response(
+            200,
+            json={
+                "sub": "110169484474386276334",
+                "name": "Ada King",
+                "email": "king@example.com",
+                "email_verified": True,
+            },
+        )
+
+    info = await _client(answer).get_user_info_again(_OUR_TOKEN)
+
+    [sent] = asked
+    assert sent["grant_type"] == ["refresh_token"]
+    assert sent["refresh_token"] == ["1//refresh"]
+    assert sent["client_secret"] == ["client-secret"]
+    assert info.name == UserName("Ada King")
+    assert info.email_address == EmailAddress("king@example.com")
+    assert info.verified
+    token = info.refresh_token
+    assert (token and token.to_plain(_KEY)) == another
+
+
+async def test_says_when_google_does_not_take_our_token_any_more() -> None:
+    """Which is not the same as something going wrong. That can be gone the next time."""
+    with pytest.raises(OauthAccessRevokedError):
+        await _client(
+            lambda _: httpx.Response(400, json={"error": "invalid_grant"})
+        ).get_user_info_again(_OUR_TOKEN)
+    with pytest.raises(httpx.HTTPStatusError):
+        await _client(
+            lambda _: httpx.Response(401, json={"error": "invalid_client"})
+        ).get_user_info_again(_OUR_TOKEN)

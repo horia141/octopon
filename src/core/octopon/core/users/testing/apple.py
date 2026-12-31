@@ -57,6 +57,8 @@ class FakeAppleOauthClient(AppleOauthClient):
     who: AppleUserInfo
     # Each code that was exchanged, with where Apple sent whoever has it, and what it said.
     exchanged: list[tuple[str, SystemUrl, str | None]]
+    # What Apple says about a token later on: the one that replaces it, or none.
+    by_now: dict[str, OauthRefreshTokenEncrypted | Exception | None]
     # What Apple took back.
     revoked: list[str]
     # Whether it cannot be reached.
@@ -73,6 +75,7 @@ class FakeAppleOauthClient(AppleOauthClient):
         )
         self.who = apple_user_info()
         self.exchanged = []
+        self.by_now = {}
         self.revoked = []
         self.is_down = False
 
@@ -82,6 +85,15 @@ class FakeAppleOauthClient(AppleOauthClient):
         """Who the test says."""
         self.exchanged.append((code.code_raw, ready_url, user_json))
         return self.who
+
+    async def check_again(
+        self, refresh_token: OauthRefreshTokenEncrypted
+    ) -> OauthRefreshTokenEncrypted | None:
+        """What the test says about the token."""
+        by_now = self.by_now[refresh_token.to_plain(REFRESH_TOKEN_KEY)]
+        if isinstance(by_now, Exception):
+            raise by_now
+        return by_now
 
     async def revoke(self, refresh_token: OauthRefreshTokenEncrypted) -> None:
         """Take it back, unless the test says that it cannot be reached."""

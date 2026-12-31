@@ -33,4 +33,8 @@ of its own, such as `/health-check`. Outside of production and staging it descri
   `mise run run:srv --auth-provider local-google-apple --hosted-global-webui-url https://<domain>`,
   and open it at its own address as always. Whoever knows the address of the tunnel can reach the
   instance while it is up.
+- The daily programs that [keep up with Google](../sync-google-user-data-do-all/README.md) and
+  [with Apple](../sync-apple-user-data-do-all/README.md), and the one that
+  [clears abandoned sign-ups](../clear-abandoned-users-do-all/README.md), need the same keys, each in
+  a `Config.project.secret` of its own.
 - `/healthz` says that the process is up. `/health-check` says whether the database works, too.

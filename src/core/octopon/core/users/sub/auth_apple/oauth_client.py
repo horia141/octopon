@@ -11,6 +11,7 @@ import httpx
 import jwt
 from jupiter.framework.errors import InputValidationError
 from octopon.core.common.system_url import SystemUrl
+from octopon.core.users.oauth.access_revoked import OauthAccessRevokedError
 from octopon.core.users.oauth.auth_code import OauthCode
 from octopon.core.users.oauth.redirect_state import OauthRedirectState
 from octopon.core.users.oauth.refresh_token_encrypted import OauthRefreshTokenEncrypted
@@ -52,7 +53,8 @@ class AppleOauthClient:
     """What asks Apple who somebody is.
 
     Somebody goes to the page that `start_sign_in` gives, says yes there, and comes back with a
-    code. `get_user_info` exchanges that for who they are. `revoke` gives back what we got.
+    code. `get_user_info` exchanges that for who they are. `check_again` checks later on
+    that this is still so, and `revoke` gives back what we got.
     """
 
     _team_id: Final[str]
@@ -133,23 +135,40 @@ class AppleOauthClient:
             token = response.json()
             # The keys of Apple are asked for with something that blocks.
             claims = await asyncio.to_thread(self._check_id_token, token["id_token"])
-            refresh_token = token.get("refresh_token")
             return AppleUserInfo.from_claims(
-                claims,
-                user_json,
-                (
-                    OauthRefreshTokenEncrypted.from_plain(
-                        refresh_token, self._refresh_token_encryption_key
-                    )
-                    if refresh_token
-                    else None
-                ),
+                claims, user_json, self._refresh_token_of(token)
             )
         except (httpx.HTTPError, jwt.PyJWTError, KeyError, ValueError) as err:
             LOGGER.exception("Could not find out who somebody is at Apple")
             raise InputValidationError(
                 "Signing in with Apple did not work. Please try again."
             ) from err
+
+    async def check_again(
+        self, refresh_token: OauthRefreshTokenEncrypted
+    ) -> OauthRefreshTokenEncrypted | None:
+        """Check that Apple still knows somebody. It does not say who they are by now.
+
+        It fails with `OauthAccessRevokedError` if they do not want that any more. What it gives is
+        the token that replaces the one that we have, if there is one.
+        """
+        try:
+            response = await self._post(
+                _TOKEN_URL,
+                {
+                    "grant_type": "refresh_token",
+                    "refresh_token": refresh_token.to_plain(
+                        self._refresh_token_encryption_key
+                    ),
+                },
+            )
+        except httpx.HTTPStatusError as err:
+            if OauthAccessRevokedError.is_said_by(err.response):
+                raise OauthAccessRevokedError(
+                    "Apple does not take our token any more"
+                ) from err
+            raise
+        return self._refresh_token_of(response.json())
 
     async def revoke(self, refresh_token: OauthRefreshTokenEncrypted) -> None:
         """Give back what we got for somebody. Apple wants that when their account closes."""
@@ -176,6 +195,16 @@ class AppleOauthClient:
             LOGGER.warning("Apple answered %s: %s", response.status_code, response.text)
         response.raise_for_status()
         return response
+
+    def _refresh_token_of(
+        self, token: dict[str, str]
+    ) -> OauthRefreshTokenEncrypted | None:
+        plain = token.get("refresh_token")
+        if not plain:
+            return None
+        return OauthRefreshTokenEncrypted.from_plain(
+            plain, self._refresh_token_encryption_key
+        )
 
     def _client_secret(self) -> str:
         """What says that it is us. Apple has no secret for us, only the other half of our key."""

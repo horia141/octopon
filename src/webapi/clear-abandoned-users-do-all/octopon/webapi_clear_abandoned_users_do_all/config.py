@@ -30,6 +30,11 @@ class OctoponWebApiProperties(ServiceProperties):
     postgres_db_url: str
     alembic_ini_path: Path
     alembic_migrations_path: Path
+    apple_team_id: str
+    apple_key_id: str
+    apple_services_id: str
+    apple_private_key: str
+    apple_refresh_token_encryption_key: str
 
 
 def build_web_api_properties() -> OctoponWebApiProperties:
@@ -48,6 +53,14 @@ def build_web_api_properties() -> OctoponWebApiProperties:
     alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
     alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
 
+    apple_team_id = cast(str, os.getenv("APPLE_TEAM_ID"))
+    apple_key_id = cast(str, os.getenv("APPLE_KEY_ID"))
+    apple_services_id = cast(str, os.getenv("APPLE_SERVICES_ID"))
+    apple_private_key = cast(str, os.getenv("APPLE_PRIVATE_KEY"))
+    apple_refresh_token_encryption_key = cast(
+        str, os.getenv("APPLE_REFRESH_TOKEN_ENCRYPTION_KEY")
+    )
+
     if not alembic_ini_path.is_absolute():
         alembic_ini_path = find_up_the_dir_tree(Path(__file__).parent, alembic_ini_path)
     if not alembic_migrations_path.is_absolute():
@@ -60,6 +73,11 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         postgres_db_url=postgres_db_url,
         alembic_ini_path=alembic_ini_path,
         alembic_migrations_path=alembic_migrations_path,
+        apple_team_id=apple_team_id,
+        apple_key_id=apple_key_id,
+        apple_services_id=apple_services_id,
+        apple_private_key=apple_private_key,
+        apple_refresh_token_encryption_key=apple_refresh_token_encryption_key,
     )
 
 

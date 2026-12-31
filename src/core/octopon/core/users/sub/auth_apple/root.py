@@ -29,7 +29,7 @@ class AuthApple(StubEntity):
 
     user: ParentLink
     subject_id: AppleSubjectId
-    # Only to give back. There is none once we did.
+    # There is none once we gave it back, or once Apple no longer takes it.
     refresh_token: OauthRefreshTokenEncrypted | None
 
     @staticmethod
@@ -71,3 +71,7 @@ class AuthAppleRepository(StubEntityRepository[AuthApple], abc.ABC):
     @abc.abstractmethod
     async def load_by_subject_id(self, subject_id: AppleSubjectId) -> AuthApple:
         """Load that of an account at Apple, also if the user closed theirs here."""
+
+    @abc.abstractmethod
+    async def find_all_auth(self) -> list[AuthApple]:
+        """Find those of every user whose account is open."""

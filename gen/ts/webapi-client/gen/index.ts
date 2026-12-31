@@ -127,6 +127,8 @@ export type { StartAppleSignInArgs } from './models/StartAppleSignInArgs';
 export type { StartAppleSignInResult } from './models/StartAppleSignInResult';
 export type { StartGoogleSignInArgs } from './models/StartGoogleSignInArgs';
 export type { StartGoogleSignInResult } from './models/StartGoogleSignInResult';
+export type { SyncAppleUserDataDoAllArgs } from './models/SyncAppleUserDataDoAllArgs';
+export type { SyncGoogleUserDataDoAllArgs } from './models/SyncGoogleUserDataDoAllArgs';
 export type { SystemUrl } from './models/SystemUrl';
 export type { Timestamp } from './models/Timestamp';
 export type { Timezone } from './models/Timezone';

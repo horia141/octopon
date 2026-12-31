@@ -16,6 +16,7 @@ from jupiter.framework.errors import InputValidationError
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.system_url import SystemUrl
 from octopon.core.users.name import UserName
+from octopon.core.users.oauth.access_revoked import OauthAccessRevokedError
 from octopon.core.users.oauth.auth_code import OauthCode
 from octopon.core.users.oauth.refresh_token_encrypted import OauthRefreshTokenEncrypted
 from octopon.core.users.sub.auth_apple.oauth_client import AppleOauthClient
@@ -259,3 +260,37 @@ async def test_says_when_apple_did_not_take_it() -> None:
         await _client(
             lambda _: httpx.Response(400, json={"error": "invalid_client"})
         ).revoke(token)
+
+
+@pytest.mark.parametrize("another", [None, "r.another"])
+async def test_apple_still_knows_them(another: str | None) -> None:
+    """That is all that it says. It can replace the token that we have."""
+    asked: list[dict[str, list[str]]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == "https://appleid.apple.com/auth/token"
+        asked.append(urllib.parse.parse_qs(request.content.decode()))
+        return _token(refresh_token=another)
+
+    token = await _client(answer).check_again(
+        OauthRefreshTokenEncrypted.from_plain("r.refresh", _KEY)
+    )
+
+    [sent] = asked
+    assert sent["grant_type"] == ["refresh_token"]
+    assert sent["refresh_token"] == ["r.refresh"]
+    _check_that_it_is_us(sent)
+    assert (token and token.to_plain(_KEY)) == another
+
+
+async def test_says_when_apple_does_not_know_them_any_more() -> None:
+    """Which is not the same as something going wrong. That can be gone the next time."""
+    token = OauthRefreshTokenEncrypted.from_plain("r.refresh", _KEY)
+    with pytest.raises(OauthAccessRevokedError):
+        await _client(
+            lambda _: httpx.Response(400, json={"error": "invalid_grant"})
+        ).check_again(token)
+    with pytest.raises(httpx.HTTPStatusError):
+        await _client(
+            lambda _: httpx.Response(400, json={"error": "invalid_client"})
+        ).check_again(token)

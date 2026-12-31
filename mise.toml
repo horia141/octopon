@@ -36,5 +36,7 @@ includes = [
   "src/landing/package.mise.toml",
   "src/webapi/clear-abandoned-users-do-all/package.mise.toml",
   "src/webapi/srv/package.mise.toml",
+  "src/webapi/sync-apple-user-data-do-all/package.mise.toml",
+  "src/webapi/sync-google-user-data-do-all/package.mise.toml",
   "src/webui/package.mise.toml",
 ]

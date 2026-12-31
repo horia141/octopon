@@ -51,9 +51,9 @@ What must always be true.
 - An admin cannot be removed, or close their account
 - The address of a closed account cannot sign up again, or be invited
 - An account at Google or Apple belongs to one user, and stays with a closed account as the address
-  does (planned, 0004)
-- Having the same address is never enough to get into an account (planned, 0004)
-- Everybody has at least one way to sign in (planned, 0004)
+  does
+- Having the same address is never enough to get into an account
+- Everybody has at least one way to sign in
 
 ## What it does not do
 

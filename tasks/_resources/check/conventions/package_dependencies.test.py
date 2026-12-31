@@ -22,6 +22,8 @@ _FRAMEWORK = "src/alib/py/framework"
 _CORE = "src/core"
 _WEBAPI = "src/webapi/srv"
 _WEBAPI_CLEAR_ABANDONED_USERS = "src/webapi/clear-abandoned-users-do-all"
+_WEBAPI_SYNC_APPLE_USER_DATA = "src/webapi/sync-apple-user-data-do-all"
+_WEBAPI_SYNC_GOOGLE_USER_DATA = "src/webapi/sync-google-user-data-do-all"
 _ITESTS = "itests"
 
 _FILES = ("src/*.py", f"{_ITESTS}/*.py")
@@ -32,6 +34,8 @@ _PACKAGES: dict[str, set[str]] = {
     _CORE: {_FRAMEWORK},
     _WEBAPI: {_FRAMEWORK, _CORE},
     _WEBAPI_CLEAR_ABANDONED_USERS: {_FRAMEWORK, _CORE},
+    _WEBAPI_SYNC_APPLE_USER_DATA: {_FRAMEWORK, _CORE},
+    _WEBAPI_SYNC_GOOGLE_USER_DATA: {_FRAMEWORK, _CORE},
     _ITESTS: set(),
 }
 
