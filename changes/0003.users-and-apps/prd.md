@@ -23,7 +23,7 @@ and a description until the next step gives it source code.
 
 ### Features
 
-**Signing up and in**
+#### Signing up and in
 
 - Anybody can sign up with an email address, a name and a password. They then see a recovery
   token, once, and are asked to keep it.
@@ -33,7 +33,7 @@ and a description until the next step gives it source code.
   Thrive does it, and needs no email.
 - Somebody new has no organisation. They create one, or open an invite they got.
 
-**Organisations and members**
+#### Organisations and members
 
 - Any user can create organisations, and is the owner of those they create.
 - Owners invite people, revoke invites, change roles and remove members. Members see who else is
@@ -42,22 +42,22 @@ and a description until the next step gives it source code.
 - An invite is a link that the owner sends in their own way. It is good for 30 days and one use,
   and says which role it gives. The person signs in or signs up, and accepts.
 
-**Apps**
+#### Apps
 
 - Every member can create, change, archive and restore the organisation's apps.
 - Only an owner can delete one, for good, and only once it is archived.
 
-**Account**
+#### Account
 
 - Name and timezone, light or dark, and the width of the menu.
 - Closing the account. Organisations where nobody else is go with it.
 
-**Administration**
+#### Administration
 
 - Admins find and look at users, remove them, and make them admins.
 - The first user of an instance is its admin.
 
-**Clearing abandoned sign-ups**
+#### Clearing abandoned sign-ups
 
 - Accounts whose address was not verified within 7 days are deleted, every day.
 

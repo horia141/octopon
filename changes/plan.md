@@ -23,7 +23,7 @@ checking and building apps, and hosting them.
 
 Known work that is waiting for its time. None of it holds up the steps.
 
-**Accounts**
+### Accounts
 
 - Google and Apple, to sign up and in
 - Linking and unlinking ways to sign in
@@ -33,13 +33,13 @@ Known work that is waiting for its time. None of it holds up the steps.
 - Devices: seeing where an account is signed in, and signing out there
 - Notifications
 
-**Organisations**
+### Organisations
 
 - Renaming one
 - Closing one, which also deletes its apps
 - Emailing an invite
 
-**Machines**
+### Machines
 
 - An API, with keys
 - An MCP server, with keys and OAuth
