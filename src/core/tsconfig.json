@@ -1,0 +1,25 @@
+{
+  "include": [
+    "octopon/core/**/*.ts",
+    "octopon/core/**/*.tsx",
+    "vitest.config.ts"
+  ],
+  "compilerOptions": {
+    "types": ["node"],
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "target": "ES2022",
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "#/core/*": ["./octopon/core/*"]
+    },
+    "noEmit": true
+  }
+}

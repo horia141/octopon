@@ -1,6 +1,9 @@
 ---
 packages:
   - "gen/ts/webapi-client"
+  - "src/core"
+  - "src/landing"
+  - "src/webui"
 
 nodeLinker: hoisted
 

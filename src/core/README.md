@@ -7,6 +7,8 @@ ThoughtForge itself: its use cases, entities and what they are kept in. It is bu
   what the area can do, and `impl` what depends on a particular technology.
 - `octopon/core/config.py` has how all of it configures the framework, such as what every use case can
   reach, and what is known of the instance.
+- The TypeScript next to the Python is what the sites share, such as how they read their config and
+  call the web API.
 - `migrations` has the changes to the database, in the order that they are applied. The server
   applies them when it starts. A new one is a file in `migrations/versions`, named after its date
   and time, that has the `revision` of the one before it as its `down_revision`.

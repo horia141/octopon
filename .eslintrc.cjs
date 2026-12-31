@@ -1,7 +1,51 @@
+// Each package is checked with its own tsconfig, which has its aliases.
+const typescript = (folder) => ({
+  files: [`${folder}/**/*.{ts,tsx,mts}`],
+  parserOptions: { tsconfigRootDir: __dirname, project: [`${folder}/tsconfig.json`] },
+  settings: { "import/resolver": { typescript: { project: `${folder}/tsconfig.json` } } },
+});
+
 /** @type {import("eslint").Linter.Config} */
 module.exports = {
   root: true,
   overrides: [
+    {
+      files: ["**/*.{ts,tsx,mts}"],
+      env: { browser: true, node: true, es2022: true },
+      parser: "@typescript-eslint/parser",
+      parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
+      plugins: ["@typescript-eslint", "react", "react-hooks", "jsx-a11y", "import"],
+      extends: [
+        "eslint:recommended",
+        "plugin:@typescript-eslint/recommended",
+        "plugin:react/recommended",
+        "plugin:react-hooks/recommended",
+        "plugin:jsx-a11y/recommended",
+        "plugin:import/errors",
+        "plugin:import/warnings",
+        "plugin:import/typescript",
+        "prettier",
+      ],
+      rules: {
+        "react/react-in-jsx-scope": "off",
+        "react/jsx-uses-react": "off",
+        "import/order": [
+          "warn",
+          {
+            groups: ["builtin", "external", "internal", ["parent", "sibling", "index"]],
+            "newlines-between": "always",
+            alphabetize: { order: "asc" },
+          },
+        ],
+        "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+        // Import by the alias of the package instead, as `~/` or `#/core/`.
+        "no-restricted-imports": ["error", { patterns: [".*"] }],
+      },
+      settings: { react: { version: "detect" } },
+    },
+    typescript("src/core"),
+    typescript("src/landing"),
+    typescript("src/webui"),
     {
       files: ["**/*.toml"],
       parser: "toml-eslint-parser",

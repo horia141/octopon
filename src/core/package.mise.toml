@@ -24,6 +24,18 @@ run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' ':!src/core/*.te
 hide = true
 run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' ':!src/core/*.test.py' -- pydocstyle --config=tasks/_resources/check/lint/pydocstyle"
 
+["package:src:core:lint:tsc"]
+hide = true
+run = "pnpm exec tsc --project src/core"
+
+["package:src:core:lint:prettier"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.ts' 'src/core/*.tsx' 'src/core/*.mts' 'src/core/*.json' -- pnpm exec prettier --check --log-level=warn"
+
+["package:src:core:lint:eslint"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.ts' 'src/core/*.tsx' 'src/core/*.mts' -- pnpm exec eslint --max-warnings=0"
+
 ["package:src:core:lint:toml"]
 hide = true
 run = "bash tasks/_resources/check/lint/over.sh 'src/core/*.toml' -- pnpm exec eslint --max-warnings=0"
@@ -43,10 +55,12 @@ run = [
   "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' -- autoflake --config=tasks/_resources/check/lint/autoflake",
   "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' -- ruff check --quiet --fix",
   "bash tasks/_resources/check/lint/over.sh 'src/core/*.py' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh 'src/core/*.ts' 'src/core/*.tsx' 'src/core/*.mts' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/core/*.ts' 'src/core/*.tsx' 'src/core/*.mts' 'src/core/*.json' -- pnpm exec prettier --write --log-level=warn",
   "bash tasks/_resources/check/lint/over.sh 'src/core/*.toml' -- pnpm exec eslint --fix",
   "bash tasks/_resources/check/lint/over.sh 'src/core/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
 ]
 
 ["package:src:core:test"]
 description = "Run the unit tests of src/core, with coverage"
-run = "bash tasks/_resources/test/python.sh src/core"
+run = ["bash tasks/_resources/test/python.sh src/core", "pnpm --dir src/core exec vitest run"]

@@ -18,8 +18,8 @@ mise run test
 mise run run:srv
 ```
 
-The last one runs ThoughtForge, which is only a server with its databases so far, until you press
-Ctrl-C.
+The last one runs ThoughtForge until you press Ctrl-C. So far that is a page which shows whether
+everything works, and a landing page. Meanwhile, `mise run run:web` opens the first in the browser.
 
 [`AGENTS.md`](AGENTS.md) says where things are and how to work on them. It is for people too.
 

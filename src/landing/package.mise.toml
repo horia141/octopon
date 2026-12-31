@@ -1,0 +1,39 @@
+# The tasks of the landing page. `check` runs its `lint`, and `lint:fix` its `fix`, as for every package.
+
+["package:src:landing:lint:tsc"]
+hide = true
+run = "pnpm exec tsc --project src/landing"
+
+["package:src:landing:lint:prettier"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/landing/*.ts' 'src/landing/*.tsx' 'src/landing/*.mts' 'src/landing/*.json' -- pnpm exec prettier --check --log-level=warn"
+
+["package:src:landing:lint:eslint"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/landing/*.ts' 'src/landing/*.tsx' 'src/landing/*.mts' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:landing:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/landing/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:landing:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/landing/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:src:landing:lint"]
+description = "Check src/landing"
+depends = ["package:src:landing:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:src:landing:fix"]
+description = "Fix what can be fixed automatically in src/landing"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/landing/*.ts' 'src/landing/*.tsx' 'src/landing/*.mts' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/landing/*.ts' 'src/landing/*.tsx' 'src/landing/*.mts' 'src/landing/*.json' -- pnpm exec prettier --write --log-level=warn",
+  "bash tasks/_resources/check/lint/over.sh 'src/landing/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/landing/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+["package:src:landing:test"]
+description = "Run the unit tests of src/landing"
+run = "pnpm --dir src/landing exec vitest run"

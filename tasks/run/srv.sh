@@ -14,6 +14,8 @@ source tasks/run/_common.sh
 STANDARD_WEBAPI_PORT=8104
 STANDARD_POSTGRES_PORT=8105
 STANDARD_REDIS_PORT=8106
+STANDARD_WEBUI_PORT=8107
+STANDARD_LANDING_PORT=8108
 
 instance="$(instance_name "${usage_instance:-}")"
 wake_pm2
@@ -25,14 +27,16 @@ if [[ "$instance" == "$STANDARD_INSTANCE" ]]; then
   webapi_port=$STANDARD_WEBAPI_PORT
   postgres_port=$STANDARD_POSTGRES_PORT
   redis_port=$STANDARD_REDIS_PORT
-  for port in "$webapi_port" "$postgres_port" "$redis_port"; do
+  webui_port=$STANDARD_WEBUI_PORT
+  landing_port=$STANDARD_LANDING_PORT
+  for port in "$webapi_port" "$postgres_port" "$redis_port" "$webui_port" "$landing_port"; do
     if port_is_taken "$port"; then
       log error "Something else uses port $port, which instance $instance needs"
       exit 1
     fi
   done
 else
-  read -r webapi_port postgres_port redis_port < <(free_ports 3)
+  read -r webapi_port postgres_port redis_port webui_port landing_port < <(free_ports 5)
 fi
 
 if [[ "${usage_clear_first:-false}" == "true" ]]; then
@@ -44,6 +48,8 @@ fi
 export WEBAPI_PORT="$webapi_port"
 export POSTGRES_PORT="$postgres_port"
 export REDIS_PORT="$redis_port"
+export WEBUI_PORT="$webui_port"
+export LANDING_PORT="$landing_port"
 prepare_instance "$instance"
 folder="$RUN_ROOT/$instance"
 
@@ -53,16 +59,22 @@ pm2 --silent start tasks/_resources/run/pm2.config.cjs
 if ! {
   wait_for_postgres "$instance" &&
     wait_for Redis docker exec "octopon-$instance-redis" redis-cli ping &&
-    wait_for "the server" curl --fail --noproxy '*' "http://127.0.0.1:$webapi_port/healthz"
+    wait_for "the server" curl --fail --noproxy '*' "http://127.0.0.1:$webapi_port/healthz" &&
+    wait_for "the web UI" curl --fail --noproxy '*' "http://127.0.0.1:$webui_port/healthz" &&
+    wait_for "the landing page" curl --fail --noproxy '*' "http://127.0.0.1:$landing_port/"
 }; then
   tail -n 20 "$folder"/*.log >&2
   exit 1
 fi
 
+echo "http://127.0.0.1:$webui_port" >"$folder/webui.url"
+echo "http://127.0.0.1:$landing_port" >"$folder/landing.url"
 echo "http://127.0.0.1:$webapi_port" >"$folder/webapi.url"
 postgres_url "$postgres_port" >"$folder/postgres.url"
 echo "redis://127.0.0.1:$redis_port" >"$folder/redis.url"
 
+log info "The web UI is at $(cat "$folder/webui.url")"
+log info "The landing page is at $(cat "$folder/landing.url")"
 log info "The server is at $(cat "$folder/webapi.url"), and describes itself at /docs"
 log info "Postgres is at $(cat "$folder/postgres.url")"
 log info "Redis is at $(cat "$folder/redis.url")"
