@@ -99,7 +99,7 @@ what those are. Running one needs Docker, and so do the browser tests. `check` a
 
 | Task | What it does |
 | --- | --- |
-| `mise run run:srv` | Runs an instance until you quit. `--clear-first` deletes its data first |
+| `mise run run:srv` | Runs an instance until you quit. `--clear-first` deletes its data first. `--email-verification-strategy verify` asks new users for a code, which is in `webapi.log` |
 | `mise run run:stop` | Stops one from elsewhere |
 | `mise run run:web` | Opens the web UI of one that runs in the browser |
 | `mise run run:dev:logs <service>` | Follows what one of its processes says |

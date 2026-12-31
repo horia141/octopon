@@ -10,6 +10,8 @@ migration, which takes much less time than to migrate one.
 
 Somebody has signed up already, Ada, and a use case is run by her unless the test says who by with
 `as_user`. That is somebody else who signed up (`world.sign_up`), or nobody (`AS_GUEST`).
+
+No email leaves it. What would have been sent is in `world.email_sender`.
 """
 
 import functools
@@ -74,9 +76,14 @@ from octopon.core.testing.config import (
     make_global_properties,
     make_postgres_connection,
 )
+from octopon.core.testing.recording_email_sender import RecordingEmailSender
 from octopon.core.users.name import UserName
 from octopon.core.users.root import User
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
+from octopon.core.users.sub.email_verification.use_case.verify import (
+    VerifyEmailVerificationAttemptArgs,
+    VerifyEmailVerificationAttemptUseCase,
+)
 from octopon.core.users.use_case.init_create_user_local import (
     InitCreateUserLocalArgs,
     InitCreateUserLocalUseCase,
@@ -125,6 +132,7 @@ class World:
     time: Final[FixedTimeProvider]
     global_properties: Final[OctoponGlobalProperties]
     ports: Final[OctoponPorts]
+    email_sender: Final[RecordingEmailSender]
     invocation_recorder: Final[MutationInvocationRecorder]
     _realms: Final[RealmCodecRegistry]
     _user_ref_id: EntityId | None
@@ -136,6 +144,7 @@ class World:
         time: FixedTimeProvider,
         global_properties: OctoponGlobalProperties,
         ports: OctoponPorts,
+        email_sender: RecordingEmailSender,
         invocation_recorder: MutationInvocationRecorder,
         realms: RealmCodecRegistry,
         user_ref_id: EntityId | None,
@@ -144,6 +153,7 @@ class World:
         self.time = time
         self.global_properties = global_properties
         self.ports = ports
+        self.email_sender = email_sender
         self.invocation_recorder = invocation_recorder
         self._realms = realms
         self._user_ref_id = user_ref_id
@@ -219,6 +229,7 @@ class World:
         storage_engine = PostgresDomainStorageEngine.build_from_module_root(
             realms, connection, octopon.core
         )
+        email_sender = RecordingEmailSender()
         try:
             async with storage_engine.get_unit_of_work() as uow:
                 users = await uow.get_for(User).find_all()
@@ -228,7 +239,9 @@ class World:
                 ports=OctoponPorts(
                     domain_storage_engine=storage_engine,
                     database_check=database_check or PostgresDatabaseCheck(connection),
+                    email_sender=email_sender,
                 ),
+                email_sender=email_sender,
                 invocation_recorder=UniquelyStampedMutationInvocationRecorder(
                     PersistentMutationInvocationRecorder(
                         PostgresMutationInvocationStorageEngine(realms, connection)
@@ -258,8 +271,13 @@ class World:
         *,
         name: str = "Ada",
         password: str = DEFAULT_PASSWORD,
+        verify: bool = True,
     ) -> EntityId:
-        """Sign somebody up, the way the web UI does. Returns their id."""
+        """Sign somebody up, the way the web UI does. Returns their id.
+
+        Where the instance verifies email addresses, they also enter the code that
+        they were sent, unless `verify` is off.
+        """
         result = await self.execute(
             InitCreateUserLocalUseCase,
             InitCreateUserLocalArgs(
@@ -273,6 +291,14 @@ class World:
         )
         if self._user_ref_id is None:
             self._user_ref_id = result.new_user.ref_id
+        if verify and not result.new_user.verified:
+            await self.execute(
+                VerifyEmailVerificationAttemptUseCase,
+                VerifyEmailVerificationAttemptArgs(
+                    code=self.email_sender.last_code_to(email_address)
+                ),
+                as_user=result.new_user.ref_id,
+            )
         return result.new_user.ref_id
 
     @asynccontextmanager
@@ -286,6 +312,12 @@ class World:
         return make_domain_context(
             self.time.get_current_time(), f"user:{self.user_ref_id}"
         )
+
+    def auth_token_ext(self, user_ref_id: EntityId | None = None) -> AuthTokenExt:
+        """What somebody who is signed in has, the world's user unless told otherwise."""
+        return self._auth_token_stamper.stamp_for_general_long(
+            user_ref_id or self.user_ref_id
+        ).to_ext()
 
     def verify_auth_token(self, auth_token_ext: AuthTokenExt) -> AuthToken:
         """What a token that a use case gave says, checked as the server checks it."""
@@ -323,9 +355,7 @@ class World:
         token = None
         user_ref_id = as_user or self._user_ref_id
         if isinstance(user_ref_id, EntityId):
-            token = self._auth_token_stamper.stamp_for_general_long(
-                user_ref_id
-            ).to_ext()
+            token = self.auth_token_ext(user_ref_id)
         session: Any
         if issubclass(use_case_type, BackgroundMutationUseCase):
             session = EmptySession()

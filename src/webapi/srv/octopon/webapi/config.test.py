@@ -16,6 +16,10 @@ from jupiter.framework.base.trace_id import TRACE_ID_HEADER, TraceId
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.time_provider import PerRequestTimeProvider
 from octopon.core.app import AppCore, AppDistribution, AppPlatform, AppShell, AppVersion
+from octopon.core.backend_blend import (
+    OctoponEmailVerificationStrategy,
+    OctoponWebApiEmailSender,
+)
 from octopon.core.config import (
     OctoponComponentProperties,
     OctoponGuestSession,
@@ -24,6 +28,7 @@ from octopon.core.config import (
 )
 from octopon.core.env import Env
 from octopon.core.testing.config import FakeDatabaseCheck, make_global_properties
+from octopon.core.testing.recording_email_sender import RecordingEmailSender
 from octopon.webapi.config import (
     ENV_HEADER,
     FRONTDOOR_HEADER,
@@ -50,6 +55,9 @@ _PROPERTIES = OctoponWebApiProperties(
     alembic_ini_path=Path("/migrations/alembic.ini"),
     alembic_migrations_path=Path("/migrations"),
     auth_token_secret="key",
+    email_sender_backend=OctoponWebApiEmailSender.NOOP,
+    resend_api_key="key",
+    resend_from_email="us@example.com",
 )
 
 
@@ -60,6 +68,7 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         *("HOST", "PORT", "POSTGRES_DB_URL", "AUTH_TOKEN_SECRET"),
         *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH"),
+        *("WEBAPI_EMAIL_SENDER", "RESEND_API_KEY", "RESEND_FROM_EMAIL"),
     ):
         os.environ.pop(name, None)
 
@@ -96,6 +105,34 @@ def test_needs_a_real_key_where_others_can_reach_it(env: Env, fake: str) -> None
     os.environ["AUTH_TOKEN_SECRET"] = "real"
     properties = build_web_api_properties(make_global_properties(env=env))
     assert properties.auth_token_secret == "real"
+
+
+@pytest.mark.usefixtures("_clean_environment")
+def test_sends_emails_only_with_a_real_key() -> None:
+    """The fake one is in git, and Resend knows nothing of it."""
+    os.environ["WEBAPI_EMAIL_SENDER"] = "resend"
+    with pytest.raises(Exception, match="A real RESEND_API_KEY is required"):
+        build_web_api_properties(make_global_properties())
+    os.environ["RESEND_API_KEY"] = "real"
+    properties = build_web_api_properties(make_global_properties())
+    assert properties.email_sender_backend == OctoponWebApiEmailSender.RESEND
+    assert properties.resend_api_key == "real"
+
+
+@pytest.mark.usefixtures("_clean_environment")
+def test_a_code_has_to_get_to_whoever_needs_it() -> None:
+    """A local instance prints it, and any other has to send it."""
+    os.environ["AUTH_TOKEN_SECRET"] = "real"
+    verify = OctoponEmailVerificationStrategy.VERIFY
+    build_web_api_properties(make_global_properties(email_verification_strategy=verify))
+    live = make_global_properties(
+        env=Env.PRODUCTION, email_verification_strategy=verify
+    )
+    with pytest.raises(Exception, match="WEBAPI_EMAIL_SENDER=resend is required"):
+        build_web_api_properties(live)
+    os.environ["WEBAPI_EMAIL_SENDER"] = "resend"
+    os.environ["RESEND_API_KEY"] = "real"
+    build_web_api_properties(live)
 
 
 def _request(headers: dict[str, str]) -> Request:
@@ -213,7 +250,7 @@ def _app_form(
     env: Env = Env.LOCAL, database_works: bool = True
 ) -> OctoponWebApiAppForm:
     return OctoponWebApiAppForm.build_from_module_root(
-        OctoponPorts(Mock(), FakeDatabaseCheck(database_works)),
+        OctoponPorts(Mock(), FakeDatabaseCheck(database_works), RecordingEmailSender()),
         make_global_properties(env=env),
         _PROPERTIES,
         PerRequestTimeProvider(),

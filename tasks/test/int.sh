@@ -36,7 +36,8 @@ remove_our_instance() {
 }
 
 if [[ -z "${usage_instance:-}" ]]; then
-  usage_instance="$instance" bash tasks/run/srv.sh </dev/null &
+  # With the codes on, as there is more to go wrong with them.
+  usage_instance="$instance" usage_email_verification_strategy=verify bash tasks/run/srv.sh </dev/null &
   server=$!
   trap remove_our_instance EXIT
   # It writes this address last, once everything answers. If something does not, it says so and quits.
@@ -48,6 +49,8 @@ fi
 
 WEBUI_URL="$(webui_url "$instance")"
 export WEBUI_URL
+ITEST_EMAIL_VERIFICATION_STRATEGY="$(cat "$RUN_ROOT/$instance/email-verification-strategy")"
+export ITEST_EMAIL_VERIFICATION_STRATEGY
 
 options=("--output=$results/pages")
 if [[ "${usage_headed:-false}" == "true" ]]; then options+=(--headed); fi

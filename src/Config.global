@@ -8,6 +8,8 @@ UNIVERSE=dev
 ENV=local
 INSTANCE=TO-FILL
 VERSION=0.1.0
+# Whether whoever signs up has to enter a code that is sent to their address: none or verify
+EMAIL_VERIFICATION_STRATEGY=none
 # The images that a local instance runs. The programs do not use these.
 POSTGRES_VERSION=18.7
 REDIS_VERSION=8.12.2

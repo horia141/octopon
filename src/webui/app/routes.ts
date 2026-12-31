@@ -9,6 +9,10 @@ export default [
     index("routes/app/index.tsx"),
     ...prefix("lifecycle", [
       route(
+        "email-verification/verify",
+        "routes/app/lifecycle/email-verification/verify.tsx",
+      ),
+      route(
         "init/local/create-user",
         "routes/app/lifecycle/init/local/create-user.tsx",
       ),

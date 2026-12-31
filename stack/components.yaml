@@ -127,5 +127,4 @@ external:
   resend:
     type: email
     description: >-
-      Sends emails, where addresses are verified. Locally that is off, and a code is only printed
-      (planned, 0003).
+      Sends emails, where addresses are verified. Locally that is off, and a code is only printed.

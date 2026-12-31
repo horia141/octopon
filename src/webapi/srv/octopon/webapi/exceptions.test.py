@@ -16,9 +16,14 @@ from octopon.core.testing.config import make_global_properties
 from octopon.webapi import exceptions
 from octopon.webapi.config import OctoponExceptionHandler
 from octopon.webapi.exceptions import (
+    EmailSendErrorHandler,
     InvalidLoginCredentialsHandler,
     InvalidResetPasswordCredentialsHandler,
+    NoActiveEmailVerificationAttemptHandler,
+    TooManyEmailVerificationAttemptsHandler,
     UserAlreadyExistsHandler,
+    UserEmailAlreadyVerifiedHandler,
+    UserEmailNotVerifiedHandler,
     UserNotFoundHandler,
 )
 
@@ -33,6 +38,17 @@ _ANSWERS: dict[type[OctoponExceptionHandler[Any]], tuple[int, str]] = {
         "The email address or the recovery token is wrong",
     ),
     UserNotFoundHandler: (410, "User does not exist"),
+    UserEmailAlreadyVerifiedHandler: (422, "The email address is verified already"),
+    UserEmailNotVerifiedHandler: (403, "The email address has to be verified first"),
+    NoActiveEmailVerificationAttemptHandler: (
+        422,
+        "There is no code that still works. Please ask for a new one.",
+    ),
+    TooManyEmailVerificationAttemptsHandler: (
+        429,
+        "You asked for too many codes. Please try again in an hour.",
+    ),
+    EmailSendErrorHandler: (502, "We could not send the email. Please try again."),
 }
 
 

@@ -45,11 +45,13 @@ from octopon.core.app import (
     AppShell,
     AppVersion,
 )
+from octopon.core.backend_blend import OctoponEmailVerificationStrategy
 from octopon.core.env import Env
 from octopon.core.health.database_check import DatabaseCheck
 from octopon.core.instance import Instance
 from octopon.core.universe import Universe
-from octopon.core.users.root import User
+from octopon.core.users.root import User, UserEmailNotVerifiedError
+from octopon.core.users.sub.email_verification.email_sender import EmailSender
 
 _UseCaseArgsT = TypeVar("_UseCaseArgsT", bound=UseCaseArgsBase)
 _UseCaseResultT = TypeVar("_UseCaseResultT", bound=UseCaseResultBase | None)
@@ -61,6 +63,7 @@ class OctoponPorts(DomainPorts):
 
     domain_storage_engine: DomainStorageEngine
     database_check: DatabaseCheck
+    email_sender: EmailSender
 
 
 @dataclass(frozen=True)
@@ -73,6 +76,7 @@ class OctoponGlobalProperties(GlobalProperties):
     env: Env
     instance: Instance
     version: AppVersion
+    email_verification_strategy: OctoponEmailVerificationStrategy
 
     def allows(
         self, only_for: list[EnumValue] | None, excluded: list[EnumValue] | None
@@ -128,6 +132,9 @@ def build_global_properties() -> OctoponGlobalProperties:
     env = Env(cast(str, os.getenv("ENV")))
     instance = Instance(cast(str, os.getenv("INSTANCE")))
     version = AppVersion(cast(str, os.getenv("VERSION")))
+    email_verification_strategy = OctoponEmailVerificationStrategy(
+        cast(str, os.getenv("EMAIL_VERIFICATION_STRATEGY"))
+    )
 
     return OctoponGlobalProperties(
         public_name=public_name,
@@ -136,6 +143,7 @@ def build_global_properties() -> OctoponGlobalProperties:
         env=env,
         instance=instance,
         version=version,
+        email_verification_strategy=email_verification_strategy,
     )
 
 
@@ -231,6 +239,19 @@ def _first_unmet(
     if only_for:
         raise Exception(f"Invalid filter type: {type(only_for[0])}")
     return None
+
+
+async def _load_logged_in_user(ports: OctoponPorts, auth_token: AuthToken) -> User:
+    """The user that a logged in use case runs for.
+
+    Until they verify their email address, where that is asked of them, there is
+    nothing that they can do.
+    """
+    async with ports.domain_storage_engine.get_unit_of_work() as uow:
+        user = await uow.get_for(User).load_by_id(auth_token.user_ref_id)
+    if not user.verified:
+        raise UserEmailNotVerifiedError("Verify the email address first")
+    return user
 
 
 @dataclass(frozen=True)
@@ -371,8 +392,7 @@ class OctoponLoggedInMutationUseCase(
         self, auth_token: AuthToken, domain_context: DomainContext
     ) -> OctoponLoggedInMutationContext:
         """Build a context here."""
-        async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
-            user = await uow.get_for(User).load_by_id(auth_token.user_ref_id)
+        user = await _load_logged_in_user(self._ports, auth_token)
 
         return OctoponLoggedInMutationContext(
             auth_token=auth_token, domain_context=domain_context, user=user
@@ -415,8 +435,7 @@ class OctoponLoggedInReadonlyUseCase(
         self, auth_token: AuthToken
     ) -> OctoponLoggedInReadonlyContext:
         """Build a context here."""
-        async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
-            user = await uow.get_for(User).load_by_id(auth_token.user_ref_id)
+        user = await _load_logged_in_user(self._ports, auth_token)
 
         return OctoponLoggedInReadonlyContext(auth_token=auth_token, user=user)
 

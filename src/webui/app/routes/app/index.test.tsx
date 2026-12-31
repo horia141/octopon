@@ -26,7 +26,7 @@ const PATH = "/app";
 describe("the app", () => {
   it("knows who is signed in", async () => {
     apiClient.useCase.loadTopLevelInfo.mockResolvedValue({
-      user: { name: "Ada", email_address: "ada@example.com" },
+      user: { name: "Ada", email_address: "ada@example.com", verified: true },
     } as never);
 
     expect(await page.loader(loaderArgs(PATH))).toEqual({
@@ -41,6 +41,16 @@ describe("the app", () => {
     const thrown = await page.loader(loaderArgs(PATH)).catch((it) => it);
 
     expect(locationOf(thrown)).toBe("/app/lifecycle/login/local/login");
+  });
+
+  it("sends whoever has to verify their address to do that first", async () => {
+    apiClient.useCase.loadTopLevelInfo.mockResolvedValue({
+      user: { verified: false },
+    } as never);
+
+    const thrown = await page.loader(loaderArgs(PATH)).catch((it) => it);
+
+    expect(locationOf(thrown)).toBe("/app/lifecycle/email-verification/verify");
   });
 });
 

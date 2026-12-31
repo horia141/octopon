@@ -30,8 +30,12 @@ from jupiter.framework.storage.postgres.storage_engine import (
 )
 from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import PerRequestTimeProvider
+from octopon.core.backend_blend import OctoponWebApiEmailSender
 from octopon.core.config import OctoponPorts, build_global_properties
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
+from octopon.core.users.sub.email_verification.email_sender import EmailSender
+from octopon.core.users.sub.email_verification.impl.noop import NoOpEmailSender
+from octopon.core.users.sub.email_verification.impl.resend import ResendEmailSender
 from octopon.webapi.config import OctoponWebApiAppForm, build_web_api_properties
 from rich import print as rich_print
 
@@ -86,9 +90,20 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
 
     database_check = PostgresDatabaseCheck(postgres_connection)
 
+    email_sender: EmailSender
+    if service_properties.email_sender_backend == OctoponWebApiEmailSender.RESEND:
+        email_sender = ResendEmailSender(
+            api_key=service_properties.resend_api_key,
+            from_email=service_properties.resend_from_email,
+            public_name=global_properties.public_name,
+        )
+    else:
+        email_sender = NoOpEmailSender(env=global_properties.env)
+
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
+        email_sender=email_sender,
     )
 
     # Build the app form
@@ -125,6 +140,10 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
             rich_print(f"  Universe: {global_properties.universe}")
             rich_print(f"  Environment: {global_properties.env}")
             rich_print(f"  Instance: {global_properties.instance}")
+            rich_print(
+                "  Email Verification Strategy: "
+                f"{global_properties.email_verification_strategy}"
+            )
             rich_print("-" * 80)
             rich_print("Component Classes:")
             rich_print(f"  Telemetry: {telemetry.__class__.__name__}")
@@ -143,6 +162,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
                 f"  Domain Storage Engine: {domain_storage_engine.__class__.__name__}"
             )
             rich_print(f"  Database Check: {database_check.__class__.__name__}")
+            rich_print(f"  Email Sender: {email_sender.__class__.__name__}")
             rich_print("=" * 80)
 
             # Run the app form

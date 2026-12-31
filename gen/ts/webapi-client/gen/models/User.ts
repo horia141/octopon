@@ -21,5 +21,6 @@ export type User = {
     email_address: EmailAddress;
     name: UserName;
     timezone: Timezone;
+    verified: boolean;
 };
 

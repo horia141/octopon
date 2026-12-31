@@ -15,9 +15,28 @@ def test_a_user_starts_with_what_they_signed_up_with() -> None:
         email_address=EmailAddress("ada@example.com"),
         name=UserName("Ada"),
         timezone=Timezone("Europe/London"),
+        verified=False,
     )
 
     assert user.email_address == EmailAddress("ada@example.com")
     assert user.name == UserName("Ada")
     assert user.timezone == Timezone("Europe/London")
     assert user.created_time == DEFAULT_TEST_TIME
+    assert not user.verified
+
+
+def test_a_user_can_verify_their_address() -> None:
+    """Which changes nothing else about them."""
+    ctx = make_domain_context()
+    user = User.new_user(
+        ctx,
+        email_address=EmailAddress("ada@example.com"),
+        name=UserName("Ada"),
+        timezone=Timezone("Europe/London"),
+        verified=False,
+    )
+
+    verified = user.mark_verified(ctx)
+
+    assert verified.verified
+    assert verified.email_address == user.email_address
