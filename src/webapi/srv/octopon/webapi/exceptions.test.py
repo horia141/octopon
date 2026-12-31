@@ -17,6 +17,7 @@ from octopon.webapi import exceptions
 from octopon.webapi.config import OctoponExceptionHandler
 from octopon.webapi.exceptions import (
     EmailSendErrorHandler,
+    InvalidChangePasswordCredentialsHandler,
     InvalidLoginCredentialsHandler,
     InvalidResetPasswordCredentialsHandler,
     NoActiveEmailVerificationAttemptHandler,
@@ -38,6 +39,7 @@ _ANSWERS: dict[type[OctoponExceptionHandler[Any]], tuple[int, str]] = {
         "The account with this email address was closed, and it cannot be used again",
     ),
     InvalidLoginCredentialsHandler: (422, "The email address or the password is wrong"),
+    InvalidChangePasswordCredentialsHandler: (422, "The current password is wrong"),
     InvalidResetPasswordCredentialsHandler: (
         422,
         "The email address or the recovery token is wrong",

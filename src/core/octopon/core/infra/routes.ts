@@ -9,6 +9,9 @@ export const RefIdSchema = z.string().regex(/^\d{1,9}$/);
 /** Where somebody looks after their own account. */
 export const ACCOUNT_PATH = "/app/account";
 
+/** Where they change their password, or add one. */
+export const PASSWORD_PATH = "/app/account/password";
+
 /** Where the admins of the instance look after its users. */
 export const ADMIN_PATH = "/app/admin";
 

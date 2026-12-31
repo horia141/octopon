@@ -8,6 +8,9 @@ from octopon.core.users.root import (
     UserEmailNotVerifiedError,
     UserNotFoundError,
 )
+from octopon.core.users.sub.auth_local.use_case.change_password import (
+    InvalidChangePasswordCredentialsError,
+)
 from octopon.core.users.sub.auth_local.use_case.reset_password import (
     InvalidResetPasswordCredentialsError,
 )
@@ -76,6 +79,28 @@ class InvalidLoginCredentialsHandler(
             loc=["body"],
             msg="The email address or the password is wrong",
             error_type="value_error.invalidlogincredentialserror",
+        )
+
+
+class InvalidChangePasswordCredentialsHandler(
+    OctoponExceptionHandler[InvalidChangePasswordCredentialsError]
+):
+    """Handle invalid change password credentials errors."""
+
+    @staticmethod
+    def get_status_code() -> int:
+        """Get the status code for the exception."""
+        return status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def get_detail(
+        self, exception: InvalidChangePasswordCredentialsError
+    ) -> WebApiError:
+        """Get the detail for the exception."""
+        return WebApiError.validation(
+            "The current password is wrong",
+            loc=["body", "current_password"],
+            msg="The current password is wrong",
+            error_type="value_error.invalidchangepasswordcredentialserror",
         )
 
 

@@ -18,14 +18,13 @@ describe("the state of somebody who is at Google or Apple", () => {
   it("is kept for each of them", async () => {
     const kept = await saveOauthState("apple", "s.sig", true);
 
-    expect(kept).toContain("Path=/app/lifecycle/init/apple");
     expect(await loadOauthState("google", kept.split(";")[0])).toBeNull();
   });
 
   it("stays in that browser, for a short while", async () => {
     const kept = await saveOauthState("google", "s", true);
 
-    expect(kept).toContain("Path=/app/lifecycle/init/google");
+    expect(kept).toContain("Path=/app/lifecycle;");
     expect(kept).toContain("HttpOnly");
     expect(kept).toContain("SameSite=Lax");
     expect(kept).toContain("Max-Age=600");
@@ -38,7 +37,7 @@ describe("the state of somebody who is at Google or Apple", () => {
     const cleared = await clearOauthState("google", true);
 
     expect(cleared).toContain("Max-Age=0");
-    expect(cleared).toContain("Path=/app/lifecycle/init/google");
+    expect(cleared).toContain("Path=/app/lifecycle;");
     expect(await loadOauthState("google", cleared.split(";")[0])).toBeNull();
   });
 });

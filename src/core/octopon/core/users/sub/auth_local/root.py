@@ -23,6 +23,10 @@ from octopon.core.users.sub.auth_local.sub.recovery_token.plain import (
 from octopon.core.users.sub.auth_local.sub.recovery_token.root import RecoveryToken
 
 
+class IncorrectPasswordError(Exception):
+    """Exception raised when an incorrect password is provided."""
+
+
 class IncorrectRecoveryTokenError(Exception):
     """Exception raised when an incorrect recovery token is provided."""
 
@@ -71,6 +75,23 @@ class AuthLocal(StubEntity):
             password_hash=password_hash,
         )
 
+    def change_password(
+        self,
+        ctx: DomainContext,
+        current_password: PasswordPlain,
+        new_password: PasswordNewPlain,
+        new_password_repeat: PasswordNewPlain,
+    ) -> "AuthLocal":
+        """Change the password for a user who knows the one they have."""
+        if not self.check_password_against(current_password):
+            raise IncorrectPasswordError("Invalid password")
+        if new_password != new_password_repeat:
+            raise InputValidationError("Expected the password and repeat to match")
+
+        return self._set_password(
+            ctx, new_password_hash=PasswordHash.from_new_plain(new_password)
+        )
+
     def reset_password(
         self,
         ctx: DomainContext,
@@ -88,7 +109,7 @@ class AuthLocal(StubEntity):
         new_password_hash = PasswordHash.from_new_plain(new_password)
         recovery_token_entity, new_recovery_token = recovery_token_entity.rotate(ctx)
 
-        new_auth = self._reset_password(
+        new_auth = self._set_password(
             ctx,
             new_password_hash=new_password_hash,
         )
@@ -96,12 +117,12 @@ class AuthLocal(StubEntity):
         return (new_auth, recovery_token_entity, new_recovery_token)
 
     @update_entity_action
-    def _reset_password(
+    def _set_password(
         self,
         ctx: DomainContext,
         new_password_hash: PasswordHash,
     ) -> "AuthLocal":
-        """Reset the password for a user."""
+        """Sign the user in with another password from now on."""
         return self._new_version(
             ctx,
             password_hash=new_password_hash,

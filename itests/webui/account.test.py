@@ -7,11 +7,15 @@ from playwright.sync_api import Page, expect
 from itests.helpers import (
     PASSWORD,
     create_organisation,
+    expect_signed_in,
     fill,
+    sign_out,
     sign_up,
     sign_up_and_go_on,
     wait_for_hydration,
 )
+
+NEW_PASSWORD = "another-Strong-password-2"  # nosec B105
 
 
 def _open_account(page: Page) -> None:
@@ -43,6 +47,28 @@ def test_what_somebody_changes_about_themselves_stays(page: Page) -> None:
     expect(html).to_have_attribute("data-color-scheme", "dark")
     expect(page.get_by_role("button", name="Collapse menu")).to_be_visible()
     expect(page.get_by_role("textbox", name="Name")).to_have_value("Laura P.")
+
+
+def test_a_new_password_is_the_one_to_sign_in_with(page: Page) -> None:
+    """It is changed beside the account, which is there again after."""
+    address = sign_up_and_go_on(page, "Judy")
+    _open_account(page)
+
+    page.get_by_role("link", name="Change password").click()
+    fill(
+        page,
+        current_password=PASSWORD,
+        new_password=NEW_PASSWORD,
+        repeat_new_password=NEW_PASSWORD,
+    )
+    page.get_by_role("button", name="Change", exact=True).click()
+    expect(page).to_have_url(re.compile("/app/account$"))
+    expect(page.get_by_label("Current password")).to_have_count(0)
+
+    sign_out(page, address)
+    fill(page, email_address=address, password=NEW_PASSWORD)
+    page.get_by_role("button", name="Sign in").click()
+    expect_signed_in(page, address)
 
 
 def test_whoever_closes_their_account_is_out_for_good(page: Page) -> None:

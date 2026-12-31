@@ -1,3 +1,4 @@
+import { SIGN_IN_PROBLEM_NAME } from "@octopon/core/infra/names";
 import {
   makeApiError,
   validationErrorBody,
@@ -10,12 +11,26 @@ import {
   recordPosts,
 } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
+import { WithGoogleApple } from "@octopon/core/testing/with-google-apple";
 import { ColorScheme, UserAuthMethod, UserRole } from "@octopon/webapi-client";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import * as page from "~/routes/app/account";
+import { commitSession, getSession } from "~/sessions";
 
+// Under the DOM the tests run in, a response hides its Set-Cookie: the
+// cookies are checked where they are made.
+vi.mock("~/sessions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("~/sessions")>();
+  return { ...actual, commitSession: vi.fn(actual.commitSession) };
+});
+vi.mock("~/logic/config.server", () => ({
+  SERVICE_PROPERTIES: {
+    sessionCookieSecure: true,
+    sessionCookieSecret: "test-secret",
+  },
+}));
 vi.mock(
   "@octopon/core/infra/api-clients.server",
   () => import("@octopon/core/testing/fake-api-clients-server"),
@@ -35,24 +50,48 @@ const ACCOUNT = {
     role: UserRole.STANDARD as UserRole,
     auth_sign_up_method: UserAuthMethod.LOCAL,
   },
-  auth_methods: [UserAuthMethod.LOCAL, UserAuthMethod.GOOGLE],
+  auth_methods: [UserAuthMethod.LOCAL] as UserAuthMethod[],
   web_ui_settings: {
     color_scheme: ColorScheme.SYSTEM,
     use_expanded_rail: false,
   },
   organisations_that_go: [] as { name: string }[],
   organisations_without_owner: [] as { name: string }[],
+  connectProblem: null as string | null,
 };
 
 describe("opening the account", () => {
-  it("loads who they are and how things look for them", async () => {
+  function serverHasIt() {
     const { web_ui_settings, ...user } = ACCOUNT;
     apiClient.useCase.loadUser.mockResolvedValue(user as never);
     apiClient.useCase.loadWebUiSettings.mockResolvedValue({
       web_ui_settings,
     } as never);
+  }
 
-    expect(await page.loader(loaderArgs(PATH))).toEqual(ACCOUNT);
+  it("loads who they are and how things look for them", async () => {
+    serverHasIt();
+
+    expect(await page.loader(loaderArgs(PATH))).toMatchObject({
+      data: ACCOUNT,
+    });
+    expect(commitSession).not.toHaveBeenCalled();
+  });
+
+  it("says once why something could not be connected", async () => {
+    serverHasIt();
+    const session = await getSession();
+    session.flash(SIGN_IN_PROBLEM_NAME, "Somebody else has it");
+    const args = loaderArgs(PATH);
+    vi.spyOn(args.request.headers, "get").mockReturnValue(
+      await commitSession(session),
+    );
+
+    expect(await page.loader(args)).toMatchObject({
+      data: { connectProblem: "Somebody else has it" },
+    });
+    const kept = vi.mocked(commitSession).mock.lastCall?.[0];
+    expect(kept?.has(SIGN_IN_PROBLEM_NAME)).toBe(false);
   });
 
   it("fails as the server does", async () => {
@@ -107,6 +146,19 @@ describe("changing the account", () => {
     expect(result).toMatchObject({ theType: "no-error-no-data" });
   });
 
+  it("takes a way to sign in off", async () => {
+    apiClient.useCase.unlinkAuthMethod.mockResolvedValue(undefined as never);
+
+    const result = await page.action(
+      actionArgs(PATH, { intent: "unlink", authMethod: "google" }),
+    );
+
+    expect(apiClient.useCase.unlinkAuthMethod).toHaveBeenCalledWith({
+      auth_method: UserAuthMethod.GOOGLE,
+    });
+    expect(result).toMatchObject({ theType: "no-error-no-data" });
+  });
+
   it("closes it, and signs them out", async () => {
     apiClient.useCase.closeAccount.mockResolvedValue(undefined as never);
 
@@ -127,19 +179,36 @@ describe("changing the account", () => {
       await page.action(actionArgs(PATH, { intent: "close-account" })),
     ).toMatchObject({
       theType: "some-error-no-data",
+      intent: "close-account",
       globalError: "There are others in Looms",
     });
   });
 });
 
 describe("the account, shown", () => {
-  function show(options: Partial<typeof ACCOUNT> = {}, answer?: unknown) {
+  function show(
+    options: Partial<typeof ACCOUNT> = {},
+    {
+      answer,
+      hasGoogleApple,
+    }: Partial<{
+      answer: unknown;
+      hasGoogleApple: boolean;
+    }> = {},
+  ) {
     const posts = recordPosts(answer);
+    const SignedIn = signedInPage();
     const rendered = renderRoute(page, {
       path: PATH,
       loaderData: { ...ACCOUNT, ...options },
       action: posts.action,
-      wrapper: signedInPage(),
+      wrapper: hasGoogleApple
+        ? ({ children }) => (
+            <WithGoogleApple>
+              <SignedIn>{children}</SignedIn>
+            </WithGoogleApple>
+          )
+        : SignedIn,
     });
     return { ...rendered, posts };
   }
@@ -158,14 +227,96 @@ describe("the account, shown", () => {
       .toEqual({ intent: "row", row: "name", name: "Ada L." });
   });
 
-  it("says how they signed up, and how they sign in", async () => {
+  async function way(name: string) {
+    return within(await screen.findByRole("group", { name }));
+  }
+
+  it("says how they signed up, and lets them change their password", async () => {
     show();
 
     expect(await screen.findByLabelText("Signed up with")).toHaveValue(
       "Email and password",
     );
-    expect(screen.getByLabelText("Signs in with")).toHaveValue(
-      "Email and password, Google",
+    const password = await way("Email and password");
+    expect(
+      password.getByRole("link", { name: "Change password" }),
+    ).toHaveAttribute("href", "/app/account/password");
+    // It is all that they have, and all that there is on this instance.
+    expect(password.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Google" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Apple" })).toBeNull();
+  });
+
+  it("lets them add what they do not have", async () => {
+    show({ auth_methods: [UserAuthMethod.GOOGLE] }, { hasGoogleApple: true });
+
+    expect(
+      (await way("Email and password")).getByRole("link", {
+        name: "Add a password",
+      }),
+    ).toHaveAttribute("href", "/app/account/password");
+    expect(
+      (await way("Apple")).getByRole("link", { name: "Connect" }),
+    ).toHaveAttribute("href", "/app/lifecycle/link/apple/prepare");
+    // The last one stays.
+    const google = await way("Google");
+    expect(google.getByText("Connected")).toBeVisible();
+    expect(google.queryByRole("link")).toBeNull();
+    expect(google.queryByRole("button")).toBeNull();
+  });
+
+  it.each([
+    [
+      "Google",
+      "Disconnect",
+      UserAuthMethod.GOOGLE,
+      "What is left to sign in with: Email and password.",
+    ],
+    [
+      "Email and password",
+      "Remove",
+      UserAuthMethod.LOCAL,
+      "What is left to sign in with: Google. Your recovery token stops working too.",
+    ],
+  ])(
+    "takes %s off after asking, also where Google is off",
+    async (name, button, authMethod, says) => {
+      const { user, posts } = show({
+        auth_methods: [UserAuthMethod.LOCAL, UserAuthMethod.GOOGLE],
+      });
+
+      await user.click((await way(name)).getByRole("button", { name: button }));
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveTextContent(says);
+      await user.click(
+        within(dialog).getByRole("button", { name: new RegExp(button, "u") }),
+      );
+
+      await expect
+        .poll(() => posts.last())
+        .toEqual({ intent: "unlink", authMethod });
+    },
+  );
+
+  it("keeps them all if they change their mind", async () => {
+    const { user, posts } = show({
+      auth_methods: [UserAuthMethod.LOCAL, UserAuthMethod.APPLE],
+    });
+
+    await user.click(
+      (await way("Apple")).getByRole("button", { name: "Disconnect" }),
+    );
+    await user.click(screen.getByRole("button", { name: /Cancel/u }));
+
+    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+    expect(posts.all).toEqual([]);
+  });
+
+  it("says why something could not be connected", async () => {
+    show({ connectProblem: "Somebody else has it" });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Somebody else has it",
     );
   });
 

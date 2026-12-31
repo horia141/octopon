@@ -1,18 +1,20 @@
 // What signing in with Google and with Apple have in common: each has a page to
 // leave from, one that they come back to, and one that signs them in. The second
 // can be on another instance than the other two, as they send people back only to
-// addresses that they know.
+// addresses that they know. Connecting them to an account goes the same way, with
+// a first and last page of its own.
 import { GLOBAL_PROPERTIES } from "@octopon/core/config-server";
 import {
   getApiClientWithToken,
   getGuestApiClient,
+  getLoggedInApiClient,
 } from "@octopon/core/infra/api-clients.server";
 import { handleActionApiError } from "@octopon/core/infra/errors.server";
 import {
   AUTH_TOKEN_NAME,
   SIGN_IN_PROBLEM_NAME,
 } from "@octopon/core/infra/names";
-import { organisationHome } from "@octopon/core/infra/routes";
+import { ACCOUNT_PATH, organisationHome } from "@octopon/core/infra/routes";
 import type { OauthProvider } from "@octopon/core/users/oauth/oauth-state.server";
 import {
   clearOauthState,
@@ -46,9 +48,9 @@ export const AnswerSchema = z.object({
   user: z.string().optional(),
 });
 
-const SignInSchema = z.object({
-  state: z.string(),
-  code: z.string(),
+const ConnectSchema = z.object({ state: z.string(), code: z.string() });
+
+const SignInSchema = ConnectSchema.extend({
   timezone: z.string().default("UTC"),
 });
 
@@ -92,6 +94,21 @@ export function urlsOnTheWay(request: Request, provider: OauthProvider) {
     callback_success_url: successUrl.toString(),
     callback_failure_url: new URL(
       withInvite(LOGIN_PATH, inviteId),
+      SERVICE_PROPERTIES.webUiUrl,
+    ).toString(),
+  };
+}
+
+/** Where somebody goes who leaves to connect it, once they are back. */
+export function urlsToConnect(provider: OauthProvider) {
+  return {
+    ready_url: readyUrlOf(provider),
+    callback_success_url: new URL(
+      `/app/lifecycle/link/${provider}/link-auth`,
+      SERVICE_PROPERTIES.webUiUrl,
+    ).toString(),
+    callback_failure_url: new URL(
+      ACCOUNT_PATH,
       SERVICE_PROPERTIES.webUiUrl,
     ).toString(),
   };
@@ -157,10 +174,33 @@ export async function goOn(
   return redirect(successUrl.toString(), StatusCodes.SEE_OTHER);
 }
 
-/** What the server needs to know who somebody is. */
-export interface SignInArgs {
+/** Only the browser that left with a state goes on with it. */
+async function checkLeftFromHere(
+  provider: OauthProvider,
+  cookie: string | null,
+  state: string,
+): Promise<void> {
+  if ((await loadOauthState(provider, cookie)) !== state) {
+    throw unauthorized();
+  }
+}
+
+/** What to say if it did not work. */
+function problemOf(error: unknown): string {
+  return (
+    handleActionApiError(error).globalError ??
+    "That did not work. Please try again."
+  );
+}
+
+/** What the server needs to know who somebody is there. */
+export interface ConnectArgs {
   code: string;
   ready_url: string;
+}
+
+/** And to have an account for them here. */
+export interface SignInArgs extends ConnectArgs {
   user_timezone: string;
 }
 
@@ -178,9 +218,7 @@ export async function signInWithCode(
 ): Promise<Response> {
   const query = parseQuery(request, SignInSchema);
   const cookie = request.headers.get("Cookie");
-  if ((await loadOauthState(provider, cookie)) !== query.state) {
-    throw unauthorized();
-  }
+  await checkLeftFromHere(provider, cookie, query.state);
 
   const session = await getSession(cookie);
   const inviteId = inviteOnTheWay(request.url);
@@ -208,11 +246,7 @@ export async function signInWithCode(
         ? afterTheWay(inviteId)
         : organisationHome(organisationId);
   } catch (error) {
-    session.flash(
-      SIGN_IN_PROBLEM_NAME,
-      handleActionApiError(error).globalError ??
-        "Signing in did not work. Please try again.",
-    );
+    session.flash(SIGN_IN_PROBLEM_NAME, problemOf(error));
     to = withInvite(LOGIN_PATH, inviteId);
   }
 
@@ -223,4 +257,37 @@ export async function signInWithCode(
     await clearOauthState(provider, SERVICE_PROPERTIES.sessionCookieSecure),
   );
   return redirect(to, { headers });
+}
+
+/**
+ * Connects what somebody has there to the account that they are signed in to. Unlike
+ * signing in, it never makes a user, or signs in as another. If that does not
+ * work, the account page says why.
+ */
+export async function connectWithCode(
+  request: Request,
+  provider: OauthProvider,
+  connect: (apiClient: ApiClient, args: ConnectArgs) => Promise<unknown>,
+): Promise<Response> {
+  const query = parseQuery(request, ConnectSchema);
+  const cookie = request.headers.get("Cookie");
+  await checkLeftFromHere(provider, cookie, query.state);
+  const apiClient = await getLoggedInApiClient(request);
+
+  const headers = new Headers();
+  headers.append(
+    "Set-Cookie",
+    await clearOauthState(provider, SERVICE_PROPERTIES.sessionCookieSecure),
+  );
+  try {
+    await connect(apiClient, {
+      code: query.code,
+      ready_url: readyUrlOf(provider),
+    });
+  } catch (error) {
+    const session = await getSession(cookie);
+    session.flash(SIGN_IN_PROBLEM_NAME, problemOf(error));
+    headers.append("Set-Cookie", await commitSession(session));
+  }
+  return redirect(ACCOUNT_PATH, { headers });
 }

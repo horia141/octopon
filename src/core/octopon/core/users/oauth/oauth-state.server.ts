@@ -14,13 +14,15 @@ const COOKIE_NAMES: Record<OauthProvider, string> = {
 };
 
 // The state goes along to Google or Apple and comes back from it. It is in this cookie
-// too, so that only the browser that left can finish signing in: otherwise
-// somebody could have another person open a link that signs them in as them.
+// too, so that only the browser that left can go on: otherwise somebody could have
+// another person open a link that signs them in as them, or that connects their
+// account there to the one that the other person has here.
 function oauthStateCookie(provider: OauthProvider, secure: boolean) {
   return createCookie(COOKIE_NAMES[provider], {
     httpOnly: true,
     maxAge: 60 * 10,
-    path: `/app/lifecycle/init/${provider}`,
+    // Where the pages for signing in are, and those for connecting.
+    path: "/app/lifecycle",
     // Not strict, or it would not come along when they are sent back.
     sameSite: "lax",
     secure,

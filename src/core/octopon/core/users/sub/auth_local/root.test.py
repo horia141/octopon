@@ -9,6 +9,7 @@ from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlai
 from octopon.core.users.sub.auth_local.password_plain import PasswordPlain
 from octopon.core.users.sub.auth_local.root import (
     AuthLocal,
+    IncorrectPasswordError,
     IncorrectRecoveryTokenError,
 )
 from octopon.core.users.sub.auth_local.sub.recovery_token.plain import (
@@ -48,6 +49,26 @@ def test_the_password_and_its_repeat_must_match() -> None:
             password=PasswordNewPlain(_OLD),
             password_repeat=PasswordNewPlain(_NEW),
         )
+
+
+def test_changing_the_password_needs_the_current_one() -> None:
+    """And the new one twice."""
+    auth = _auth()
+
+    with pytest.raises(IncorrectPasswordError):
+        auth.change_password(
+            _CTX, PasswordPlain(_NEW), PasswordNewPlain(_NEW), PasswordNewPlain(_NEW)
+        )
+    with pytest.raises(InputValidationError, match="match"):
+        auth.change_password(
+            _CTX, PasswordPlain(_OLD), PasswordNewPlain(_NEW), PasswordNewPlain(_OLD)
+        )
+    changed = auth.change_password(
+        _CTX, PasswordPlain(_OLD), PasswordNewPlain(_NEW), PasswordNewPlain(_NEW)
+    )
+
+    assert changed.check_password_against(PasswordPlain(_NEW))
+    assert not changed.check_password_against(PasswordPlain(_OLD))
 
 
 def test_resetting_the_password_needs_the_recovery_token_and_rotates_it() -> None:
