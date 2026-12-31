@@ -6,6 +6,7 @@ import {
   extractOrganisationFromPath,
   extractTrunkFromPath,
   organisationHome,
+  organisationMembers,
 } from "#/core/infra/routes";
 
 describe("the parts of an address", () => {
@@ -43,6 +44,10 @@ describe("the organisation of an address", () => {
   it("has its apps as where somebody gets", () => {
     expect(extractOrganisationFromPath(organisationHome("12"))).toBe("12");
     expect(organisationHome("12")).toBe("/app/organisations/12/apps");
+  });
+
+  it("has its members next to them", () => {
+    expect(organisationMembers("12")).toBe("/app/organisations/12/members");
   });
 });
 

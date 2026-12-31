@@ -1,4 +1,5 @@
 import AppsIcon from "@mui/icons-material/AppsOutlined";
+import PeopleIcon from "@mui/icons-material/PeopleOutlined";
 import { Box, useMediaQuery, useTheme } from "@mui/material";
 import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
 import { makeRootErrorBoundary } from "@octopon/core/infra/component/error-boundary";
@@ -23,7 +24,10 @@ import {
   useExpandedRail,
 } from "@octopon/core/infra/component/use-expanded-rail";
 import { handleLoaderApiError } from "@octopon/core/infra/errors.server";
-import { organisationHome } from "@octopon/core/infra/routes";
+import {
+  organisationHome,
+  organisationMembers,
+} from "@octopon/core/infra/routes";
 import {
   type OwnOrganisation,
   TopLevelInfoContext,
@@ -34,14 +38,14 @@ import { useMemo, useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirectDocument, useLoaderData, useLocation } from "react-router";
 
-import { logoutAndRedirectToLogin } from "~/routes/app/lifecycle/logout.server";
+import { logoutAndRedirect } from "~/routes/app/lifecycle/logout.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const apiClient = await getLoggedInApiClient(request);
   const { user } = await apiClient.useCase.loadTopLevelInfo({});
   if (!user) {
     // Their session has expired, or their account is gone.
-    throw await logoutAndRedirectToLogin(request);
+    throw await logoutAndRedirect(request);
   }
   if (!user.verified) {
     throw redirectDocument("/app/lifecycle/email-verification/verify");
@@ -51,7 +55,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const { entries } = await apiClient.useCase.findOrganisations({});
     const cookies = request.headers.get("Cookie");
     return {
-      user: { name: user.name, email_address: user.email_address },
+      user: {
+        ref_id: user.ref_id,
+        name: user.name,
+        email_address: user.email_address,
+        timezone: user.timezone,
+      },
       organisations: entries.map(({ organisation, role }) => ({
         ref_id: organisation.ref_id,
         name: organisation.name,
@@ -76,6 +85,11 @@ function shellMenuOf(organisation: OwnOrganisation | null): ShellMenu {
               label: "Apps",
               to: organisationHome(organisation.ref_id),
               icon: AppsIcon,
+            },
+            {
+              label: "Members",
+              to: organisationMembers(organisation.ref_id),
+              icon: PeopleIcon,
             },
           ],
     ownEntries: [],

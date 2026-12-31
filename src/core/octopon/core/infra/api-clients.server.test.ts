@@ -85,6 +85,15 @@ describe("the API clients", () => {
     ]);
   });
 
+  it("can be for somebody who got a token just now", async () => {
+    const fetched = stubFetch();
+    const { getApiClientWithToken } = await registered();
+
+    await getApiClientWithToken(request("X11"), "new").health.healthCheck({});
+
+    expect(fetched.headers()[0].get("Authorization")).toBe("Bearer new");
+  });
+
   it("send whoever is not signed in to do so first, where that is needed", async () => {
     const { getLoggedInApiClient } = await registered();
 

@@ -34,7 +34,12 @@ vi.mock("~/logic/config.server", () => ({
 }));
 
 const PATH = "/app";
-const ADA = { name: "Ada", email_address: "ada@example.com" };
+const ADA = {
+  ref_id: "1",
+  name: "Ada",
+  email_address: "ada@example.com",
+  timezone: "Europe/London",
+};
 const ENGINES = {
   ref_id: "12",
   name: "Analytical Engines",
@@ -129,6 +134,10 @@ describe("what is around a page", () => {
     expect(screen.getByRole("link", { name: "Apps" })).toHaveAttribute(
       "href",
       "/app/organisations/12/apps",
+    );
+    expect(screen.getByRole("link", { name: "Members" })).toHaveAttribute(
+      "href",
+      "/app/organisations/12/members",
     );
   });
 

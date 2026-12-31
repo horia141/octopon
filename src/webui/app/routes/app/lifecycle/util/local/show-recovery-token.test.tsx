@@ -23,7 +23,22 @@ describe("the page that shows a recovery token", () => {
     const cookie = await saveRecoveryToken("rt-123", true);
     args.request.headers.set("Cookie", cookie.split(";")[0]);
 
-    expect(await page.loader(args)).toEqual({ recoveryToken: "rt-123" });
+    expect(await page.loader(args)).toEqual({
+      recoveryToken: "rt-123",
+      next: "/app",
+    });
+  });
+
+  it("goes on with an invite that is still to be used", async () => {
+    const args = loaderArgs(
+      `${PATH}?invite=6f1c1c57-9d1a-4b57-8f0e-0f6f3f0a1b2c`,
+    );
+    const cookie = await saveRecoveryToken("rt-123", true);
+    args.request.headers.set("Cookie", cookie.split(";")[0]);
+
+    expect(await page.loader(args)).toMatchObject({
+      next: "/app/lifecycle/invite/6f1c1c57-9d1a-4b57-8f0e-0f6f3f0a1b2c",
+    });
   });
 
   it("takes none from the address, and goes to the app without one", async () => {
@@ -37,7 +52,7 @@ describe("the page that shows a recovery token, shown", () => {
   it("shows the token, and copies it", async () => {
     const { user } = renderRoute(page, {
       path: PATH,
-      loaderData: { recoveryToken: "rt-123" },
+      loaderData: { recoveryToken: "rt-123", next: "/app" },
     });
 
     expect(await screen.findByText("rt-123")).toBeInTheDocument();

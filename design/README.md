@@ -10,5 +10,5 @@ file, which says how far it is.
 ## Pages
 
 - When nobody is signed in, a page is one narrow form in the middle of the window
-- What somebody may not do is not shown to them (planned, 0003)
-- What cannot be undone asks first (planned, 0003)
+- What somebody may not do is not shown to them
+- What cannot be undone asks first

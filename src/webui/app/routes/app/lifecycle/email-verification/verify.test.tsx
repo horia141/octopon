@@ -67,6 +67,39 @@ describe("verifying the address", () => {
     expect(locationOf(result)).toBe("/app");
   });
 
+  it.each([
+    ["is in the organisation", true, "/app/organisations/12/apps"],
+    [
+      "sees on its page what is wrong",
+      false,
+      "/app/lifecycle/invite/6f1c1c57-9d1a-4b57-8f0e-0f6f3f0a1b2c",
+    ],
+  ])("whoever was invited %s", async (_what, works, to) => {
+    apiClient.useCase.verifyEmailVerificationAttempt.mockResolvedValue({
+      verified: true,
+      needs_new_code: false,
+    });
+    if (works) {
+      apiClient.useCase.acceptInvite.mockResolvedValue({
+        organisation_ref_id: "12",
+      });
+    } else {
+      apiClient.useCase.acceptInvite.mockRejectedValue(makeApiError(422));
+    }
+
+    const result = await page.action(
+      actionArgs(`${PATH}?invite=6f1c1c57-9d1a-4b57-8f0e-0f6f3f0a1b2c`, {
+        intent: "verify",
+        code: "1",
+      }),
+    );
+
+    expect(locationOf(result)).toBe(to);
+    expect(apiClient.useCase.acceptInvite).toHaveBeenCalledWith({
+      external_id: "6f1c1c57-9d1a-4b57-8f0e-0f6f3f0a1b2c",
+    });
+  });
+
   it("says that a code is wrong, and when it takes no more tries", async () => {
     const wrong = actionArgs(PATH, { intent: "verify", code: "1" });
     const again = actionArgs(PATH, { intent: "verify", code: "1" });

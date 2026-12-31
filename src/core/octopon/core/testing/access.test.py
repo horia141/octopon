@@ -15,7 +15,7 @@ from jupiter.framework.use_case import (
 from jupiter.framework.utils.classes_defined_in import classes_defined_in
 from jupiter.framework.utils.utils import find_all_modules
 from octopon.core.common.email_address import EmailAddress
-from octopon.core.testing.access import ACCESS, Access, Who
+from octopon.core.testing.access import ACCESS, Access, Scene, Who
 from octopon.core.testing.world import (
     AS_GUEST,
     AsGuest,
@@ -65,6 +65,13 @@ async def test_only_who_may_use_it_can(
     organisation = await world.create_organisation()
     await world.add_member(organisation, bob)
     await world.create_organisation(owner=dan)
+    scene = Scene(
+        organisation=organisation,
+        member=await world.add_member(
+            organisation, await world.sign_up(EmailAddress("erin@example.com"))
+        ),
+        invite=await world.invite(organisation, EmailAddress("fay@example.com")),
+    )
     everybody: dict[Who, EntityId | AsGuest] = {
         Who.GUEST: AS_GUEST,
         Who.USER: carol,
@@ -77,9 +84,7 @@ async def test_only_who_may_use_it_can(
     let_in = set()
     for who, as_user in everybody.items():
         try:
-            await world.execute(
-                use_case_type, access.args(who, organisation), as_user=as_user
-            )
+            await world.execute(use_case_type, access.args(who, scene), as_user=as_user)
         except _REFUSED:
             continue
         except Exception as error:

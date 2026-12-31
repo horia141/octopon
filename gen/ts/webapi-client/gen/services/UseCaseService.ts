@@ -2,21 +2,39 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { AcceptInviteArgs } from '../models/AcceptInviteArgs';
+import type { AcceptInviteResult } from '../models/AcceptInviteResult';
+import type { ChangeMemberRoleArgs } from '../models/ChangeMemberRoleArgs';
 import type { CreateEmailVerificationAttemptArgs } from '../models/CreateEmailVerificationAttemptArgs';
+import type { CreateInviteArgs } from '../models/CreateInviteArgs';
+import type { CreateInviteResult } from '../models/CreateInviteResult';
 import type { CreateOrganisationArgs } from '../models/CreateOrganisationArgs';
 import type { CreateOrganisationResult } from '../models/CreateOrganisationResult';
+import type { FindInvitesArgs } from '../models/FindInvitesArgs';
+import type { FindInvitesResult } from '../models/FindInvitesResult';
+import type { FindMembersArgs } from '../models/FindMembersArgs';
+import type { FindMembersResult } from '../models/FindMembersResult';
 import type { FindOrganisationsArgs } from '../models/FindOrganisationsArgs';
 import type { FindOrganisationsResult } from '../models/FindOrganisationsResult';
 import type { InitCreateUserLocalArgs } from '../models/InitCreateUserLocalArgs';
 import type { InitCreateUserLocalResult } from '../models/InitCreateUserLocalResult';
+import type { LeaveOrganisationArgs } from '../models/LeaveOrganisationArgs';
+import type { LoadInviteArgs } from '../models/LoadInviteArgs';
+import type { LoadInviteResult } from '../models/LoadInviteResult';
+import type { LoadMemberArgs } from '../models/LoadMemberArgs';
+import type { LoadMemberResult } from '../models/LoadMemberResult';
 import type { LoadOrganisationArgs } from '../models/LoadOrganisationArgs';
 import type { LoadOrganisationResult } from '../models/LoadOrganisationResult';
 import type { LoadTopLevelInfoArgs } from '../models/LoadTopLevelInfoArgs';
 import type { LoadTopLevelInfoResult } from '../models/LoadTopLevelInfoResult';
 import type { LoginLocalArgs } from '../models/LoginLocalArgs';
 import type { LoginLocalResult } from '../models/LoginLocalResult';
+import type { OpenInviteArgs } from '../models/OpenInviteArgs';
+import type { OpenInviteResult } from '../models/OpenInviteResult';
+import type { RemoveMemberArgs } from '../models/RemoveMemberArgs';
 import type { ResetPasswordArgs } from '../models/ResetPasswordArgs';
 import type { ResetPasswordResult } from '../models/ResetPasswordResult';
+import type { RevokeInviteArgs } from '../models/RevokeInviteArgs';
 import type { VerifyEmailVerificationAttemptArgs } from '../models/VerifyEmailVerificationAttemptArgs';
 import type { VerifyEmailVerificationAttemptResult } from '../models/VerifyEmailVerificationAttemptResult';
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -94,6 +112,325 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/verify-email-verification-attempt',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Join an organisation with an invite, which has to be for the address of the account.
+     *
+     * Like all that needs somebody to be signed in, it only works once they
+     * verified that address, where that is asked of them.
+     *
+     * @param requestBody The input data
+     * @returns AcceptInviteResult Successful response
+     * @throws ApiError
+     */
+    public acceptInvite(
+        requestBody?: AcceptInviteArgs,
+    ): CancelablePromise<AcceptInviteResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/accept-invite',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Invite somebody to an organisation.
+     *
+     * Only an account with this email address can use the invite. We do not send
+     * it: whoever makes it sends the link.
+     *
+     * @param requestBody The input data
+     * @returns CreateInviteResult Successful response
+     * @throws ApiError
+     */
+    public createInvite(
+        requestBody?: CreateInviteArgs,
+    ): CancelablePromise<CreateInviteResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/create-invite',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find all the invites to an organisation, whoever made them and whatever became of them.
+     * @param requestBody The input data
+     * @returns FindInvitesResult Successful response
+     * @throws ApiError
+     */
+    public findInvites(
+        requestBody?: FindInvitesArgs,
+    ): CancelablePromise<FindInvitesResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/find-invites',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load an invite to an organisation, for its owners. Whoever got it opens it instead.
+     * @param requestBody The input data
+     * @returns LoadInviteResult Successful response
+     * @throws ApiError
+     */
+    public loadInvite(
+        requestBody?: LoadInviteArgs,
+    ): CancelablePromise<LoadInviteResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-invite',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Open the link of an invite, to see who invites to what.
+     *
+     * Whoever got it may have no account yet, so having the link is enough.
+     *
+     * @param requestBody The input data
+     * @returns OpenInviteResult Successful response
+     * @throws ApiError
+     */
+    public openInvite(
+        requestBody?: OpenInviteArgs,
+    ): CancelablePromise<OpenInviteResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/open-invite',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Take back an invite that nobody used yet. Its link stops working.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public revokeInvite(
+        requestBody?: RevokeInviteArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/revoke-invite',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Change what a member may do. An owner can do it to themselves too.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public changeMemberRole(
+        requestBody?: ChangeMemberRoleArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/change-member-role',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find who is in an organisation, and with which role.
+     * @param requestBody The input data
+     * @returns FindMembersResult Successful response
+     * @throws ApiError
+     */
+    public findMembers(
+        requestBody?: FindMembersArgs,
+    ): CancelablePromise<FindMembersResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/find-members',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Leave an organisation. Whoever is its only owner cannot.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public leaveOrganisation(
+        requestBody?: LeaveOrganisationArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/leave-organisation',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load a member of an organisation.
+     * @param requestBody The input data
+     * @returns LoadMemberResult Successful response
+     * @throws ApiError
+     */
+    public loadMember(
+        requestBody?: LoadMemberArgs,
+    ): CancelablePromise<LoadMemberResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-member',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Remove somebody from an organisation. They keep their account, and can be invited again.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public removeMember(
+        requestBody?: RemoveMemberArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/remove-member',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

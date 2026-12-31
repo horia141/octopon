@@ -60,6 +60,14 @@ export async function getGuestApiClient(request: Request): Promise<ApiClient> {
   return apiClientFor(adapter, request, await adapter.getAuthToken(request));
 }
 
+/** What calls it for somebody who got this token just now, and has no session yet. */
+export function getApiClientWithToken(
+  request: Request,
+  token: string,
+): ApiClient {
+  return apiClientFor(getAdapter(), request, token);
+}
+
 /** What calls it for somebody who is. Anybody else is sent to sign in. */
 export async function getLoggedInApiClient(
   request: Request,

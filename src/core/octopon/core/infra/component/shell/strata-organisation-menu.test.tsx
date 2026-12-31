@@ -23,7 +23,12 @@ function show(
   return renderWithProviders(
     <TopLevelInfoContext.Provider
       value={{
-        user: { name: "Ada", email_address: "ada@example.com" },
+        user: {
+          ref_id: "1",
+          name: "Ada",
+          email_address: "ada@example.com",
+          timezone: "Europe/London",
+        },
         organisations: organisation === null ? [] : [ENGINES, LOOMS],
         organisation,
       }}

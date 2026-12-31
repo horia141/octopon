@@ -9,7 +9,12 @@ it("says who is signed in, and signs them out", async () => {
   const { user } = renderWithProviders(
     <TopLevelInfoContext.Provider
       value={{
-        user: { name: "Ada", email_address: "ada@example.com" },
+        user: {
+          ref_id: "1",
+          name: "Ada",
+          email_address: "ada@example.com",
+          timezone: "Europe/London",
+        },
         organisations: [],
         organisation: null,
       }}

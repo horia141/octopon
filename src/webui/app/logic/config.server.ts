@@ -7,6 +7,8 @@ import { Env } from "@octopon/webapi-client";
 
 export interface ServicePropertiesServer {
   webApiServerUrl: string;
+  /** Where people reach this site, for the links that they send each other. */
+  webUiUrl: string;
   sessionCookieSecure: boolean;
   sessionCookieSecret: string;
 }
@@ -33,6 +35,7 @@ function loadServicePropertiesOnServer(): ServicePropertiesServer {
 
   return {
     webApiServerUrl: `http://${webApiServerHost}:${webApiServerPort}`,
+    webUiUrl: (process.env.WEBUI_URL as string).replace(/\/+$/, ""),
     sessionCookieSecure: process.env.SESSION_COOKIE_SECURE === "true",
     sessionCookieSecret,
   };

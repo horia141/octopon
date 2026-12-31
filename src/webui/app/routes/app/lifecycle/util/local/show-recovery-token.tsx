@@ -16,6 +16,10 @@ import { SmartAppBar } from "@octopon/core/infra/component/smart-appbar";
 import { strataFonts } from "@octopon/core/infra/component/strata-tokens";
 import { Title } from "@octopon/core/infra/component/title";
 import { loadRecoveryToken } from "@octopon/core/users/recovery-token.server";
+import {
+  afterTheWay,
+  inviteOnTheWay,
+} from "@octopon/core/users/sub/organisation/sub/invite/link";
 import { useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect, useLoaderData } from "react-router";
@@ -24,17 +28,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // It is for whoever just signed up or got a new password, who is signed in.
   await getLoggedInApiClient(request);
 
+  const next = afterTheWay(inviteOnTheWay(request.url));
   const recoveryToken = await loadRecoveryToken(request.headers.get("Cookie"));
   if (recoveryToken === null) {
     // Shown already and gone, or never made: there is nothing to show.
-    return redirect("/app");
+    return redirect(next);
   }
 
-  return { recoveryToken };
+  return { recoveryToken, next };
 }
 
 export default function ShowRecoveryToken() {
-  const { recoveryToken } = useLoaderData<typeof loader>();
+  const { recoveryToken, next } = useLoaderData<typeof loader>();
   const [hasCopied, setHasCopied] = useState(false);
 
   async function copyToClipboard() {
@@ -63,7 +68,7 @@ export default function ShowRecoveryToken() {
                   disabled: hasCopied,
                   highlight: true,
                 }),
-                NavSingle({ text: "Continue", link: "/app" }),
+                NavSingle({ text: "Continue", link: next }),
               ]}
             />
           }
