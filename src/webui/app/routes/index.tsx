@@ -1,5 +1,9 @@
+import { Alert, Typography } from "@mui/material";
 import { GLOBAL_PROPERTIES } from "@octopon/core/config-server";
 import { getGuestApiClient } from "@octopon/core/infra/api-clients.server";
+import { LifecyclePanel } from "@octopon/core/infra/component/layout/lifecycle-panel";
+import { StandaloneContainer } from "@octopon/core/infra/component/layout/standalone-container";
+import { SectionCard } from "@octopon/core/infra/component/section-card";
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 
@@ -32,15 +36,23 @@ export default function Index() {
     useLoaderData<typeof loader>();
 
   return (
-    <main>
-      <h1>{publicName}</h1>
-      <p>{description}</p>
-      <ul>
-        <li>The server {serverWorks ? "works" : "does not work"}</li>
-        {serverWorks && (
-          <li>The database {databaseWorks ? "works" : "does not work"}</li>
-        )}
-      </ul>
-    </main>
+    <StandaloneContainer>
+      <LifecyclePanel narrow>
+        <SectionCard title="Status">
+          <Typography variant="h1">{publicName}</Typography>
+          <Typography color="textSecondary">{description}</Typography>
+          <Check what="server" works={serverWorks} />
+          {serverWorks && <Check what="database" works={databaseWorks} />}
+        </SectionCard>
+      </LifecyclePanel>
+    </StandaloneContainer>
+  );
+}
+
+function Check(props: { what: string; works: boolean }) {
+  return (
+    <Alert severity={props.works ? "success" : "error"}>
+      The {props.what} {props.works ? "works" : "does not work"}
+    </Alert>
   );
 }

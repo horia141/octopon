@@ -1,4 +1,6 @@
+import { ThemeProvider } from "@mui/material";
 import { getGuestApiClient } from "@octopon/core/infra/api-clients.server";
+import { buildStrataTheme } from "@octopon/core/infra/component/strata-theme";
 import { render, screen } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +20,11 @@ function open() {
   const Site = createRoutesStub([
     { path: "/", Component: Index, loader, HydrateFallback: () => null },
   ]);
-  render(<Site />);
+  render(
+    <ThemeProvider theme={buildStrataTheme()}>
+      <Site />
+    </ThemeProvider>,
+  );
 }
 
 describe("the first page", () => {

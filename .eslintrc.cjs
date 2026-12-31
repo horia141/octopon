@@ -1,8 +1,13 @@
 // Each package is checked with its own tsconfig, which has its aliases.
 const typescript = (folder) => ({
   files: [`${folder}/**/*.{ts,tsx,mts}`],
-  parserOptions: { tsconfigRootDir: __dirname, project: [`${folder}/tsconfig.json`] },
-  settings: { "import/resolver": { typescript: { project: `${folder}/tsconfig.json` } } },
+  parserOptions: {
+    tsconfigRootDir: __dirname,
+    project: [`${folder}/tsconfig.json`],
+  },
+  settings: {
+    "import/resolver": { typescript: { project: `${folder}/tsconfig.json` } },
+  },
 });
 
 /** @type {import("eslint").Linter.Config} */
@@ -13,8 +18,18 @@ module.exports = {
       files: ["**/*.{ts,tsx,mts}"],
       env: { browser: true, node: true, es2022: true },
       parser: "@typescript-eslint/parser",
-      parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
-      plugins: ["@typescript-eslint", "react", "react-hooks", "jsx-a11y", "import"],
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: "module",
+        ecmaFeatures: { jsx: true },
+      },
+      plugins: [
+        "@typescript-eslint",
+        "react",
+        "react-hooks",
+        "jsx-a11y",
+        "import",
+      ],
       extends: [
         "eslint:recommended",
         "plugin:@typescript-eslint/recommended",
@@ -32,12 +47,22 @@ module.exports = {
         "import/order": [
           "warn",
           {
-            groups: ["builtin", "external", "internal", ["parent", "sibling", "index"]],
+            groups: [
+              "builtin",
+              "external",
+              "internal",
+              ["parent", "sibling", "index"],
+            ],
             "newlines-between": "always",
             alphabetize: { order: "asc" },
           },
         ],
-        "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+        "@typescript-eslint/no-unused-vars": [
+          "warn",
+          { argsIgnorePattern: "^_" },
+        ],
+        // Strata keeps what the last render gave in a ref, for what reads it later.
+        "react-hooks/refs": "off",
         // Import by the alias of the package instead, as `~/` or `#/core/`.
         "no-restricted-imports": ["error", { patterns: [".*"] }],
       },
