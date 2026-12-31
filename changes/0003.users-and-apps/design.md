@@ -42,7 +42,7 @@ Signed in:
 | --- | --- | --- |
 | Organisations | The user's organisations | Creating one |
 | Apps | The organisation's apps. A filter shows the archived ones | An app, or creating one |
-| Members | The members, and under them the pending invites | A member, an invite, or inviting someone |
+| Members | The members, and for owners all the invites under them | A member, an invite, or inviting someone |
 | Account | Profile, appearance, closing the account | |
 | Admin | All users | A user |
 
@@ -52,5 +52,11 @@ Signed in:
   go on: create an organisation, or open the link of an invite.
 - What somebody may not do is not shown to them.
 - What cannot be undone asks first. Deleting an app asks for its name to be typed.
+- A row in the list of invites has the address, the role and the status. Opening one shows its
+  note and when it expires. While it is pending, it also has the link with a button to copy it, and
+  a button to revoke it, which asks first. Making an invite opens it.
+- The page of an invite says who invited, to which organisation, and the note. For who is not
+  signed in it is the form to sign up, with the address filled in and fixed, and a link to sign in.
+  For who is signed in it has a button to accept.
 - An invite that cannot be used says why: it was used, it expired or it was revoked. If it is for
   another address than that of who is signed in, it says so and offers to sign out.

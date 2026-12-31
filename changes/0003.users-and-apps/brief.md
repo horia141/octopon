@@ -29,3 +29,8 @@ Asked about the open questions, the owner answered:
 > - Let's leave account extras, and google and apple login, as well as the devices management,
 >   and notifications for a bit later. Like with API and MCP they are very mechanistic. Update
 >   the plan so we don't forget about them, but it's not yet their time
+
+And on seeing the draft:
+
+> I think invites should work the same way self-hosted invites work in Thrive. Where you can see
+> a list of them, etc.

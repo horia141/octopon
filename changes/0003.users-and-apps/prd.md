@@ -39,8 +39,14 @@ and a description until the next step gives it source code.
 - Owners invite people, revoke invites, change roles and remove members. Members see who else is
   there.
 - Anybody but the last owner can leave.
-- An invite is a link that the owner sends in their own way. It is good for 30 days and one use,
-  and says which role it gives. The person signs in or signs up, and accepts.
+- Invites work as on a self-hosted Thrive, for an organisation instead of an instance. An owner
+  makes one for an email address, with a role and an optional note, and gets a link to send in
+  their own way. It is good for 30 days and one use.
+- Owners see all the invites of the organisation, whoever made them, the newest first. The list
+  has the used, expired and revoked ones too, each with its status. A pending one has its link to
+  copy, and can be revoked.
+- Somebody new signs up on the page of the invite, and is then in the organisation. Somebody with
+  an account signs in and accepts.
 
 #### Apps
 
@@ -66,7 +72,9 @@ and a description until the next step gives it source code.
 - An organisation always has an owner. The last one cannot leave, be removed or become a member,
   also when two people try at the same moment.
 - Someone who is not in an organisation cannot tell that it, or anything in it, exists.
-- An invite can only be accepted by an account with its email address, and a verified one where
+- An address cannot be invited if it is a member already, has a pending invite to the same
+  organisation, or belongs to a closed account.
+- An invite can only be used by an account with its email address, and a verified one where
   verification is on.
 - Losing a role or a membership takes effect with the next request.
 - An account cannot be closed while it is the last owner of an organisation with other members.
@@ -131,7 +139,7 @@ open its address. Every use case is in the access table.
 
 - [Users and organisations are many to many](adrs/users-and-organisations.md).
 - [Each request says which organisation it is for](adrs/organisation-in-each-request.md).
-- [An invite is a link, for one email address](adrs/invites-are-links.md).
+- [Invites work as on a self-hosted Thrive](adrs/invites-as-in-thrive.md).
 - [An admin of the instance is not an owner](adrs/instance-admins.md).
 - [The design system is copied from Thrive](adrs/design-system-from-thrive.md).
 
