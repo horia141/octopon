@@ -9,6 +9,8 @@ import {
   itExplainsLoadErrors,
   locationOf,
 } from "@octopon/core/testing/route-page";
+import { loadLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
+import { OrganisationRole } from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -17,6 +19,12 @@ import * as page from "~/routes/app/signed-in";
 vi.mock(
   "@octopon/core/infra/api-clients.server",
   () => import("@octopon/core/testing/fake-api-clients-server"),
+);
+// A request in the DOM that the tests run in has no cookies: they are checked
+// where they are made.
+vi.mock(
+  "@octopon/core/users/sub/organisation/last-organisation.server",
+  () => ({ loadLastOrganisation: vi.fn(async () => null) }),
 );
 vi.mock("~/logic/config.server", () => ({
   SERVICE_PROPERTIES: {
@@ -27,17 +35,40 @@ vi.mock("~/logic/config.server", () => ({
 
 const PATH = "/app";
 const ADA = { name: "Ada", email_address: "ada@example.com" };
+const ENGINES = {
+  ref_id: "12",
+  name: "Analytical Engines",
+  role: OrganisationRole.OWNER,
+};
+const LOOMS = { ref_id: "13", name: "Looms", role: OrganisationRole.MEMBER };
 
 describe("being signed in", () => {
-  it("knows who it is, and how wide they left the menu", async () => {
+  function signedIn() {
     apiClient.useCase.loadTopLevelInfo.mockResolvedValue({
       user: { ...ADA, verified: true },
     } as never);
+  }
+
+  it("knows who it is, where they were, and how wide they left the menu", async () => {
+    signedIn();
+    apiClient.useCase.findOrganisations.mockResolvedValue({
+      entries: [{ organisation: ENGINES, role: ENGINES.role }],
+    } as never);
+    vi.mocked(loadLastOrganisation).mockResolvedValueOnce("12");
 
     expect(await page.loader(loaderArgs(PATH))).toEqual({
       user: ADA,
+      organisations: [ENGINES],
+      lastOrganisationId: "12",
       expandedRail: false,
     });
+  });
+
+  it("does not go on without knowing where they can go", async () => {
+    signedIn();
+    apiClient.useCase.findOrganisations.mockRejectedValue(new Error("a bug"));
+
+    await expect(page.loader(loaderArgs(PATH))).rejects.toThrow("a bug");
   });
 
   it("sends whoever no longer is to sign in again", async () => {
@@ -67,7 +98,12 @@ describe("what is around a page", () => {
   function show(options: Partial<RenderRouteOptions> = {}) {
     return renderRoute(page, {
       path: PATH,
-      loaderData: { user: ADA, expandedRail: false },
+      loaderData: {
+        user: ADA,
+        organisations: [ENGINES, LOOMS],
+        lastOrganisationId: "13",
+        expandedRail: false,
+      },
       ...options,
     });
   }
@@ -82,6 +118,44 @@ describe("what is around a page", () => {
     expect(
       screen.getByRole("menuitem", { name: "Sign out" }),
     ).toBeInTheDocument();
+  });
+
+  it("leads to the places of the organisation that they are in", async () => {
+    show({ path: "/app/organisations/12/apps" });
+
+    expect(
+      await screen.findByRole("button", { name: "Analytical Engines" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Apps" })).toHaveAttribute(
+      "href",
+      "/app/organisations/12/apps",
+    );
+  });
+
+  it("leads to those of the last one from a page that is in none", async () => {
+    show();
+
+    expect(
+      await screen.findByRole("button", { name: "Looms" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Apps" })).toHaveAttribute(
+      "href",
+      "/app/organisations/13/apps",
+    );
+  });
+
+  it("leads nowhere yet for somebody who is in no organisation", async () => {
+    show({
+      loaderData: {
+        user: ADA,
+        organisations: [],
+        lastOrganisationId: null,
+        expandedRail: false,
+      },
+    });
+
+    await screen.findByRole("button", { name: "Account" });
+    expect(screen.queryByRole("link", { name: "Apps" })).toBeNull();
   });
 
   it("makes the menu wide where there is room", async () => {

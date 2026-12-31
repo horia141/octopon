@@ -56,19 +56,27 @@ def _tables(connection: Connection) -> dict[str, list[tuple[object, ...]]]:
     }
 
 
-def _columns(connection: Connection) -> dict[str, list[tuple[object, ...]]]:
-    """What the columns of each table are, and what else they refer to."""
+def _columns(connection: Connection) -> dict[str, set[tuple[object, ...]]]:
+    """What the columns of each table are."""
     metadata = MetaData()
     metadata.reflect(connection)
     return {
-        table.name: [
-            (
-                *(c.name, str(c.type), c.nullable, c.primary_key),
-                sorted(key.target_fullname for key in c.foreign_keys),
-            )
-            for c in table.columns
-        ]
+        table.name: {
+            (c.name, str(c.type), c.nullable, c.primary_key) for c in table.columns
+        }
         for table in metadata.sorted_tables
+    }
+
+
+def _references(connection: Connection) -> set[tuple[str, str]]:
+    """Which columns are the id of something in another table."""
+    metadata = MetaData()
+    metadata.reflect(connection)
+    return {
+        (f"{table.name}.{column.name}", key.target_fullname)
+        for table in metadata.sorted_tables
+        for column in table.columns
+        for key in column.foreign_keys
     }
 
 
@@ -119,7 +127,8 @@ async def test_the_migrations_make_what_the_entities_are_kept_in(
 ) -> None:
     """Each table has the columns that its entity needs, and nothing else.
 
-    Only the migrations know which of them are unique.
+    Only the migrations know which of them are unique, and what the ids are of that are
+    not of its parent.
     """
     by_itself = make_postgres_connection(await postgres_server.database_from())
     migrated = make_postgres_connection(await postgres_server.database_from())
@@ -134,10 +143,14 @@ async def test_the_migrations_make_what_the_entities_are_kept_in(
         async with by_itself.sql_engine.begin() as connection:
             await connection.run_sync(engine._metadata.create_all)
             expected = await connection.run_sync(_columns)
+            expected_references = await connection.run_sync(_references)
         async with migrated.sql_engine.connect() as connection:
             columns = await connection.run_sync(_columns)
+            references = await connection.run_sync(_references)
         assert "user" in expected
         assert {name: columns.get(name) for name in expected} == expected
+        assert expected_references
+        assert expected_references <= references
     finally:
         await migrated.dispose()
         await by_itself.dispose()

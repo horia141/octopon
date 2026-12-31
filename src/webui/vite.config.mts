@@ -8,6 +8,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CORE_DIR = path.resolve(HERE, "../core/octopon/core");
 
 export default defineConfig({
+  // Each instance has what Vite makes for it with the rest that it has, as two can run at once.
+  cacheDir: process.env.INSTANCE
+    ? path.resolve(HERE, "../../.build-cache/run", process.env.INSTANCE, "vite")
+    : undefined,
   server: {
     // Only for this machine.
     host: "127.0.0.1",
@@ -39,6 +43,9 @@ export default defineConfig({
   // What the pages pull in is found and pre-bundled at startup. Vite otherwise discovers it one
   // page at a time, and each discovery reloads the page, which can leave two copies of React in it.
   optimizeDeps: {
+    // At every start, and not only when the lockfile changed: a page can also need more than it
+    // did of a package that was there already, such as another icon.
+    force: true,
     entries: ["app/**/*.{ts,tsx}", "!app/**/*.test.{ts,tsx}"],
     // The client is a linked CommonJS package, which is only converted when it is named. The rest
     // is what only React Router and the compiler add.

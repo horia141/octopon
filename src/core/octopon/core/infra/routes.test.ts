@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  RefIdSchema,
   extractBranchFromPath,
+  extractOrganisationFromPath,
   extractTrunkFromPath,
+  organisationHome,
 } from "#/core/infra/routes";
 
 describe("the parts of an address", () => {
@@ -23,5 +26,34 @@ describe("the parts of an address", () => {
   ])("of %s are %s and %s", (path, trunk, branch) => {
     expect(extractTrunkFromPath(path)).toBe(trunk);
     expect(extractBranchFromPath(path)).toBe(branch);
+  });
+});
+
+describe("the organisation of an address", () => {
+  it.each([
+    ["/app/organisations/12", "12"],
+    ["/app/organisations/12/apps/7", "12"],
+    ["/app/organisations/new", null],
+    ["/app/organisations", null],
+    ["/app/admin", null],
+  ])("of %s is %s", (path, refId) => {
+    expect(extractOrganisationFromPath(path)).toBe(refId);
+  });
+
+  it("has its apps as where somebody gets", () => {
+    expect(extractOrganisationFromPath(organisationHome("12"))).toBe("12");
+    expect(organisationHome("12")).toBe("/app/organisations/12/apps");
+  });
+});
+
+describe("an id in an address", () => {
+  it.each([
+    ["12", true],
+    ["abc", false],
+    ["-1", false],
+    ["", false],
+    ["99999999999", false],
+  ])("can be %s: %s", (raw, can) => {
+    expect(RefIdSchema.safeParse(raw).success).toBe(can);
   });
 });

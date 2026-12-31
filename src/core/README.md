@@ -16,6 +16,9 @@ ThoughtForge itself: its use cases, entities and what they are kept in. It is bu
   which has a real database of its own, a user and a clock that stands still. A test of a component
   shows it with `renderWithProviders`, and one of a page with `renderRoute`. Its loader and action
   get the fake API client of `fake-api-client.ts`.
+- A use case that is about an organisation is built on one of the `Organisation…` bases of `config.py`,
+  which look up what the user may do there. Every use case is in the table of
+  `octopon/core/testing/access.py`, which says who may use it, and a test tries each as everybody.
 - `migrations` has the changes to the database, in the order that they are applied. The server
   applies them when it starts. A new one is a file in `migrations/versions`, named after its date
   and time, that has the `revision` of the one before it as its `down_revision`.

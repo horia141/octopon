@@ -5,6 +5,7 @@ import { useContext } from "react";
 import { isRouteErrorResponse, useRouteError } from "react-router";
 
 import { GlobalPropertiesContext } from "#/core/config-client";
+import { EntityPanel } from "#/core/infra/component/layout/entity-panel";
 import { LifecyclePanel } from "#/core/infra/component/layout/lifecycle-panel";
 import { StandaloneContainer } from "#/core/infra/component/layout/standalone-container";
 
@@ -86,13 +87,13 @@ function classifyError(error: unknown): ErrorKind {
   return error instanceof Error ? "error" : "unknown";
 }
 
-interface RootErrorLabels {
+interface ErrorLabels {
   /** Left out for a page that has nothing to find. */
   notFound?: () => string;
   error: () => string;
 }
 
-function RootErrorAlert(props: { labelsFor: RootErrorLabels }) {
+function ErrorAlert(props: { labelsFor: ErrorLabels }) {
   const error = useRouteError();
 
   switch (classifyError(error)) {
@@ -111,14 +112,49 @@ function RootErrorAlert(props: { labelsFor: RootErrorLabels }) {
 }
 
 /** What shows instead of a page that has no other boundary around it. */
-export function makeRootErrorBoundary(labelsFor: RootErrorLabels) {
+export function makeRootErrorBoundary(labelsFor: ErrorLabels) {
   function ErrorBoundary() {
     return (
       <StandaloneContainer>
         <LifecyclePanel>
-          <RootErrorAlert labelsFor={labelsFor} />
+          <ErrorAlert labelsFor={labelsFor} />
         </LifecyclePanel>
       </StandaloneContainer>
+    );
+  }
+
+  return ErrorBoundary;
+}
+
+/** What shows instead of the first column of a place, with the menu around it. */
+export function makeTrunkErrorBoundary(title: string, labelsFor: ErrorLabels) {
+  function ErrorBoundary() {
+    return (
+      <EntityPanel kind="trunk" key="error" title={title}>
+        <ErrorAlert labelsFor={labelsFor} />
+      </EntityPanel>
+    );
+  }
+
+  return ErrorBoundary;
+}
+
+/** What shows instead of what was opened from a list, which stays beside it. */
+export function makeLeafErrorBoundary(
+  returnLocation: string,
+  labelsFor: ErrorLabels,
+) {
+  function ErrorBoundary() {
+    return (
+      <EntityPanel
+        kind="leaf"
+        key="error"
+        fakeKey="error"
+        inputsEnabled={true}
+        returnLocation={returnLocation}
+      >
+        <ErrorAlert labelsFor={labelsFor} />
+      </EntityPanel>
     );
   }
 

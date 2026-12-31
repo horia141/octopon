@@ -84,6 +84,13 @@ from octopon.core.users.sub.email_verification.use_case.verify import (
     VerifyEmailVerificationAttemptArgs,
     VerifyEmailVerificationAttemptUseCase,
 )
+from octopon.core.users.sub.organisation.name import OrganisationName
+from octopon.core.users.sub.organisation.sub.membership.role import OrganisationRole
+from octopon.core.users.sub.organisation.sub.membership.root import Membership
+from octopon.core.users.sub.organisation.use_case.create import (
+    CreateOrganisationArgs,
+    CreateOrganisationUseCase,
+)
 from octopon.core.users.use_case.init_create_user_local import (
     InitCreateUserLocalArgs,
     InitCreateUserLocalUseCase,
@@ -104,6 +111,10 @@ class AsGuest:
 
 
 AS_GUEST: Final[AsGuest] = AsGuest()
+
+
+class NeedsLoggedInUserError(Exception):
+    """What the server answers with 401 before it gets to the use case."""
 
 
 @functools.cache
@@ -301,6 +312,34 @@ class World:
             )
         return result.new_user.ref_id
 
+    async def create_organisation(
+        self, name: str = "Analytical Engines", *, owner: EntityId | None = None
+    ) -> EntityId:
+        """An organisation of the world's user, unless told otherwise. Returns its id."""
+        result = await self.execute(
+            CreateOrganisationUseCase,
+            CreateOrganisationArgs(name=OrganisationName(name)),
+            as_user=owner,
+        )
+        return result.new_organisation.ref_id
+
+    async def add_member(
+        self,
+        organisation_ref_id: EntityId,
+        user_ref_id: EntityId,
+        role: OrganisationRole = OrganisationRole.MEMBER,
+    ) -> None:
+        """Put somebody in an organisation."""
+        async with self.uow() as uow:
+            await uow.get_for(Membership).create(
+                Membership.new_membership(
+                    self.domain_context(),
+                    organisation_ref_id=organisation_ref_id,
+                    user_ref_id=user_ref_id,
+                    role=role,
+                )
+            )
+
     @asynccontextmanager
     async def uow(self) -> AsyncIterator[DomainUnitOfWork]:
         """A unit of work on what the world keeps, to set things up or check them."""
@@ -367,7 +406,9 @@ class World:
             use_case_type, LoggedInMutationUseCase | LoggedInReadonlyUseCase
         ):
             if token is None:
-                raise Exception(f"{use_case_type.__name__} needs a logged in user")
+                raise NeedsLoggedInUserError(
+                    f"{use_case_type.__name__} needs a logged in user"
+                )
             session = OctoponLoggedInSession(
                 make_component_properties(), TraceId.new(), token
             )

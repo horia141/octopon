@@ -8,6 +8,7 @@ import type { RailEntry } from "#/core/infra/component/shell/rail-entry";
 import { RailItem } from "#/core/infra/component/shell/rail-item";
 import { ShellMenuContext } from "#/core/infra/component/shell/shell-menu-context";
 import { StrataAccountMenu } from "#/core/infra/component/shell/strata-account-menu";
+import { StrataOrganisationMenu } from "#/core/infra/component/shell/strata-organisation-menu";
 
 interface StrataRailEntriesProps {
   /** Show labels beside the icons, in a wider rail. */
@@ -20,7 +21,7 @@ interface StrataRailEntriesProps {
 }
 
 /**
- * The rail's items: the places of the organisation at the top, and at the
+ * The rail's items: the organisation and its places at the top, and at the
  * bottom the width toggle, the places of their own and the account. Used in the
  * rail on big screens and in the drawer on small ones.
  */
@@ -42,6 +43,10 @@ export function StrataRailEntries(props: StrataRailEntriesProps) {
 
   return (
     <>
+      <StrataOrganisationMenu
+        expanded={props.expanded}
+        onNavigate={props.onNavigate}
+      />
       {menu.entries.map(item)}
       <Box sx={{ flex: 1 }} />
       {props.canExpand && (

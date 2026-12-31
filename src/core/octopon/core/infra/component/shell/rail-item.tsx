@@ -1,5 +1,5 @@
 import type { SvgIcon } from "@mui/material";
-import { ButtonBase, Tooltip, alpha, useTheme } from "@mui/material";
+import { Box, ButtonBase, Tooltip, alpha, useTheme } from "@mui/material";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -14,7 +14,7 @@ interface RailItemProps {
   /** A destination makes the item a link; without one it is a button. */
   to?: string;
   onClick?: (event: React.MouseEvent<HTMLElement>) => void;
-  /** Extra attributes for the button, such as the popover ones on More. */
+  /** Extra attributes for the button, such as those of one that opens a menu. */
   ariaProps?: Record<string, string | boolean | undefined>;
 }
 
@@ -58,7 +58,14 @@ export function RailItem(props: RailItemProps): ReactNode {
   const content = (
     <>
       <Icon fontSize="small" />
-      {props.expanded && <span>{props.label}</span>}
+      {props.expanded && (
+        <Box
+          component="span"
+          sx={{ overflow: "hidden", textOverflow: "ellipsis" }}
+        >
+          {props.label}
+        </Box>
+      )}
     </>
   );
 

@@ -7,7 +7,11 @@ import { TopLevelInfoContext } from "#/core/infra/top-level-context";
 describe("TopLevelInfoContext", () => {
   it("is about nobody until somebody is signed in", () => {
     expect(
-      renderHook(() => useContext(TopLevelInfoContext)).result.current.user,
-    ).toEqual({ name: "", email_address: "" });
+      renderHook(() => useContext(TopLevelInfoContext)).result.current,
+    ).toEqual({
+      user: { name: "", email_address: "" },
+      organisations: [],
+      organisation: null,
+    });
   });
 });

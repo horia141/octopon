@@ -6,7 +6,20 @@ export default [
   index("routes/index.tsx"),
   route("healthz", "routes/healthz.tsx"),
   ...prefix("app", [
-    layout("routes/app/signed-in.tsx", [index("routes/app/index.tsx")]),
+    layout("routes/app/signed-in.tsx", [
+      index("routes/app/index.tsx"),
+      route("organisations", "routes/app/organisations.tsx", [
+        route("new", "routes/app/organisations/new.tsx"),
+      ]),
+      route(
+        "organisations/:organisationId",
+        "routes/app/organisations/$organisationId.tsx",
+        [
+          index("routes/app/organisations/$organisationId/index.tsx"),
+          route("apps", "routes/app/organisations/$organisationId/apps.tsx"),
+        ],
+      ),
+    ]),
     ...prefix("lifecycle", [
       route(
         "email-verification/verify",

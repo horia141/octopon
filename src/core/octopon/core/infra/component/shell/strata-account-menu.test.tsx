@@ -8,7 +8,11 @@ import { renderWithProviders } from "#/core/testing/render";
 it("says who is signed in, and signs them out", async () => {
   const { user } = renderWithProviders(
     <TopLevelInfoContext.Provider
-      value={{ user: { name: "Ada", email_address: "ada@example.com" } }}
+      value={{
+        user: { name: "Ada", email_address: "ada@example.com" },
+        organisations: [],
+        organisation: null,
+      }}
     >
       <StrataAccountMenu expanded={false} />
     </TopLevelInfoContext.Provider>,
