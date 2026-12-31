@@ -1,12 +1,12 @@
 // Wiring: says which file serves which address.
 import type { RouteConfig } from "@react-router/dev/routes";
-import { index, prefix, route } from "@react-router/dev/routes";
+import { index, layout, prefix, route } from "@react-router/dev/routes";
 
 export default [
   index("routes/index.tsx"),
   route("healthz", "routes/healthz.tsx"),
   ...prefix("app", [
-    index("routes/app/index.tsx"),
+    layout("routes/app/signed-in.tsx", [index("routes/app/index.tsx")]),
     ...prefix("lifecycle", [
       route(
         "email-verification/verify",
