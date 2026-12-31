@@ -70,6 +70,7 @@ async def test_only_who_may_use_it_can(
         member=await world.add_member(
             organisation, await world.sign_up(EmailAddress("erin@example.com"))
         ),
+        another_user=await world.sign_up(EmailAddress("gina@example.com")),
         invite=await world.invite(organisation, EmailAddress("fay@example.com")),
         app=await world.create_app(organisation),
         archived_app=await world.create_app(organisation, archived=True),
@@ -80,6 +81,7 @@ async def test_only_who_may_use_it_can(
         Who.OWNER_OF_ANOTHER: dan,
         Who.MEMBER: bob,
         Who.OWNER: world.user_ref_id,
+        Who.ADMIN: (await world.admin()).ref_id,
     }
     assert set(everybody) == set(Who)
 

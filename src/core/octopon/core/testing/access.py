@@ -31,6 +31,22 @@ from octopon.core.health.use_case.health_check import (
 from octopon.core.testing.world import DEFAULT_EMAIL_ADDRESS, DEFAULT_PASSWORD
 from octopon.core.users.name import UserName
 from octopon.core.users.root import UserEmailAlreadyVerifiedError
+from octopon.core.users.sub.admin.use_case.find_users import (
+    AdminFindUsersArgs,
+    AdminFindUsersUseCase,
+)
+from octopon.core.users.sub.admin.use_case.load_user import (
+    AdminLoadUserArgs,
+    AdminLoadUserUseCase,
+)
+from octopon.core.users.sub.admin.use_case.promote_to_admin import (
+    PromoteToAdminArgs,
+    PromoteToAdminUseCase,
+)
+from octopon.core.users.sub.admin.use_case.remove_user import (
+    AdminRemoveUserArgs,
+    AdminRemoveUserUseCase,
+)
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
 from octopon.core.users.sub.auth_local.password_plain import PasswordPlain
 from octopon.core.users.sub.auth_local.sub.recovery_token.plain import (
@@ -145,12 +161,15 @@ class Who(StrEnum):
     OWNER_OF_ANOTHER = "owner-of-another"
     MEMBER = "member"
     OWNER = "owner"
+    # Of the instance, who is in no organisation.
+    ADMIN = "admin"
 
 
 ANYBODY: Final[frozenset[Who]] = frozenset(Who)
 A_USER: Final[frozenset[Who]] = ANYBODY - {Who.GUEST}
 A_MEMBER: Final[frozenset[Who]] = frozenset({Who.MEMBER, Who.OWNER})
 AN_OWNER: Final[frozenset[Who]] = frozenset({Who.OWNER})
+AN_ADMIN: Final[frozenset[Who]] = frozenset({Who.ADMIN})
 
 
 @dataclass(frozen=True)
@@ -160,6 +179,8 @@ class Scene:
     organisation: EntityId
     # Somebody in it who tries nothing.
     member: EntityId
+    # Somebody in no organisation, who tries nothing either.
+    another_user: EntityId
     # One for an address that nobody has.
     invite: InviteSummary
     app: EntityId
@@ -238,7 +259,7 @@ ACCESS: Final[
     CloseAccountUseCase: Access(
         A_USER,
         lambda _who, _scene: CloseAccountArgs(),
-        # The only owner, where others are too.
+        # The only owner, where others are too, and an admin.
         then=InputValidationError,
     ),
     LoadWebUiSettingsUseCase: Access(
@@ -250,6 +271,17 @@ ACCESS: Final[
             color_scheme=UpdateAction.change_to(ColorScheme.DARK),
             use_expanded_rail=UpdateAction.do_nothing(),
         ),
+    ),
+    # The users of the instance.
+    AdminFindUsersUseCase: Access(AN_ADMIN, lambda _who, _scene: AdminFindUsersArgs()),
+    AdminLoadUserUseCase: Access(
+        AN_ADMIN, lambda _who, scene: AdminLoadUserArgs(ref_id=scene.another_user)
+    ),
+    PromoteToAdminUseCase: Access(
+        AN_ADMIN, lambda _who, scene: PromoteToAdminArgs(ref_id=scene.another_user)
+    ),
+    AdminRemoveUserUseCase: Access(
+        AN_ADMIN, lambda _who, scene: AdminRemoveUserArgs(ref_id=scene.another_user)
     ),
     # Organisations.
     CreateOrganisationUseCase: Access(

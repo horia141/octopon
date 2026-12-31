@@ -11,7 +11,11 @@ import {
   recordPosts,
 } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
-import { InviteStatus, OrganisationRole } from "@octopon/webapi-client";
+import {
+  InviteStatus,
+  OrganisationRole,
+  UserRole,
+} from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -99,6 +103,7 @@ describe("an invite of an organisation, shown", () => {
           name: "Ada",
           email_address: "ada@example.com",
           timezone: "Asia/Tokyo",
+          role: UserRole.STANDARD,
         },
       }),
     });

@@ -4,6 +4,11 @@
 /* eslint-disable */
 import type { AcceptInviteArgs } from '../models/AcceptInviteArgs';
 import type { AcceptInviteResult } from '../models/AcceptInviteResult';
+import type { AdminFindUsersArgs } from '../models/AdminFindUsersArgs';
+import type { AdminFindUsersResult } from '../models/AdminFindUsersResult';
+import type { AdminLoadUserArgs } from '../models/AdminLoadUserArgs';
+import type { AdminLoadUserResult } from '../models/AdminLoadUserResult';
+import type { AdminRemoveUserArgs } from '../models/AdminRemoveUserArgs';
 import type { ArchiveAppArgs } from '../models/ArchiveAppArgs';
 import type { ChangeMemberRoleArgs } from '../models/ChangeMemberRoleArgs';
 import type { CloseAccountArgs } from '../models/CloseAccountArgs';
@@ -43,6 +48,7 @@ import type { LoginLocalArgs } from '../models/LoginLocalArgs';
 import type { LoginLocalResult } from '../models/LoginLocalResult';
 import type { OpenInviteArgs } from '../models/OpenInviteArgs';
 import type { OpenInviteResult } from '../models/OpenInviteResult';
+import type { PromoteToAdminArgs } from '../models/PromoteToAdminArgs';
 import type { RemoveAppArgs } from '../models/RemoveAppArgs';
 import type { RemoveMemberArgs } from '../models/RemoveMemberArgs';
 import type { ResetPasswordArgs } from '../models/ResetPasswordArgs';
@@ -238,6 +244,126 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/update-app',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find the users of the instance, by name. Those with a closed account are not there.
+     * @param requestBody The input data
+     * @returns AdminFindUsersResult Successful response
+     * @throws ApiError
+     */
+    public adminFindUsers(
+        requestBody?: AdminFindUsersArgs,
+    ): CancelablePromise<AdminFindUsersResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/admin-find-users',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Look at a user of the instance.
+     * @param requestBody The input data
+     * @returns AdminLoadUserResult Successful response
+     * @throws ApiError
+     */
+    public adminLoadUser(
+        requestBody?: AdminLoadUserArgs,
+    ): CancelablePromise<AdminLoadUserResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/admin-load-user',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Make another user an admin.
+     *
+     * There is no way back: an admin can be neither removed nor demoted, and cannot
+     * close their account.
+     *
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public promoteToAdmin(
+        requestBody?: PromoteToAdminArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/promote-to-admin',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Remove another user from the instance.
+     *
+     * This closes their account, as if they had done it themselves. Only being the last
+     * owner of an organisation does not stop it: another member becomes the owner.
+     *
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public adminRemoveUser(
+        requestBody?: AdminRemoveUserArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/admin-remove-user',
             body: requestBody,
             mediaType: 'application/json',
             errors: {
@@ -803,7 +929,8 @@ export class UseCaseService {
     /**
      * Close the account of whoever asks, with the organisations where nobody else is.
      *
-     * There is no way back, and nobody can sign up with the address again.
+     * There is no way back, and nobody can sign up with the address again. An admin
+     * cannot do it.
      *
      * @param requestBody The input data
      * @returns any Successful response / Empty body

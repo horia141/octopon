@@ -10,7 +10,7 @@ import {
   locationOf,
 } from "@octopon/core/testing/route-page";
 import { loadLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
-import { OrganisationRole } from "@octopon/webapi-client";
+import { OrganisationRole, UserRole } from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -39,6 +39,7 @@ const ADA = {
   name: "Ada",
   email_address: "ada@example.com",
   timezone: "Europe/London",
+  role: UserRole.STANDARD,
 };
 const ENGINES = {
   ref_id: "12",
@@ -125,6 +126,26 @@ describe("what is around a page", () => {
     expect(
       screen.getByRole("menuitem", { name: "Sign out" }),
     ).toBeInTheDocument();
+  });
+
+  it("leads admins to the users of the instance, and nobody else", async () => {
+    const { user, unmount } = show();
+    await user.click(await screen.findByRole("button", { name: "Account" }));
+    expect(screen.queryByRole("menuitem", { name: "Admin" })).toBeNull();
+    unmount();
+
+    show({
+      loaderData: {
+        user: { ...ADA, role: UserRole.ADMIN },
+        organisations: [],
+        lastOrganisationId: null,
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Account" }));
+    expect(screen.getByRole("menuitem", { name: "Admin" })).toHaveAttribute(
+      "href",
+      "/app/admin",
+    );
   });
 
   it("leads to the places of the organisation that they are in", async () => {

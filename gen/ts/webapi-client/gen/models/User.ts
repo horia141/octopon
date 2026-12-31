@@ -7,6 +7,7 @@ import type { EntityId } from './EntityId';
 import type { Timestamp } from './Timestamp';
 import type { Timezone } from './Timezone';
 import type { UserName } from './UserName';
+import type { UserRole } from './UserRole';
 /**
  * A person with an account. One that is closed is archived.
  */
@@ -21,6 +22,7 @@ export type User = {
     email_address: EmailAddress;
     name: UserName;
     timezone: Timezone;
+    role: UserRole;
     verified: boolean;
 };
 

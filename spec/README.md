@@ -10,7 +10,7 @@ approved.
 
 - **A member of an organisation** works on its apps
 - **An owner of an organisation** also decides who is in it
-- **An admin of the instance** looks after the accounts (planned, 0003)
+- **An admin of the instance** looks after the accounts
 
 ## Concepts
 
@@ -47,10 +47,9 @@ What must always be true.
 - Losing a role or a membership takes effect with the next request
 - An account cannot be closed while it is the last owner of an organisation with other members
 - If an admin removes such a user, the member who joined first becomes the owner
-  (planned, 0003)
-- An admin cannot be removed, or close their account (planned, 0003)
+- An admin cannot be removed, or close their account
 - The address of a closed account cannot sign up again, or be invited
 
 ## What it does not do
 
-- An admin does not see the organisations or apps of others (planned, 0003)
+- An admin does not see the organisations or apps of others

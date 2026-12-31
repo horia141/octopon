@@ -10,7 +10,7 @@ from octopon.core.config import (
     OctoponTransactionalLoggedInMutationUseCase,
 )
 from octopon.core.users.name import UserName
-from octopon.core.users.root import User
+from octopon.core.users.root import User, UserRepository
 
 
 @use_case_args
@@ -34,8 +34,7 @@ class UpdateUserUseCase(
         args: UpdateUserArgs,
     ) -> None:
         """Execute the command's action."""
+        user = await uow.get(UserRepository).load_to_change(context.user.ref_id)
         await uow.get_for(User).save(
-            context.user.update(
-                context.domain_context, name=args.name, timezone=args.timezone
-            )
+            user.update(context.domain_context, name=args.name, timezone=args.timezone)
         )

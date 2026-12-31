@@ -9,6 +9,9 @@ export const RefIdSchema = z.string().regex(/^\d{1,9}$/);
 /** Where somebody looks after their own account. */
 export const ACCOUNT_PATH = "/app/account";
 
+/** Where the admins of the instance look after its users. */
+export const ADMIN_PATH = "/app/admin";
+
 /** Whether a page is only for who is signed in, unlike those for getting there. */
 export function isSignedInPath(path: string): boolean {
   return /^\/app(?!\/lifecycle(?:\/|$))(?:\/|$)/.test(path);

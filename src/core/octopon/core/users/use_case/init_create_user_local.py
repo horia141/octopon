@@ -20,6 +20,7 @@ from octopon.core.config import (
     OctoponGuestMutationUseCase,
 )
 from octopon.core.users.name import UserName
+from octopon.core.users.role import UserRole
 from octopon.core.users.root import (
     User,
     UserAlreadyExistsButIsArchivedError,
@@ -87,6 +88,12 @@ class InitCreateUserLocalUseCase(
                     email_address=args.user_email_address,
                     name=args.user_name,
                     timezone=args.user_timezone,
+                    # Whoever is there first looks after the instance.
+                    role=(
+                        UserRole.STANDARD
+                        if await uow.get(UserRepository).has_any()
+                        else UserRole.ADMIN
+                    ),
                     verified=(
                         self._global_properties.email_verification_strategy
                         == OctoponEmailVerificationStrategy.NONE

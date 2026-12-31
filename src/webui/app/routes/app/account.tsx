@@ -37,7 +37,7 @@ import {
 import { ACCOUNT_PATH } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
-import { ColorScheme } from "@octopon/webapi-client";
+import { ColorScheme, UserRole } from "@octopon/webapi-client";
 import { useMemo, useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { useActionData, useLoaderData, useNavigation } from "react-router";
@@ -156,6 +156,8 @@ export default function Account() {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const inputsEnabled = navigation.state === "idle";
+  const canClose =
+    user.role !== UserRole.ADMIN && organisations_without_owner.length === 0;
   const [asksToClose, setAsksToClose] = useState(false);
 
   const timezone = useInlineRow({
@@ -252,7 +254,7 @@ export default function Account() {
         lends={false}
         actionsPosition={ActionsPosition.BELOW}
         actions={
-          organisations_without_owner.length > 0 ? undefined : (
+          canClose ? (
             <SectionActions
               id="close-account"
               inputsEnabled={inputsEnabled}
@@ -263,11 +265,16 @@ export default function Account() {
                 }),
               ]}
             />
-          )
+          ) : undefined
         }
       >
         <GlobalError actionResult={actionData} />
-        {organisations_without_owner.length > 0 ? (
+        {user.role === UserRole.ADMIN ? (
+          <Typography>
+            You are an admin of this instance, and an admin cannot close their
+            account.
+          </Typography>
+        ) : organisations_without_owner.length > 0 ? (
           <Typography>
             You are the only owner in {namesOf(organisations_without_owner)},
             and others are there too. To close your account, make one of them an
