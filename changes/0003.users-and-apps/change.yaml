@@ -1,2 +1,12 @@
 ---
-status: draft
+status: approved
+approved:
+  on: 2026-12-31
+  documents:
+    prd.md: d8ff19dd1a4bf66c28051c6069510b871f5197b7538d88013aba1e240da990eb
+    design.md: 2addc4587ff6e5e5716d385303ceab1639c728afa46e8e801f00bbad40d620c6
+    adrs/design-system-from-thrive.md: f8491ae20a77c3a742e27b20f34938094dc41c19ad7b6cfffd21f10de50a7361
+    adrs/instance-admins.md: dff96a02cf6b3f5eb9547c6b8f617e9e5fd4b899b692937c65a3e25b3b942176
+    adrs/invites-as-in-thrive.md: 40bb491478700bfbeca6aecf984ca319bc288b43117864094594683ef9b76d10
+    adrs/organisation-in-each-request.md: c4363ea8d09fd7e764a48ede99d399b3f8d56aeb7e1c6791f11558ff3087b2ca
+    adrs/users-and-organisations.md: ace69fe7a55b2fd892e1e2c1a68b0fefe09e08c94f23437fb170dc10306c7fc5

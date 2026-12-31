@@ -11,7 +11,7 @@ an app from a template, and improves it together with an agent.
 | Step | What it brings | Change |
 | --- | --- | --- |
 | A. Scaffold | Everything runs and is tested, with almost nothing in it | [0002](0002.scaffold/prd.md), done |
-| B. Users and apps | Accounts, organisations with members, and a list of apps | [0003](0003.users-and-apps/prd.md), draft |
+| B. Users and apps | Accounts, organisations with members, and a list of apps | [0003](0003.users-and-apps/prd.md), approved |
 | C. App source and templates | An app has a git repository, made from a template. Its files and history can be browsed | |
 | D. Quick edit | Somebody asks an agent for a change, watches it work, and accepts or discards the result | |
 

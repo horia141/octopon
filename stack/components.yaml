@@ -17,16 +17,19 @@ components:
     connections: []
 
   core:
-    status: built
+    status: changing
+    change: "0003"
     type: library
     path: src/core
     description: >-
-      The product itself, with its use cases, entities and migrations. Also the TypeScript that
-      the sites share.
+      The product itself, with its use cases, entities and migrations. The module users has
+      accounts and organisations, and the module apps has apps. Also the TypeScript that the
+      sites share, with the design system.
     tech:
       language: python
       language-for-sites: typescript
       migrations: alembic
+      user-interface: mui
     connections:
       - to: framework
         how: builds on it
@@ -34,6 +37,8 @@ components:
         how: keeps everything in it
       - to: webapi-client
         how: calls the web API through it, for the sites
+      - to: resend
+        how: sends the codes that verify an address, where that is on
 
   webapi:
     status: built
@@ -47,6 +52,19 @@ components:
       - to: core
         how: runs its use cases
 
+  webapi-clear-abandoned-users:
+    status: planned
+    change: "0003"
+    type: job
+    path: src/webapi/clear-abandoned-users-do-all
+    description: >-
+      Deletes the accounts whose address was never verified, and stops. It is started once a day.
+    tech:
+      language: python
+    connections:
+      - to: core
+        how: runs its use case
+
   webapi-client:
     status: built
     type: library
@@ -59,14 +77,15 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: built
+    status: changing
+    change: "0003"
     type: web-app
     path: src/webui
     description: The app that people use in the browser.
     tech:
       language: typescript
       framework: react-router
-      user-interface: react
+      user-interface: react, with mui
     connections:
       - to: core
         how: has what the sites share from it
@@ -104,3 +123,9 @@ external:
   redis:
     type: message-broker
     description: Runs locally with the rest. Nothing uses it before there are agent runs.
+
+  resend:
+    type: email
+    description: >-
+      Sends emails, where addresses are verified. Locally that is off, and a code is only printed
+      (planned, 0003).

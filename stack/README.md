@@ -14,6 +14,8 @@ browser ── landing
 
 - There is one server process. The parts of the product are modules in `core`, which call each
   other only through their public interfaces.
+- A job that runs by the clock is a program of its own, which does its work and stops. pm2 starts
+  it on a developer's machine (planned, 0003)
 - The framework never names or imports anything of ThoughtForge.
 
 ## Development
