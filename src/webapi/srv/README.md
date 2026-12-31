@@ -8,5 +8,7 @@ of its own, such as `/health-check`. Outside of production and staging it descri
   keys.
 - `octopon/webapi/config.py` has how it configures the framework.
 - `octopon/webapi/main.py` starts it, after migrating the database. With `--only-migrate` it only does
-  the latter.
+  the latter, and with `--only-describe` it only writes its OpenAPI description to a file.
+- The [TypeScript client](../../../gen/ts/webapi-client) is generated from that description, with
+  `mise run generate-client-code`.
 - `/healthz` says that the process is up. `/health-check` says whether the database works, too.

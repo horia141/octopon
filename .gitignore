@@ -2,6 +2,7 @@
 .build-cache/
 node_modules/
 __pycache__/
+gen/ts/webapi-client/dist/
 
 # Keys and passwords
 secrets/

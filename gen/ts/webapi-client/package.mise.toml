@@ -1,0 +1,22 @@
+# The tasks of the TypeScript client. `check` runs its `lint`, and `lint:fix` its `fix`, as for every
+# package. What is in `gen` is generated, so the only question is whether it is up to date.
+
+["package:gen:ts:webapi-client:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'gen/ts/webapi-client/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:gen:ts:webapi-client:lint:generated"]
+hide = true
+run = "bash tasks/_resources/check/lint/webapi_client.sh"
+
+["package:gen:ts:webapi-client:lint"]
+description = "Check gen/ts/webapi-client"
+depends = ["package:gen:ts:webapi-client:lint:*"]
+
+["package:gen:ts:webapi-client:fix"]
+description = "Fix what can be fixed automatically in gen/ts/webapi-client"
+run = "bash tasks/_resources/check/lint/over.sh 'gen/ts/webapi-client/*.toml' -- pnpm exec eslint --fix"
+
+["package:gen:ts:webapi-client:prepare"]
+description = "Compile gen/ts/webapi-client"
+run = "pnpm --dir gen/ts/webapi-client exec tsc"

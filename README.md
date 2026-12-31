@@ -18,7 +18,8 @@ mise run test
 mise run run:srv
 ```
 
-The last one runs ThoughtForge, which is only Postgres and Redis so far, until you press Ctrl-C.
+The last one runs ThoughtForge, which is only a server with its databases so far, until you press
+Ctrl-C.
 
 [`AGENTS.md`](AGENTS.md) says where things are and how to work on them. It is for people too.
 

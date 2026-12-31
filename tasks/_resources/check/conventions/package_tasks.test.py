@@ -7,6 +7,11 @@ from repository import ROOT, repo_files
 _PYTHON = [
     path.removesuffix("/pyproject.toml") for path in repo_files("src/**/pyproject.toml")
 ]
+_TYPESCRIPT = [
+    path.removesuffix("/package.json")
+    for path in repo_files("src/**/package.json", "gen/**/package.json")
+]
+_PACKAGES = sorted([*_PYTHON, *_TYPESCRIPT])
 
 
 def _tasks(package: str) -> dict[str, object]:
@@ -24,7 +29,7 @@ def test_the_tasks_of_each_package_are_known_to_mise() -> None:
         for path in config["task_config"]["includes"]
         if path.endswith("/package.mise.toml")
     ]
-    assert sorted(listed) == [f"{package}/package.mise.toml" for package in _PYTHON]
+    assert sorted(listed) == [f"{package}/package.mise.toml" for package in _PACKAGES]
 
 
 def test_python_packages_have_the_same_tasks() -> None:
@@ -41,10 +46,16 @@ def test_python_packages_have_the_same_tasks() -> None:
         } == expected, f"the tasks of {package} differ from those of {first}"
 
 
-def test_everything_in_src_is_checked() -> None:
-    """The tasks of the root leave out `src`, so what is there has to be in a package."""
+def test_everything_in_src_and_gen_is_checked() -> None:
+    """The tasks of the root leave them out, so what is there has to be in a package."""
     assert [
         path
-        for path in repo_files("src/*.py", "src/*.toml", "src/*.md")
-        if not path.startswith(tuple(f"{package}/" for package in _PYTHON))
+        for path in repo_files(
+            *(
+                f"{top}/*.{kind}"
+                for top in ("src", "gen")
+                for kind in ("py", "toml", "md")
+            )
+        )
+        if not path.startswith(tuple(f"{package}/" for package in _PACKAGES))
     ] == []
