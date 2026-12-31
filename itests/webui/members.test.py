@@ -71,6 +71,9 @@ def test_somebody_with_an_account_accepts_and_is_removed_again(
     page.get_by_role("link", name=re.compile("^Karl")).click()
     page.get_by_role("button", name="Remove").click()
     page.get_by_role("dialog").get_by_role("button", name="Remove").click()
+    # Not before the removal is done: while it is asked for, the dialog hides
+    # what is behind it.
+    expect(page).to_have_url(re.compile(r"/members$"))
     expect(page.get_by_role("link", name=re.compile("^Karl"))).to_be_hidden()
 
     other.reload()
