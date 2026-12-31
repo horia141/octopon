@@ -7,7 +7,10 @@ readme = "README.md"
 license = "Elastic-2.0"
 dependencies = [
   "alembic>=1.15.1,<2",
+  "argon2-cffi>=25.1.0,<26",
+  "email-validator>=2.2.0,<3",
   "jupiter-framework",
+  "pendulum>=3.1.0,<4",
   "python-dotenv>=1.0.1,<2",
   "SQLAlchemy>=2.0.44,<2.1",
 ]

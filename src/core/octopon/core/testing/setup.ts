@@ -37,4 +37,7 @@ if (typeof HTMLButtonElement !== "undefined") {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  // Back to what each `vi.fn` was made with: the fake API client fails on any
+  // call again, until the next test says what it returns.
+  vi.resetAllMocks();
 });

@@ -1,10 +1,14 @@
 import {
+  GLOBAL_PROPERTIES,
   loadConfigProjectEnv,
   logServiceStartupBanner,
 } from "@octopon/core/config-server";
+import { Env } from "@octopon/webapi-client";
 
 export interface ServicePropertiesServer {
   webApiServerUrl: string;
+  sessionCookieSecure: boolean;
+  sessionCookieSecret: string;
 }
 
 function loadServicePropertiesOnServer(): ServicePropertiesServer {
@@ -16,8 +20,21 @@ function loadServicePropertiesOnServer(): ServicePropertiesServer {
     10,
   );
 
+  const sessionCookieSecret = process.env.SESSION_COOKIE_SECRET as string;
+  // Whoever knows it can make a session of their own.
+  if (
+    GLOBAL_PROPERTIES.env !== Env.LOCAL &&
+    ["", "FAKEFAKE"].includes(sessionCookieSecret)
+  ) {
+    throw new Error(
+      `A real SESSION_COOKIE_SECRET is required when ENV=${GLOBAL_PROPERTIES.env}`,
+    );
+  }
+
   return {
     webApiServerUrl: `http://${webApiServerHost}:${webApiServerPort}`,
+    sessionCookieSecure: process.env.SESSION_COOKIE_SECURE === "true",
+    sessionCookieSecret,
   };
 }
 

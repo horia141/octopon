@@ -7,4 +7,9 @@ export const FRONTDOOR_HEADER = "X-Octopon-FrontDoor";
 export const TRACE_ID_HEADER = "X-Jupiter-Trace-Id";
 
 /** The cookies of the sites. */
+export const SESSION_COOKIE_NAME = "_octopon_session";
+export const RECOVERY_TOKEN_COOKIE_NAME = "_octopon_recovery_token";
 export const OS_COLOR_SCHEME_COOKIE_NAME = "_octopon_os_color_scheme";
+
+/** What the token of whoever is signed in is called in their session. */
+export const AUTH_TOKEN_NAME = "authTokenExt";

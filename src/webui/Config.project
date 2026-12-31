@@ -2,3 +2,7 @@
 # Where the server is, for the instance dev, as run:srv starts it
 WEBAPI_SERVER_HOST=127.0.0.1
 WEBAPI_SERVER_PORT=8104
+# Whether the browser sends the session only over https. Locally there is none
+SESSION_COOKIE_SECURE=false
+# What the session of whoever is signed in is signed with
+SESSION_COOKIE_SECRET=FAKEFAKE

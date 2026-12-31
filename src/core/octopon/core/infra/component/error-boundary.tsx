@@ -87,7 +87,8 @@ function classifyError(error: unknown): ErrorKind {
 }
 
 interface RootErrorLabels {
-  notFound: () => string;
+  /** Left out for a page that has nothing to find. */
+  notFound?: () => string;
   error: () => string;
 }
 
@@ -96,7 +97,10 @@ function RootErrorAlert(props: { labelsFor: RootErrorLabels }) {
 
   switch (classifyError(error)) {
     case "not-found":
-      return <NotFoundAlert label={props.labelsFor.notFound()} />;
+      if (props.labelsFor.notFound !== undefined) {
+        return <NotFoundAlert label={props.labelsFor.notFound()} />;
+      }
+    // falls through
     case "error":
       return (
         <GenericErrorAlert label={props.labelsFor.error()} error={error} />

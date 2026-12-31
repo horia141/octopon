@@ -15,7 +15,7 @@ While you write a test, it is quicker to keep an instance up and test that one:
 
 ```bash
 mise run run:srv --instance mine
-mise run test:int --instance mine --headed --filter health
+mise run test:int --instance mine --headed --filter sign_in
 ```
 
 - There is a folder for each part of ThoughtForge that people open, such as `webui`, and in it a file

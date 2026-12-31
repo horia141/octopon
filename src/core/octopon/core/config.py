@@ -49,6 +49,7 @@ from octopon.core.env import Env
 from octopon.core.health.database_check import DatabaseCheck
 from octopon.core.instance import Instance
 from octopon.core.universe import Universe
+from octopon.core.users.root import User
 
 _UseCaseArgsT = TypeVar("_UseCaseArgsT", bound=UseCaseArgsBase)
 _UseCaseResultT = TypeVar("_UseCaseResultT", bound=UseCaseResultBase | None)
@@ -250,21 +251,19 @@ class OctoponGuestReadonlyContext(GuestReadonlyContext):
         return "guest"
 
 
-# There are no users or organisations to load yet. So who is logged in is only the id in their
-# token here, and in the use cases below.
-
-
 @dataclass(frozen=True)
 class OctoponLoggedInMutationContext(LoggedInMutationContext):
     """A ThoughtForge specific logged in mutation use case context."""
 
+    user: User
+
     def as_str(self) -> str:
         """The string representation of the context."""
-        return f"user:{self.auth_token.user_ref_id}"
+        return f"user:{self.user.ref_id}"
 
     def log_identity(self) -> LogIdentity | None:
         """The user this runs for, by their id alone."""
-        return LogIdentity(user_id=str(self.auth_token.user_ref_id))
+        return LogIdentity(user_id=str(self.user.ref_id))
 
     def allows(
         self, only_for: list[EnumValue | list[EnumValue]] | None
@@ -292,13 +291,15 @@ class OctoponBackgroundMutationContext(BackgroundMutationContext):
 class OctoponLoggedInReadonlyContext(LoggedInReadonlyContext):
     """A ThoughtForge specific logged in readonly use case context."""
 
+    user: User
+
     def as_str(self) -> str:
         """The string representation of the context."""
-        return f"user:{self.auth_token.user_ref_id}"
+        return f"user:{self.user.ref_id}"
 
     def log_identity(self) -> LogIdentity | None:
         """The user this runs for, by their id alone."""
-        return LogIdentity(user_id=str(self.auth_token.user_ref_id))
+        return LogIdentity(user_id=str(self.user.ref_id))
 
     def allows(
         self, only_for: list[EnumValue | list[EnumValue]] | None
@@ -370,8 +371,11 @@ class OctoponLoggedInMutationUseCase(
         self, auth_token: AuthToken, domain_context: DomainContext
     ) -> OctoponLoggedInMutationContext:
         """Build a context here."""
+        async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+            user = await uow.get_for(User).load_by_id(auth_token.user_ref_id)
+
         return OctoponLoggedInMutationContext(
-            auth_token=auth_token, domain_context=domain_context
+            auth_token=auth_token, domain_context=domain_context, user=user
         )
 
 
@@ -411,7 +415,10 @@ class OctoponLoggedInReadonlyUseCase(
         self, auth_token: AuthToken
     ) -> OctoponLoggedInReadonlyContext:
         """Build a context here."""
-        return OctoponLoggedInReadonlyContext(auth_token=auth_token)
+        async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+            user = await uow.get_for(User).load_by_id(auth_token.user_ref_id)
+
+        return OctoponLoggedInReadonlyContext(auth_token=auth_token, user=user)
 
 
 class OctoponTransactionalLoggedInReadOnlyUseCase(

@@ -5,8 +5,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from jupiter.framework.base.timestamp import Timestamp
+from jupiter.framework.base.trace_id import TraceId
+from jupiter.framework.context import DomainContext
 from jupiter.framework.sqlalchemy_async_url import normalized_async_sqlalchemy_db_url
 from jupiter.framework.storage.postgres.connection import PostgresConnection
+from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
 from octopon.core.app import (
     AppCore,
     AppDistribution,
@@ -58,6 +62,17 @@ def make_component_properties(
         distribution=AppDistribution.WEB,
         version=AppVersion("1.2.3"),
     )
+
+
+def make_domain_context(
+    at: Timestamp = DEFAULT_TEST_TIME, context_str: str = "user:1"
+) -> DomainContext:
+    """What an entity is made or changed with, by a user."""
+    ctx = DomainContext.build_with_no_context_str(
+        make_component_properties(), TraceId.new(), at
+    )
+    ctx._set_context_str(context_str)
+    return ctx
 
 
 def make_postgres_connection(url: str) -> PostgresConnection:

@@ -9,8 +9,6 @@ from unittest.mock import Mock
 
 import octopon.core
 import pytest
-from jupiter.framework.auth.auth_token import AuthToken
-from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.mutation_inovcation.invocation_record import (
     MutationInvocationRecord,
@@ -20,7 +18,6 @@ from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.telemetry.log_context import LogIdentity
 from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
-from jupiter.framework.time_provider import TimeProvider
 from jupiter.framework.use_case_io import (
     UseCaseArgsBase,
     UseCaseResultBase,
@@ -63,9 +60,8 @@ from octopon.core.testing.config import (
 )
 from octopon.core.testing.world import MakeWorld, World
 from octopon.core.universe import Universe
+from octopon.core.users.root import UserNotFoundError
 
-_STAMPER = AuthTokenStamper("a secret that is long enough for a test", TimeProvider())
-_USER = EntityId("7")
 _CRON = OctoponComponentProperties.for_cron(
     AppComponent("CleanUp"), AppVersion("1.0.0")
 )
@@ -290,48 +286,56 @@ async def world(make_world: MakeWorld) -> AsyncIterator[World]:
 
 
 @pytest.mark.parametrize(
-    ("kind", "as_user", "who"),
+    ("kind", "who"),
     [
-        (_GuestMutationUseCase, None, "guest"),
-        (_LoggedInMutationUseCase, _USER, "user:7"),
-        (_TransactionalMutationUseCase, _USER, "user:7"),
+        (_GuestMutationUseCase, "guest"),
+        (_LoggedInMutationUseCase, "user:{}"),
+        (_TransactionalMutationUseCase, "user:{}"),
     ],
 )
 async def test_a_mutation_is_recorded_for_who_made_it(
-    world: World, kind: Any, as_user: EntityId | None, who: str
+    world: World, kind: Any, who: str
 ) -> None:
     """With the app that it was made in."""
-    assert await world.execute(kind, _WhoArgs(), as_user=as_user) == _WhoResult(who)
-    record = await _only_record(world, who)
-    assert record.name == kind.__name__
+    who = who.format(world.user_ref_id)
+    assert await world.execute(kind, _WhoArgs()) == _WhoResult(who)
+    record = await _record_of(world, kind, who)
     assert record.source == make_component_properties().as_event_source()
 
 
 @pytest.mark.parametrize(
-    ("kind", "as_user", "who"),
+    ("kind", "who"),
     [
-        (_GuestReadonlyUseCase, None, "guest"),
-        (_LoggedInReadonlyUseCase, _USER, "user:7"),
-        (_TransactionalReadonlyUseCase, _USER, "user:7"),
+        (_GuestReadonlyUseCase, "guest"),
+        (_LoggedInReadonlyUseCase, "user:{}"),
+        (_TransactionalReadonlyUseCase, "user:{}"),
     ],
 )
 async def test_something_is_read_for_who_asks(
-    world: World, kind: Any, as_user: EntityId | None, who: str
+    world: World, kind: Any, who: str
 ) -> None:
     """Somebody who is logged in, or anybody."""
-    assert await world.execute(kind, _WhoArgs(), as_user=as_user) == _WhoResult(who)
+    who = who.format(world.user_ref_id)
+    assert await world.execute(kind, _WhoArgs()) == _WhoResult(who)
 
 
 async def test_a_guest_can_be_logged_in(world: World) -> None:
     """Then what they do can know who they are."""
-    result = await world.execute(_GuestTokenUseCase, _WhoArgs(), as_user=_USER)
-    assert result == _WhoResult("7")
+    result = await world.execute(_GuestTokenUseCase, _WhoArgs())
+    assert result == _WhoResult(str(world.user_ref_id))
+
+
+@pytest.mark.parametrize("kind", [_LoggedInMutationUseCase, _LoggedInReadonlyUseCase])
+async def test_a_user_who_is_not_there_can_do_nothing(world: World, kind: Any) -> None:
+    """Whatever the token that they still have says."""
+    with pytest.raises(UserNotFoundError):
+        await world.execute(kind, _WhoArgs(), as_user=EntityId("77"))
 
 
 async def test_a_background_job_is_recorded_for_the_system(world: World) -> None:
     """Under the name of the job. It runs every hour, unless it says otherwise."""
     assert await world.execute(_CleanUpUseCase, _WhoArgs()) == _WhoResult("system")
-    record = await _only_record(world, "system")
+    record = await _record_of(world, _CleanUpUseCase, "system")
     assert record.source == "CleanUp@1.2.3"
     assert record.timestamp == DEFAULT_TEST_TIME
     use_case = world.use_case(_CleanUpUseCase)
@@ -344,31 +348,22 @@ def test_a_background_job_needs_nothing_of_a_user() -> None:
     assert context.allows([Env.LOCAL]) is None
 
 
-async def _only_record(world: World, who: str) -> MutationInvocationRecord:
-    """What the log has for somebody, who did one thing."""
+async def _record_of(world: World, kind: Any, who: str) -> MutationInvocationRecord:
+    """What the log has for a use case that somebody ran once."""
     recorder = world.invocation_recorder
     records, _ = await recorder.find_all_invocation_records_by_context_str(who, 0, 10)
-    [record] = records
+    [record] = [record for record in records if record.name == kind.__name__]
     return record
 
 
-def _token() -> AuthToken:
-    return _STAMPER.stamp_for_general_long(_USER)
-
-
-@pytest.mark.parametrize(
-    "context",
-    [
-        OctoponLoggedInMutationContext(Mock(), _token()),
-        OctoponLoggedInReadonlyContext(_token()),
-    ],
-    ids=["mutation", "readonly"],
-)
-def test_the_logs_know_who_is_logged_in(
-    context: OctoponLoggedInMutationContext | OctoponLoggedInReadonlyContext,
-) -> None:
+async def test_the_logs_know_who_is_logged_in(world: World) -> None:
     """By their id alone. Nothing else can be asked of them yet."""
-    assert context.log_identity() == LogIdentity(user_id="7")
-    assert context.allows(None) is None
-    with pytest.raises(Exception, match="Invalid filter type"):
-        context.allows([Env.LOCAL])
+    user = await world.user()
+    for context in (
+        OctoponLoggedInMutationContext(Mock(), Mock(), user),
+        OctoponLoggedInReadonlyContext(Mock(), user),
+    ):
+        assert context.log_identity() == LogIdentity(user_id=str(user.ref_id))
+        assert context.allows(None) is None
+        with pytest.raises(Exception, match="Invalid filter type"):
+            context.allows([Env.LOCAL])

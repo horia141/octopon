@@ -34,20 +34,71 @@ export function Providers(props: { children: ReactNode }) {
   );
 }
 
+/** A route module: its page, and what else React Router takes from it. */
+export interface RouteModule {
+  default: ComponentType;
+  ErrorBoundary?: ComponentType;
+}
+
+export interface RenderRouteOptions extends RenderOptions {
+  // What the page's loader gives (`useLoaderData`), or a loader that says it.
+  loaderData?: unknown;
+  loader?: StubRoute["loader"];
+  // What a post to the page itself does.
+  action?: StubRoute["action"];
+}
+
+/**
+ * Renders a whole route module, with what its loader gives, and its error
+ * boundary for when the loader throws. It shows once the loader is done, so
+ * look for it with `findBy...`:
+ *
+ *   renderRoute(page, { path: PATH, loaderData });
+ *   expect(await screen.findByText("Sign in")).toBeInTheDocument();
+ */
+export function renderRoute(
+  module: RouteModule,
+  options: RenderRouteOptions = {},
+): RenderWithProvidersResult {
+  const Page = module.default;
+  return renderPage(<Page />, module.ErrorBoundary, {
+    ...options,
+    loader: options.loader ?? (() => options.loaderData ?? null),
+  });
+}
+
 export function renderWithProviders(
   ui: ReactNode,
   options: RenderOptions = {},
+): RenderWithProvidersResult {
+  return renderPage(ui, undefined, options);
+}
+
+function renderPage(
+  ui: ReactNode,
+  ErrorBoundary: ComponentType | undefined,
+  options: RenderRouteOptions,
 ): RenderWithProvidersResult {
   const path = options.path ?? "/";
   const Wrapper = options.wrapper ?? Fragment;
   const Site = createRoutesStub([
     {
       path: path.split("?")[0],
+      loader: options.loader,
+      action: options.action,
+      HydrateFallback: () => null,
       Component: () => (
         <Providers>
           <Wrapper>{ui}</Wrapper>
         </Providers>
       ),
+      ErrorBoundary:
+        ErrorBoundary &&
+        (() => (
+          <Providers>
+            <ErrorBoundary />
+          </Providers>
+        )),
     },
     ...(options.routes ?? []),
   ]);

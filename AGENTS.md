@@ -57,7 +57,8 @@ has the steps. The ones that matter most:
   as in `# Wiring: builds the server from its config, and serves it.`
 - What only tests use goes in a package named `testing`. Nothing else imports that.
 - **A use case is tested in a `World`**, with a real database: take the `world` fixture and
-  `await world.execute(SomeUseCase, SomeArgs(...))`. Replace only what is outside of ThoughtForge.
+  `await world.execute(SomeUseCase, SomeArgs(...))`, which runs it as Ada, who has signed up. Replace
+  only what is outside of ThoughtForge.
   `make_world` opens one that differs in something. Both are in `octopon/core/testing`.
 - **A browser test is for what only a browser can show**, such as that something works all the way
   through. The rest is a unit test.

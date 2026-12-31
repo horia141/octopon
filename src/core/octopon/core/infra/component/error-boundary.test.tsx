@@ -12,7 +12,15 @@ const ErrorBoundary = makeRootErrorBoundary({
   error: () => "Could not load the page",
 });
 
-function show(thrown: unknown, env: Env = Env.PRODUCTION) {
+const SomePageErrorBoundary = makeRootErrorBoundary({
+  error: () => "Could not load the page",
+});
+
+function show(
+  thrown: unknown,
+  env: Env = Env.PRODUCTION,
+  Boundary = ErrorBoundary,
+) {
   const router = createMemoryRouter([
     {
       path: "/",
@@ -25,7 +33,7 @@ function show(thrown: unknown, env: Env = Env.PRODUCTION) {
           value={{ env } as React.ContextType<typeof GlobalPropertiesContext>}
         >
           <Providers>
-            <ErrorBoundary />
+            <Boundary />
           </Providers>
         </GlobalPropertiesContext.Provider>
       ),
@@ -60,6 +68,12 @@ describe("makeRootErrorBoundary", () => {
     show(data(null, { status: 404 }));
 
     expect(await screen.findByText("There is nothing here")).toBeTruthy();
+  });
+
+  it("says only that it failed, on a page with nothing to find", async () => {
+    show(data(null, { status: 404 }), Env.PRODUCTION, SomePageErrorBoundary);
+
+    expect(await screen.findByText("Could not load the page")).toBeTruthy();
   });
 
   it("says when it cannot tell what went wrong", async () => {
