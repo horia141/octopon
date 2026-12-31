@@ -7,6 +7,9 @@ const { env } = process;
 // pnpm puts the programs of every package here.
 const BIN = path.resolve(__dirname, "../../../node_modules/.bin");
 
+// Only this machine can reach it, so the password is no secret.
+const POSTGRES_DB_URL = `postgresql://octopon:secret@127.0.0.1:${env.POSTGRES_PORT}/octopon`;
+
 // Where a process writes what it says. The first has all of it, and is for us. The screen of pm2
 // reads the other two when it opens, or it would not have what was said before that.
 function logs(name) {
@@ -60,6 +63,27 @@ function program(name, { folder, main, code, variables }) {
   };
 }
 
+// A Python program of ours that does its work and stops, which pm2 starts again by the clock of
+// this machine. It waits for the server, as only that migrates the database.
+function job(name, { folder, main, schedule, variables }) {
+  const server = `http://127.0.0.1:${env.WEBAPI_PORT}/healthz`;
+  return {
+    name: `octopon:${env.INSTANCE}:${name}`,
+    cwd: folder,
+    interpreter: "none",
+    script: "bash",
+    args: [
+      "-c",
+      `until curl --silent --fail --output /dev/null --noproxy '*' ${server}; do sleep 1; done
+       exec python -m ${main}`,
+    ],
+    ...logs(name),
+    autorestart: false,
+    cron_restart: schedule,
+    env: { INSTANCE: env.INSTANCE, ...variables },
+  };
+}
+
 // A site of ours. React Router shows a change to its code by itself.
 function site(name, { folder, variables }) {
   return {
@@ -93,6 +117,12 @@ module.exports = {
         WEBAPI_SERVER_PORT: env.WEBAPI_PORT,
       },
     }),
+    job("clear-abandoned-users", {
+      folder: "src/webapi/clear-abandoned-users-do-all",
+      main: "octopon.webapi_clear_abandoned_users_do_all.main",
+      schedule: "0 4 * * *",
+      variables: { POSTGRES_DB_URL },
+    }),
     program("webapi", {
       folder: "src/webapi/srv",
       main: "octopon.webapi.main.main",
@@ -101,7 +131,7 @@ module.exports = {
         HOST: "127.0.0.1",
         PORT: env.WEBAPI_PORT,
         EMAIL_VERIFICATION_STRATEGY: env.EMAIL_VERIFICATION_STRATEGY,
-        POSTGRES_DB_URL: `postgresql://octopon:secret@127.0.0.1:${env.POSTGRES_PORT}/octopon`,
+        POSTGRES_DB_URL,
       },
     }),
     container("postgres", {

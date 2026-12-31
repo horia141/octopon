@@ -17,8 +17,7 @@ components:
     connections: []
 
   core:
-    status: changing
-    change: "0003"
+    status: built
     type: library
     path: src/core
     description: >-
@@ -53,8 +52,7 @@ components:
         how: runs its use cases
 
   webapi-clear-abandoned-users:
-    status: planned
-    change: "0003"
+    status: built
     type: job
     path: src/webapi/clear-abandoned-users-do-all
     description: >-
@@ -77,8 +75,7 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: changing
-    change: "0003"
+    status: built
     type: web-app
     path: src/webui
     description: The app that people use in the browser.

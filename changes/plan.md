@@ -11,7 +11,7 @@ an app from a template, and improves it together with an agent.
 | Step | What it brings | Change |
 | --- | --- | --- |
 | A. Scaffold | Everything runs and is tested, with almost nothing in it | [0002](0002.scaffold/prd.md), done |
-| B. Users and apps | Accounts, organisations with members, and a list of apps | [0003](0003.users-and-apps/prd.md), approved |
+| B. Users and apps | Accounts, organisations with members, and a list of apps | [0003](0003.users-and-apps/prd.md), done |
 | C. App source and templates | An app has a git repository, made from a template. Its files and history can be browsed | |
 | D. Quick edit | Somebody asks an agent for a change, watches it work, and accepts or discards the result | |
 
@@ -49,4 +49,5 @@ Known work that is waiting for its time. None of it holds up the steps.
 - Terms and a privacy policy
 - A limit on how often somebody can try a password, a code or a recovery token
 - Deleting the data of a closed account for good
+- Forgetting the names and addresses in the log of mutations, once the account is deleted
 - Keeping the model key away from the agent's shell
