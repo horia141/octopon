@@ -1137,6 +1137,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "jupiter-framework" },
     { name = "octopon-core" },
+    { name = "rich" },
     { name = "starlette" },
 ]
 
@@ -1145,6 +1146,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.142.2,<0.143" },
     { name = "jupiter-framework", editable = "src/alib/py/framework" },
     { name = "octopon-core", editable = "src/core" },
+    { name = "rich", specifier = ">=15.0.0,<16" },
     { name = "starlette", specifier = ">=1.7.0,<2" },
 ]
 

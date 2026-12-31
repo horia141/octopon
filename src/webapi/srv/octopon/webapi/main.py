@@ -2,9 +2,12 @@
 
 # Wiring: builds the server from its config, migrates the database, and serves it.
 
+import argparse
 import asyncio
+import json
 import logging
 import sys
+from pathlib import Path
 
 import octopon.core
 import octopon.webapi.config
@@ -26,90 +29,139 @@ from jupiter.framework.storage.postgres.storage_engine import (
 )
 from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import PerRequestTimeProvider
-from octopon.core.config import (
-    OctoponGlobalProperties,
-    OctoponPorts,
-    build_global_properties,
-)
+from octopon.core.config import OctoponPorts, build_global_properties
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
-from octopon.webapi.config import (
-    OctoponWebApiAppForm,
-    OctoponWebApiProperties,
-    build_web_api_properties,
-)
+from octopon.webapi.config import OctoponWebApiAppForm, build_web_api_properties
+from rich import print as rich_print
 
 LOGGER = logging.getLogger(__name__)
 
 
-async def serve(
-    global_properties: OctoponGlobalProperties,
-    service_properties: OctoponWebApiProperties,
-    connection: PostgresConnection,
-) -> None:
-    """Migrate the database, and serve until told to stop."""
-    await connection.prepare()
-    time_provider = PerRequestTimeProvider()
-    codecs = ModuleExplorerRealmCodecRegistry.build_from_module_root(octopon.core)
-    mutation_log = PostgresMutationInvocationStorageEngine(codecs, connection)
-    await mutation_log.initialize()
-    domain_storage = PostgresDomainStorageEngine.build_from_module_root(
-        codecs, connection, octopon.core
-    )
-    await domain_storage.initialize()
-
-    app_form = OctoponWebApiAppForm.build_from_module_root(
-        OctoponPorts(
-            domain_storage_engine=domain_storage,
-            database_check=PostgresDatabaseCheck(connection),
-        ),
-        global_properties,
-        service_properties,
-        time_provider,
-        codecs,
-        ModuleExplorerConceptRegistry.build_from_module_root(octopon.core),
-        PersistentMutationInvocationRecorder(mutation_log),
-        WebsocketProgressReporterFactory(),
-        AuthTokenStamper(service_properties.auth_token_secret, time_provider),
-        octopon.webapi.config,
-        octopon.core,
-    )
-    await app_form.run(sys.argv)
-
-
-def main() -> None:
-    """Run the server until it is told to stop, or with --only-migrate, not at all."""
-    LocalTelemetry().prepare()
+def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
+    """Run the server until it is told to stop, or do only what it is asked to."""
+    # Load configuration
     global_properties = build_global_properties()
     service_properties = build_web_api_properties(global_properties)
-    LOGGER.info(
-        "%s %s in universe %s, environment %s, instance %s",
-        global_properties.public_name,
-        global_properties.version,
-        global_properties.universe,
-        global_properties.env,
-        global_properties.instance,
+
+    telemetry = LocalTelemetry()
+    telemetry.prepare()
+
+    # Basic infrastructure
+    realm_codec_registry = ModuleExplorerRealmCodecRegistry.build_from_module_root(
+        octopon.core
+    )
+    concept_registry = ModuleExplorerConceptRegistry.build_from_module_root(
+        octopon.core
+    )
+    request_time_provider = PerRequestTimeProvider()
+
+    auth_token_stamper = AuthTokenStamper(
+        auth_token_secret=service_properties.auth_token_secret,
+        time_provider=request_time_provider,
     )
 
-    connection = PostgresConnection(
+    postgres_connection = PostgresConnection(
         PostgresConnection.Config(
             service_properties.postgres_db_url,
             service_properties.alembic_ini_path,
             service_properties.alembic_migrations_path,
-        )
+        ),
     )
+
+    mutation_invocation_storage_engine = PostgresMutationInvocationStorageEngine(
+        realm_codec_registry, postgres_connection
+    )
+
+    invocation_recorder = PersistentMutationInvocationRecorder(
+        storage_engine=mutation_invocation_storage_engine,
+    )
+
+    progress_reporter_factory = WebsocketProgressReporterFactory()
+
+    # Domain ports
+    domain_storage_engine = PostgresDomainStorageEngine.build_from_module_root(
+        realm_codec_registry, postgres_connection, octopon.core
+    )
+
+    database_check = PostgresDatabaseCheck(postgres_connection)
+
+    ports = OctoponPorts(
+        domain_storage_engine=domain_storage_engine,
+        database_check=database_check,
+    )
+
+    # Build the app form
+    web_app_form = OctoponWebApiAppForm.build_from_module_root(
+        ports,
+        global_properties,
+        service_properties,
+        request_time_provider,
+        realm_codec_registry,
+        concept_registry,
+        invocation_recorder,
+        progress_reporter_factory,
+        auth_token_stamper,
+        octopon.webapi.config,
+        octopon.core,
+    )
+
+    if only_describe:
+        description = web_app_form.asgi_app().openapi()
+        only_describe.write_text(json.dumps(description, indent=2))
+        return
+
     with asyncio.Runner() as runner:
         try:
-            if "--only-migrate" in sys.argv:
-                runner.run(connection.prepare())
+            runner.run(postgres_connection.prepare())
+            if only_migrate:
                 LOGGER.info("The database has every migration")
-            else:
-                runner.run(serve(global_properties, service_properties, connection))
+                return
+
+            rich_print("=" * 80)
+            rich_print(f"Starting {global_properties.public_name} WebAPI:")
+            rich_print(f"  Version: {global_properties.version}")
+            rich_print(f"  Universe: {global_properties.universe}")
+            rich_print(f"  Environment: {global_properties.env}")
+            rich_print(f"  Instance: {global_properties.instance}")
+            rich_print("-" * 80)
+            rich_print("Component Classes:")
+            rich_print(f"  Telemetry: {telemetry.__class__.__name__}")
+            rich_print(
+                "  Mutation Invocation Storage Engine: "
+                f"{mutation_invocation_storage_engine.__class__.__name__}"
+            )
+            rich_print(
+                f"  Invocation Recorder: {invocation_recorder.__class__.__name__}"
+            )
+            rich_print(
+                "  Progress Reporter Factory: "
+                f"{progress_reporter_factory.__class__.__name__}"
+            )
+            rich_print(
+                f"  Domain Storage Engine: {domain_storage_engine.__class__.__name__}"
+            )
+            rich_print(f"  Database Check: {database_check.__class__.__name__}")
+            rich_print("=" * 80)
+
+            # Run the app form
+            runner.run(web_app_form.run(sys.argv))
         except KeyboardInterrupt:
             LOGGER.info("Stopped")
         finally:
             # On its own, as what stops the server also cancels everything it still does.
-            runner.run(connection.dispose())
+            runner.run(postgres_connection.dispose())
 
 
 if __name__ == "__main__":
-    main()
+    # Not in `main`, as what starts the server again when its code changes has arguments of its own.
+    parser = argparse.ArgumentParser(description="The ThoughtForge WebAPI")
+    parser.add_argument(
+        "--only-migrate", action="store_true", help="only migrate the database"
+    )
+    parser.add_argument(
+        "--only-describe",
+        type=Path,
+        metavar="FILE",
+        help="only write the OpenAPI description, which needs no database",
+    )
+    main(**vars(parser.parse_args()))

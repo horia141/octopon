@@ -13,6 +13,7 @@ built the way projects built with it are to be, starting with how it is describe
 | [`legal`](legal/README.md) | The license, privacy policy and the like |
 | [`changes`](changes/README.md) | Each piece of work: what was asked, what was approved, and the decisions made, as ADRs in `changes/*/adrs` |
 | `src` | The code, with a folder for each package. There is no web UI or landing page yet |
+| `gen` | The code that is generated: the TypeScript client of the web API. Never edit it |
 | `mise.toml` and `tasks` | The tools, and the everyday tasks |
 
 ## Working on a change
@@ -59,7 +60,7 @@ has the steps. The ones that matter most:
 
 | Task | What it does |
 | --- | --- |
-| `mise run install` | Installs dependencies |
+| `mise run install` | Installs dependencies, and compiles the client |
 | `mise run check` | Runs the linters, type checkers and convention checks |
 | `mise run lint:fix` | Fixes what can be fixed automatically |
 | `mise run test` | Runs the unit tests, with coverage. `--lang python` or `--lang ts` runs one side |
@@ -68,6 +69,8 @@ has the steps. The ones that matter most:
 - A check that is about the repository as a whole, and not one source file, goes in
   `tasks/_resources/check/conventions`. Those there now hold the changes to their statuses and
   checksums, and the elements of the spec, design and stack to the changes they name.
+- After a change to what the server takes or gives, run `mise run generate-client-code` and commit
+  what it makes. `check` fails if that was forgotten. Compiling is all that `mise run prepare` does.
 - A package imports only those below it: the framework, then the core, then the programs. One module
   of the core reaches another only through what is in its `public` package.
 - Each package has its tasks in a `package.mise.toml`, such as `mise run package:src:core:lint`,

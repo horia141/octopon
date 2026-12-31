@@ -1,0 +1,10 @@
+{
+  "name": "@octopon/webapi-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What TypeScript code calls the web API with. It is generated, and not edited",
+  "license": "Elastic-2.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "sideEffects": false
+}

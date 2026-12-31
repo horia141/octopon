@@ -43,8 +43,7 @@ components:
         how: runs its use cases
 
   webapi-client:
-    status: planned
-    change: "0002"
+    status: built
     type: library
     path: gen/ts/webapi-client
     description: What TypeScript code calls the web API with. It is generated, and not edited.

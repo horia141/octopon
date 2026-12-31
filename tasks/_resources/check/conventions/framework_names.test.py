@@ -17,7 +17,7 @@ _PRODUCTS = re.compile(
     r"\b(thrive|get-thriving|universes?|workspaces?|stripe|algolia|resend)\b"
     r"|jupiter[._]core\b"
     # ThoughtForge
-    r"|\b(thought ?octopon|octopon|organi[sz]ations?|invites?|previews?|quick ?edits?)\b",
+    r"|\b(thought ?forge|octopon|organi[sz]ations?|invites?|previews?|quick ?edits?)\b",
     re.IGNORECASE,
 )
 
