@@ -80,8 +80,8 @@ require_docker() {
 # when the task that called this quits.
 prepare_instance() {
   local folder="${RUN_ROOT:?}/${1:?}" image
-  mkdir -p "$folder/pgdata" "$folder/redisdata"
-  rm -f "$folder"/*.log "$folder"/*.url
+  mkdir -p "$folder/pgdata" "$folder/redisdata" "$folder/pm2"
+  rm -f "$folder"/*.log "$folder"/*.url "$folder/pm2"/*
 
   export INSTANCE="$1"
   export RUN_FOLDER="$PWD/$folder"
