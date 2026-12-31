@@ -60,6 +60,9 @@ from jupiter.framework.use_case import (
     UseCase,
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
+from octopon.core.apps.name import AppName
+from octopon.core.apps.use_case.archive import ArchiveAppArgs, ArchiveAppUseCase
+from octopon.core.apps.use_case.create import CreateAppArgs, CreateAppUseCase
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.timezone import Timezone
 from octopon.core.config import (
@@ -368,6 +371,32 @@ class World:
             as_user=as_user,
         )
         return result.new_invite
+
+    async def create_app(
+        self,
+        organisation_ref_id: EntityId,
+        name: str = "Groceries",
+        *,
+        archived: bool = False,
+    ) -> EntityId:
+        """An app of an organisation that the world's user is in. Returns its id."""
+        result = await self.execute(
+            CreateAppUseCase,
+            CreateAppArgs(
+                organisation_ref_id=organisation_ref_id,
+                name=AppName(name),
+                description=None,
+            ),
+        )
+        app_ref_id = result.new_app.ref_id
+        if archived:
+            await self.execute(
+                ArchiveAppUseCase,
+                ArchiveAppArgs(
+                    organisation_ref_id=organisation_ref_id, ref_id=app_ref_id
+                ),
+            )
+        return app_ref_id
 
     @asynccontextmanager
     async def uow(self) -> AsyncIterator[DomainUnitOfWork]:

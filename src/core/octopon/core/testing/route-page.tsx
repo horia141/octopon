@@ -36,6 +36,8 @@ export function itExplainsLoadErrors(
 export interface RecordedPosts {
   // The page's action, which records each post and answers with `answer`.
   action: (args: ActionFunctionArgs) => Promise<unknown>;
+  // The fields of each post so far.
+  all: Array<Record<string, string>>;
   // The fields of the last post.
   last: () => Record<string, string> | undefined;
 }
@@ -50,6 +52,7 @@ export function recordPosts(
 ): RecordedPosts {
   const all: Array<Record<string, string>> = [];
   return {
+    all,
     last: () => all[all.length - 1],
     action: async ({ request }) => {
       const fields: Record<string, string> = {};

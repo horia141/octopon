@@ -5,6 +5,8 @@ ThoughtForge itself: its use cases, entities and what they are kept in. It is bu
 
 - `octopon/core` has the code, in a package for each area, such as `health`. In there, `use_case` has
   what the area can do, and `impl` what depends on a particular technology.
+- An area such as `users` or `apps` may be a service of its own one day. So it uses only what another
+  one has in its `public` package.
 - `octopon/core/config.py` has how all of it configures the framework, such as what every use case can
   reach, and what is known of the instance.
 - The TypeScript next to the Python is what the sites share, such as how they read their config and

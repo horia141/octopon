@@ -10,6 +10,7 @@ import {
   sectionFilterBoolean,
   sectionFilterPanelOf,
   sectionFilterParam,
+  standardShouldRevalidate,
   withSectionFiltersPreserved,
   writeSectionFilters,
 } from "#/core/infra/section-filters";
@@ -133,6 +134,19 @@ describe("withSectionFiltersPreserved", () => {
     );
     expect(url.searchParams.getAll("apps[view]")).toEqual(["timeline"]);
     expect(url.hash).toBe("#here");
+  });
+});
+
+describe("standardShouldRevalidate", () => {
+  it("loads a page again as always, but not for its filters", () => {
+    const filtered = `${APPS}${q({ "apps[view]": "list" })}`;
+    expect(standardShouldRevalidate(args(APPS, filtered))).toBe(false);
+    expect(standardShouldRevalidate(args(APPS, APPS))).toBe(true);
+    expect(
+      standardShouldRevalidate(
+        args(APPS, APPS, { defaultShouldRevalidate: false }),
+      ),
+    ).toBe(false);
   });
 });
 

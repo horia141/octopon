@@ -33,7 +33,7 @@ _PACKAGES: dict[str, set[str]] = {
     _ITESTS: set(),
 }
 
-# The modules that the architecture names. None of them is there yet.
+# The modules that the architecture names. Some of them are still to come.
 _MODULES = ("users", "apps", "app_source", "builder")
 _IN_MODULE = re.compile(rf"octopon\.core\.({'|'.join(_MODULES)})(?:\.(\w+))?(?:\.|$)")
 
@@ -140,7 +140,7 @@ def test_declares_what_it_imports(package: str) -> None:
     [
         ("octopon.core.apps.root", "octopon.core.users.root.User", True),
         ("octopon.core.apps.root", "octopon.core.users", True),
-        ("octopon.core.apps.root", "octopon.core.users.public.find_user", False),
+        ("octopon.core.apps.root", "octopon.core.users.public.OrganisationRole", False),
         ("octopon.core.apps.root", "octopon.core.apps.name.AppName", False),
         ("octopon.core.apps.root", "octopon.core.env.Env", False),
         ("octopon.webapi.main", "octopon.core.users.root.User", False),
@@ -149,7 +149,7 @@ def test_declares_what_it_imports(package: str) -> None:
 def test_knows_what_reaches_into_a_module(
     importer: str, imported: str, wrong: bool
 ) -> None:
-    """The rule itself, as there is no module to try it on yet."""
+    """The rule itself, also for what no module does."""
     assert _reaches_into(importer, imported) == wrong
 
 

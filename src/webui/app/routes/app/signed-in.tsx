@@ -28,6 +28,7 @@ import {
   organisationHome,
   organisationMembers,
 } from "@octopon/core/infra/routes";
+import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import {
   type OwnOrganisation,
   TopLevelInfoContext,
@@ -74,6 +75,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 }
 
+export const shouldRevalidate = standardShouldRevalidate;
+
 /** Where somebody can go from here, and what they can make. */
 function shellMenuOf(organisation: OwnOrganisation | null): ShellMenu {
   return {
@@ -93,7 +96,17 @@ function shellMenuOf(organisation: OwnOrganisation | null): ShellMenu {
             },
           ],
     ownEntries: [],
-    newEntries: [{ label: "Organisation", to: "/app/organisations/new" }],
+    newEntries: [
+      ...(organisation === null
+        ? []
+        : [
+            {
+              label: "App",
+              to: `${organisationHome(organisation.ref_id)}/new`,
+            },
+          ]),
+      { label: "Organisation", to: "/app/organisations/new" },
+    ],
   };
 }
 

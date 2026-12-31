@@ -2,6 +2,7 @@ import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
 import { makeTrunkErrorBoundary } from "@octopon/core/infra/component/error-boundary";
 import { handleLoaderApiError } from "@octopon/core/infra/errors.server";
 import { RefIdSchema } from "@octopon/core/infra/routes";
+import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import type { StrataLabelInput } from "@octopon/core/infra/strata/strata-label";
 import { saveLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
 import type { LoadOrganisationResult } from "@octopon/webapi-client";
@@ -39,6 +40,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     handleLoaderApiError(error);
   }
 }
+
+export const shouldRevalidate = standardShouldRevalidate;
 
 /** What the pages of an organisation have in common: that somebody is in it. */
 export default function Organisation() {

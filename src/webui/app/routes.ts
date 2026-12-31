@@ -16,7 +16,16 @@ export default [
         "routes/app/organisations/$organisationId.tsx",
         [
           index("routes/app/organisations/$organisationId/index.tsx"),
-          route("apps", "routes/app/organisations/$organisationId/apps.tsx"),
+          route("apps", "routes/app/organisations/$organisationId/apps.tsx", [
+            route(
+              "new",
+              "routes/app/organisations/$organisationId/apps/new.tsx",
+            ),
+            route(
+              ":appId",
+              "routes/app/organisations/$organisationId/apps/$appId.tsx",
+            ),
+          ]),
           route(
             "members",
             "routes/app/organisations/$organisationId/members.tsx",

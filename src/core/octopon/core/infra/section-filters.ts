@@ -138,6 +138,12 @@ export function ignoringSectionFilterChanges(
   };
 }
 
+/** The `shouldRevalidate` of a page with filters, or of one around it. */
+export const standardShouldRevalidate: ShouldRevalidateFunction =
+  ignoringSectionFilterChanges(
+    ({ defaultShouldRevalidate }) => defaultShouldRevalidate,
+  );
+
 function noSharedParamChanged(
   currentParams: Record<string, string | undefined>,
   nextParams: Record<string, string | undefined>,
