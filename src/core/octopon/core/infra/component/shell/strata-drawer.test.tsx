@@ -1,0 +1,45 @@
+import AppsIcon from "@mui/icons-material/AppsOutlined";
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { ShellMenuContext } from "#/core/infra/component/shell/shell-menu-context";
+import { StrataDrawer } from "#/core/infra/component/shell/strata-drawer";
+import { renderWithProviders } from "#/core/testing/render";
+
+describe("StrataDrawer", () => {
+  it("has the rail's entries, with names, and closes when one is picked", async () => {
+    const onClose = vi.fn();
+    const { user } = renderWithProviders(
+      <ShellMenuContext.Provider
+        value={{
+          entries: [{ label: "Apps", to: "/apps", icon: AppsIcon }],
+          ownEntries: [],
+          newEntries: [],
+        }}
+      >
+        <StrataDrawer open onClose={onClose} />
+      </ShellMenuContext.Provider>,
+      {
+        routes: [{ path: "/apps", Component: () => null }],
+      },
+    );
+
+    // A modal drawer is a dialog to the reader, which the menu is in.
+    const nav = await screen.findByRole("dialog", { name: "Main" });
+    expect(within(nav).queryByRole("button", { name: /menu/u })).toBeNull();
+    await user.click(within(nav).getByRole("link", { name: "Apps" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("is not there while closed", async () => {
+    renderWithProviders(
+      <>
+        <StrataDrawer open={false} onClose={() => {}} />
+        <p>page</p>
+      </>,
+    );
+
+    await screen.findByText("page");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

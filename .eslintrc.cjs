@@ -64,7 +64,20 @@ module.exports = {
         // Strata keeps what the last render gave in a ref, for what reads it later.
         "react-hooks/refs": "off",
         // Import by the alias of the package instead, as `~/` or `#/core/`.
-        "no-restricted-imports": ["error", { patterns: [".*"] }],
+        // An icon comes from its own file, as all of them together take the dev server
+        // half a minute to load.
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [".*"],
+            paths: [
+              {
+                name: "@mui/icons-material",
+                message: 'Import it as "@mui/icons-material/Menu".',
+              },
+            ],
+          },
+        ],
       },
       settings: { react: { version: "detect" } },
     },

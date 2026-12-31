@@ -36,26 +36,18 @@ export default defineConfig({
       { find: /^@octopon\/core\//, replacement: `${CORE_DIR}/` },
     ],
   },
-  // What the pages pull in, pre-bundled at startup. Vite otherwise discovers these one page at a
-  // time, and each discovery reloads the page, which can leave two copies of React in it.
+  // What the pages pull in is found and pre-bundled at startup. Vite otherwise discovers it one
+  // page at a time, and each discovery reloads the page, which can leave two copies of React in it.
   optimizeDeps: {
+    entries: ["app/**/*.{ts,tsx}", "!app/**/*.test.{ts,tsx}"],
+    // The client is a linked CommonJS package, which is only converted when it is named. The rest
+    // is what only React Router and the compiler add.
     include: [
-      "@emotion/react",
-      "@emotion/styled",
-      "@mui/icons-material",
-      "@mui/material",
       "@octopon/webapi-client",
-      "http-status-codes",
-      "notistack",
-      "react",
-      "react-dom",
       "react-dom/client",
-      "react-router",
       "react-router/dom",
       "react/jsx-dev-runtime",
       "react/jsx-runtime",
-      "zod",
-      "zodix",
     ],
   },
   ssr: {

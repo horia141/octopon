@@ -10,6 +10,7 @@ export const TRACE_ID_HEADER = "X-Jupiter-Trace-Id";
 export const SESSION_COOKIE_NAME = "_octopon_session";
 export const RECOVERY_TOKEN_COOKIE_NAME = "_octopon_recovery_token";
 export const OS_COLOR_SCHEME_COOKIE_NAME = "_octopon_os_color_scheme";
+export const EXPANDED_RAIL_COOKIE_NAME = "_octopon_expanded_rail";
 
 /** What the token of whoever is signed in is called in their session. */
 export const AUTH_TOKEN_NAME = "authTokenExt";
