@@ -1,15 +1,19 @@
 import { createCookie } from "react-router";
 
-import { GOOGLE_OAUTH_STATE_COOKIE_NAME } from "#/core/infra/names";
+import {
+  APPLE_OAUTH_STATE_COOKIE_NAME,
+  GOOGLE_OAUTH_STATE_COOKIE_NAME,
+} from "#/core/infra/names";
 
 /** Who says who somebody is. */
-export type OauthProvider = "google";
+export type OauthProvider = "google" | "apple";
 
 const COOKIE_NAMES: Record<OauthProvider, string> = {
   google: GOOGLE_OAUTH_STATE_COOKIE_NAME,
+  apple: APPLE_OAUTH_STATE_COOKIE_NAME,
 };
 
-// The state goes along to Google and comes back from it. It is in this cookie
+// The state goes along to Google or Apple and comes back from it. It is in this cookie
 // too, so that only the browser that left can finish signing in: otherwise
 // somebody could have another person open a link that signs them in as them.
 function oauthStateCookie(provider: OauthProvider, secure: boolean) {
@@ -17,7 +21,7 @@ function oauthStateCookie(provider: OauthProvider, secure: boolean) {
     httpOnly: true,
     maxAge: 60 * 10,
     path: `/app/lifecycle/init/${provider}`,
-    // Not strict, or it would not come along when Google sends them back.
+    // Not strict, or it would not come along when they are sent back.
     sameSite: "lax",
     secure,
   });

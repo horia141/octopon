@@ -67,6 +67,7 @@ from octopon.core.instance import Instance
 from octopon.core.universe import Universe
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserEmailNotVerifiedError
+from octopon.core.users.sub.auth_apple.oauth_client import AppleOauthClient
 from octopon.core.users.sub.auth_google.oauth_client import GoogleOauthClient
 from octopon.core.users.sub.email_verification.email_sender import EmailSender
 from octopon.core.users.sub.organisation.root import (
@@ -89,6 +90,7 @@ class OctoponPorts(DomainPorts):
     email_sender: EmailSender
     # Not there in a program where nobody signs in.
     google_oauth_client: GoogleOauthClient | None = None
+    apple_oauth_client: AppleOauthClient | None = None
 
     def google_oauth_client_if_on(
         self, global_properties: "OctoponGlobalProperties"
@@ -99,6 +101,16 @@ class OctoponPorts(DomainPorts):
         if self.google_oauth_client is None:
             raise Exception("This program does not talk to Google")
         return self.google_oauth_client
+
+    def apple_oauth_client_if_on(
+        self, global_properties: "OctoponGlobalProperties"
+    ) -> AppleOauthClient:
+        """What asks Apple who somebody is, unless this instance does not have that."""
+        if global_properties.auth_provider != OctoponAuthProvider.LOCAL_GOOGLE_APPLE:
+            raise InputValidationError("Nobody signs in with Apple here")
+        if self.apple_oauth_client is None:
+            raise Exception("This program does not talk to Apple")
+        return self.apple_oauth_client
 
 
 @dataclass(frozen=True)

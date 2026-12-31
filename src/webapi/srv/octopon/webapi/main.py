@@ -33,6 +33,7 @@ from jupiter.framework.time_provider import PerRequestTimeProvider
 from octopon.core.backend_blend import OctoponWebApiEmailSender
 from octopon.core.config import OctoponPorts, build_global_properties
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
+from octopon.core.users.sub.auth_apple.oauth_client import AppleOauthClient
 from octopon.core.users.sub.auth_google.oauth_client import GoogleOauthClient
 from octopon.core.users.sub.email_verification.email_sender import EmailSender
 from octopon.core.users.sub.email_verification.impl.noop import NoOpEmailSender
@@ -109,11 +110,22 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
         ),
     )
 
+    apple_oauth_client = AppleOauthClient(
+        team_id=service_properties.apple_team_id,
+        key_id=service_properties.apple_key_id,
+        services_id=service_properties.apple_services_id,
+        private_key=service_properties.apple_private_key,
+        refresh_token_encryption_key=(
+            service_properties.apple_refresh_token_encryption_key
+        ),
+    )
+
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
         email_sender=email_sender,
         google_oauth_client=google_oauth_client,
+        apple_oauth_client=apple_oauth_client,
     )
 
     # Build the app form
@@ -177,6 +189,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
             rich_print(
                 f"  Google OAuth Client: {google_oauth_client.__class__.__name__}"
             )
+            rich_print(f"  Apple OAuth Client: {apple_oauth_client.__class__.__name__}")
             rich_print("=" * 80)
 
             # Run the app form

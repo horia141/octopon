@@ -25,6 +25,7 @@ from octopon.core.common.timezone import Timezone
 from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
 from octopon.core.users.role import UserRole
+from octopon.core.users.sub.auth_apple.root import AuthApple
 from octopon.core.users.sub.auth_google.root import AuthGoogle
 from octopon.core.users.sub.auth_local.root import AuthLocal
 from octopon.core.users.sub.email_verification.root import EmailVerificationAttempt
@@ -46,6 +47,7 @@ class User(RootEntity):
 
     auth_local = ContainsAtMostOne(AuthLocal, user_ref_id=IsRefId())
     auth_google = ContainsAtMostOne(AuthGoogle, user_ref_id=IsRefId())
+    auth_apple = ContainsAtMostOne(AuthApple, user_ref_id=IsRefId())
     web_ui_settings = ContainsOne(WebUiSettings, user_ref_id=IsRefId())
     email_verification_attempts = ContainsMany(
         EmailVerificationAttempt, user_ref_id=IsRefId()

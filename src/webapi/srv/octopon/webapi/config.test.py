@@ -61,6 +61,11 @@ _PROPERTIES = OctoponWebApiProperties(
     google_client_id="id",
     google_client_secret="key",
     google_refresh_token_encryption_key="key",
+    apple_team_id="id",
+    apple_key_id="id",
+    apple_services_id="id",
+    apple_private_key="key",
+    apple_refresh_token_encryption_key="key",
 )
 
 
@@ -74,6 +79,8 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         *("WEBAPI_EMAIL_SENDER", "RESEND_API_KEY", "RESEND_FROM_EMAIL"),
         *("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"),
         "GOOGLE_REFRESH_TOKEN_ENCRYPTION_KEY",
+        *("APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICES_ID", "APPLE_PRIVATE_KEY"),
+        "APPLE_REFRESH_TOKEN_ENCRYPTION_KEY",
     ):
         os.environ.pop(name, None)
 

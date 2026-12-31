@@ -66,6 +66,19 @@ describe("refusing posts from other sites", () => {
     expect(response.status).toBe(403);
   });
 
+  it("lets Apple send somebody back, and only to the page for that", async () => {
+    const fromApple = { headers: { Origin: "https://appleid.apple.com" } };
+
+    const { ran } = await run(
+      aRequest("/app/lifecycle/init/apple/ready", fromApple),
+    );
+    expect(ran).toBe(true);
+
+    for (const path of ["/app/lifecycle/init/google/ready", "/app"]) {
+      expect((await run(aRequest(path, fromApple))).ran).toBe(false);
+    }
+  });
+
   it("lets the app's own pages post", async () => {
     const { response, ran } = await run(
       aRequest("/app/lifecycle/logout", {

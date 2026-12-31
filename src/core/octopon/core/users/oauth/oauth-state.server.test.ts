@@ -7,12 +7,19 @@ import {
   saveOauthState,
 } from "#/core/users/oauth/oauth-state.server";
 
-describe("the state of somebody who is at Google", () => {
+describe("the state of somebody who is at Google or Apple", () => {
   it("is what they left with", async () => {
     const kept = await saveOauthState("google", "s.sig", true);
 
     expect(await loadOauthState("google", kept.split(";")[0])).toBe("s.sig");
     expect(await loadOauthState("google", null)).toBeNull();
+  });
+
+  it("is kept for each of them", async () => {
+    const kept = await saveOauthState("apple", "s.sig", true);
+
+    expect(kept).toContain("Path=/app/lifecycle/init/apple");
+    expect(await loadOauthState("google", kept.split(";")[0])).toBeNull();
   });
 
   it("stays in that browser, for a short while", async () => {

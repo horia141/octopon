@@ -10,6 +10,7 @@
 #USAGE flag "--auth-provider <provider>" help="What people sign in with: only a password, or Google and Apple too, which needs keys (local if you give none)" {
 #USAGE   choices "local" "local-google-apple"
 #USAGE }
+#USAGE flag "--hosted-global-webui-url <url>" help="Where Apple sends people back to, which only takes https: a tunnel to the web UI of the instance"
 
 set -euo pipefail
 
@@ -17,6 +18,7 @@ source tasks/run/_common.sh
 
 export EMAIL_VERIFICATION_STRATEGY="${usage_email_verification_strategy:-$EMAIL_VERIFICATION_STRATEGY}"
 export AUTH_PROVIDER="${usage_auth_provider:-$AUTH_PROVIDER}"
+export HOSTED_GLOBAL_WEBUI_URL="${usage_hosted_global_webui_url:-$HOSTED_GLOBAL_WEBUI_URL}"
 
 # The standard instance always has the same ports, which are not those of Thrive, so that both
 # can run at once.

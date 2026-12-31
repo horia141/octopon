@@ -20,3 +20,13 @@ GOOGLE_CLIENT_ID=FAKEFAKE
 GOOGLE_CLIENT_SECRET=FAKEFAKE
 # What we encrypt the refresh tokens of Google with. To make one: openssl rand -base64 32 | tr +/ -_
 GOOGLE_REFRESH_TOKEN_ENCRYPTION_KEY=FAKEFAKE
+# What Apple knows this copy by, from https://developer.apple.com/account/resources. Only used with
+# AUTH_PROVIDER=local-google-apple. The services id has to know the address
+# /app/lifecycle/init/apple/ready of HOSTED_GLOBAL_WEBUI_URL
+APPLE_TEAM_ID=FAKEFAKE
+APPLE_KEY_ID=FAKEFAKE
+APPLE_SERVICES_ID=FAKEFAKE
+# What is in the .p8 file of that key, on one line, with \n for each new line
+APPLE_PRIVATE_KEY=FAKEFAKE
+# What we encrypt the refresh tokens of Apple with. It is made as that of Google is
+APPLE_REFRESH_TOKEN_ENCRYPTION_KEY=FAKEFAKE

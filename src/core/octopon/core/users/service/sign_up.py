@@ -30,6 +30,7 @@ from octopon.core.users.sub.web_ui_settings.root import WebUiSettings
 _SIGN_IN_WITH: Final[dict[UserAuthMethod, str]] = {
     UserAuthMethod.LOCAL: "your password",
     UserAuthMethod.GOOGLE: "Google",
+    UserAuthMethod.APPLE: "Apple",
 }
 
 LOGGER = logging.getLogger(__name__)

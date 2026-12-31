@@ -121,7 +121,7 @@ describe("resetting a password, shown", () => {
     renderRoute(page, { path: PATH, wrapper: WithGoogleApple });
 
     expect(
-      await screen.findByText(/If you signed up with Google/),
+      await screen.findByText(/If you signed up with Google or Apple/),
     ).toBeInTheDocument();
   });
 

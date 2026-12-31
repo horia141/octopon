@@ -9,3 +9,4 @@ class UserAuthMethod(EnumValue):
 
     LOCAL = "local"
     GOOGLE = "google"
+    APPLE = "apple"

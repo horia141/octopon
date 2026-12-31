@@ -17,10 +17,15 @@ it.each([
     wrapper: WithGoogleApple,
   });
 
-  expect(screen.getByRole("link", { name: "Google" })).toHaveAttribute(
-    "href",
-    `/app/lifecycle/init/google/prepare?timezone=Europe%2FBucharest${query}`,
-  );
+  for (const [name, provider] of [
+    ["Google", "google"],
+    ["Apple", "apple"],
+  ]) {
+    expect(screen.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      `/app/lifecycle/init/${provider}/prepare?timezone=Europe%2FBucharest${query}`,
+    );
+  }
 });
 
 it("is not there where people only have a password", () => {

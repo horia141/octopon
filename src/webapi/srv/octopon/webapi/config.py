@@ -106,6 +106,11 @@ class OctoponWebApiProperties(ServiceProperties):
     google_client_id: str
     google_client_secret: str
     google_refresh_token_encryption_key: str
+    apple_team_id: str
+    apple_key_id: str
+    apple_services_id: str
+    apple_private_key: str
+    apple_refresh_token_encryption_key: str
 
 
 def build_web_api_properties(
@@ -139,6 +144,14 @@ def build_web_api_properties(
     google_client_secret = cast(str, os.getenv("GOOGLE_CLIENT_SECRET"))
     google_refresh_token_encryption_key = cast(
         str, os.getenv("GOOGLE_REFRESH_TOKEN_ENCRYPTION_KEY")
+    )
+
+    apple_team_id = cast(str, os.getenv("APPLE_TEAM_ID"))
+    apple_key_id = cast(str, os.getenv("APPLE_KEY_ID"))
+    apple_services_id = cast(str, os.getenv("APPLE_SERVICES_ID"))
+    apple_private_key = cast(str, os.getenv("APPLE_PRIVATE_KEY"))
+    apple_refresh_token_encryption_key = cast(
+        str, os.getenv("APPLE_REFRESH_TOKEN_ENCRYPTION_KEY")
     )
 
     # The fake key is in git, so with it anybody could sign in as anybody.
@@ -183,6 +196,11 @@ def build_web_api_properties(
         google_client_id=google_client_id,
         google_client_secret=google_client_secret,
         google_refresh_token_encryption_key=google_refresh_token_encryption_key,
+        apple_team_id=apple_team_id,
+        apple_key_id=apple_key_id,
+        apple_services_id=apple_services_id,
+        apple_private_key=apple_private_key,
+        apple_refresh_token_encryption_key=apple_refresh_token_encryption_key,
     )
 
 

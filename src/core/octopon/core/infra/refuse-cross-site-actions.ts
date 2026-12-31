@@ -1,6 +1,13 @@
 import { ReasonPhrases, StatusCodes } from "http-status-codes";
 import type { MiddlewareFunction } from "react-router";
 
+/**
+ * Where another site may post to us: Apple sends its sign-in back with a form
+ * post from its own site (`response_mode=form_post`). That route checks the
+ * state that our server signed instead.
+ */
+const CROSS_SITE_POSTS_ALLOWED = new Set(["/app/lifecycle/init/apple/ready"]);
+
 function isSafeMethod(method: string): boolean {
   return method === "GET" || method === "HEAD" || method === "OPTIONS";
 }
@@ -44,7 +51,11 @@ export const refuseCrossSiteActions: MiddlewareFunction<Response> = async (
   { request },
   next,
 ) => {
-  if (!isSafeMethod(request.method) && isCrossSiteRequest(request)) {
+  if (
+    !isSafeMethod(request.method) &&
+    !CROSS_SITE_POSTS_ALLOWED.has(new URL(request.url).pathname) &&
+    isCrossSiteRequest(request)
+  ) {
     throw new Response(ReasonPhrases.FORBIDDEN, {
       status: StatusCodes.FORBIDDEN,
     });

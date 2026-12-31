@@ -15,6 +15,10 @@ export default defineConfig({
   server: {
     // Only for this machine.
     host: "127.0.0.1",
+    // And through a tunnel, for who tries signing in with Apple.
+    allowedHosts: process.env.HOSTED_GLOBAL_WEBUI_URL
+      ? [new URL(process.env.HOSTED_GLOBAL_WEBUI_URL).hostname]
+      : [],
     port: process.env.PORT ? parseInt(process.env.PORT, 10) : undefined,
     strictPort: true,
   },

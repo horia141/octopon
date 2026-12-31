@@ -1,5 +1,6 @@
 """Tests for signing up, in and out, and for a forgotten password."""
 
+import json
 import re
 import urllib.parse
 import uuid
@@ -9,7 +10,7 @@ from playwright.sync_api import Page, Route, expect
 
 from itests.helpers import (
     CODE,
-    HAS_GOOGLE,
+    HAS_GOOGLE_APPLE,
     PASSWORD,
     VERIFIES,
     expect_signed_in,
@@ -103,7 +104,7 @@ def test_a_new_user_gets_nowhere_without_the_code(page: Page) -> None:
     expect(page.get_by_text("you are not in one yet")).to_be_visible()
 
 
-@pytest.mark.skipif(not HAS_GOOGLE, reason="The instance does not have Google")
+@pytest.mark.skipif(not HAS_GOOGLE_APPLE, reason="The instance has only passwords")
 def test_whoever_changes_their_mind_at_google_is_back_at_signing_in(page: Page) -> None:
     """The way there and back is the real one. Only the page of Google is not."""
     asked: list[dict[str, list[str]]] = []
@@ -133,3 +134,48 @@ def test_whoever_changes_their_mind_at_google_is_back_at_signing_in(page: Page) 
     [query] = asked
     assert query["response_type"] == ["code"]
     assert query["redirect_uri"][0].endswith("/app/lifecycle/init/google/ready")
+
+
+@pytest.mark.skipif(not HAS_GOOGLE_APPLE, reason="The instance has only passwords")
+def test_apple_can_send_somebody_back_with_a_form_of_its_own(page: Page) -> None:
+    """No other site may post to us. Again, only the page of Apple is not the real one."""
+
+    page.goto("/app/lifecycle/init/local/create-user")
+    wait_for_hydration(page)
+    ours = page.url
+
+    def leave(route: Route) -> None:
+        # Not as an answer that sends the browser on, as that cannot be stopped at Apple.
+        response = route.fetch(max_redirects=0)
+        apple = json.dumps(response.headers["location"])
+        headers = {**response.headers, "content-type": "text/html"}
+        del headers["location"]
+        route.fulfill(
+            status=200,
+            headers=headers,
+            body=f"<script>window.location.href = {apple}</script>",
+        )
+
+    def say_no(route: Route) -> None:
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(route.request.url).query)
+        assert query["response_mode"] == ["form_post"]
+        # The page that Apple knows is that of the hosted web UI. Here it is this one.
+        path = urllib.parse.urlparse(query["redirect_uri"][0]).path
+        ready = urllib.parse.urljoin(ours, path)
+        route.fulfill(
+            content_type="text/html",
+            body=f"""
+                <form method="post" action="{ready}">
+                  <input name="state" value="{query["state"][0]}">
+                  <input name="error" value="user_cancelled_authorize">
+                </form>
+                <script>document.forms[0].submit()</script>
+            """,
+        )
+
+    page.route("**/app/lifecycle/init/apple/prepare?*", leave)
+    page.route("https://appleid.apple.com/**", say_no)
+    page.get_by_role("link", name="Apple").click()
+
+    expect(page).to_have_url(re.compile("/app/lifecycle/login/local/login$"))
+    expect(page.get_by_role("button", name="Sign in")).to_be_visible()
