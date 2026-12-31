@@ -3,8 +3,14 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { CreateEmailVerificationAttemptArgs } from '../models/CreateEmailVerificationAttemptArgs';
+import type { CreateOrganisationArgs } from '../models/CreateOrganisationArgs';
+import type { CreateOrganisationResult } from '../models/CreateOrganisationResult';
+import type { FindOrganisationsArgs } from '../models/FindOrganisationsArgs';
+import type { FindOrganisationsResult } from '../models/FindOrganisationsResult';
 import type { InitCreateUserLocalArgs } from '../models/InitCreateUserLocalArgs';
 import type { InitCreateUserLocalResult } from '../models/InitCreateUserLocalResult';
+import type { LoadOrganisationArgs } from '../models/LoadOrganisationArgs';
+import type { LoadOrganisationResult } from '../models/LoadOrganisationResult';
 import type { LoadTopLevelInfoArgs } from '../models/LoadTopLevelInfoArgs';
 import type { LoadTopLevelInfoResult } from '../models/LoadTopLevelInfoResult';
 import type { LoginLocalArgs } from '../models/LoginLocalArgs';
@@ -88,6 +94,90 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/verify-email-verification-attempt',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Create an organisation, which whoever creates it is then the owner of.
+     * @param requestBody The input data
+     * @returns CreateOrganisationResult Successful response
+     * @throws ApiError
+     */
+    public createOrganisation(
+        requestBody?: CreateOrganisationArgs,
+    ): CancelablePromise<CreateOrganisationResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/create-organisation',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find the organisations that whoever asks is in.
+     * @param requestBody The input data
+     * @returns FindOrganisationsResult Successful response
+     * @throws ApiError
+     */
+    public findOrganisations(
+        requestBody?: FindOrganisationsArgs,
+    ): CancelablePromise<FindOrganisationsResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/find-organisations',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load an organisation, and what whoever asks may do there.
+     * @param requestBody The input data
+     * @returns LoadOrganisationResult Successful response
+     * @throws ApiError
+     */
+    public loadOrganisation(
+        requestBody?: LoadOrganisationArgs,
+    ): CancelablePromise<LoadOrganisationResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-organisation',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

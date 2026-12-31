@@ -18,6 +18,11 @@ from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.telemetry.log_context import LogIdentity
 from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
+from jupiter.framework.use_case import (
+    UnavailableForContextError,
+    mutation_use_case,
+    readonly_use_case,
+)
 from jupiter.framework.use_case_io import (
     UseCaseArgsBase,
     UseCaseResultBase,
@@ -49,8 +54,15 @@ from octopon.core.config import (
     OctoponLoggedInMutationUseCase,
     OctoponLoggedInReadonlyContext,
     OctoponLoggedInReadonlyUseCase,
+    OctoponOrganisationArgs,
+    OctoponOrganisationMutationContext,
+    OctoponOrganisationMutationUseCase,
+    OctoponOrganisationReadonlyContext,
+    OctoponOrganisationReadonlyUseCase,
     OctoponTransactionalLoggedInMutationUseCase,
     OctoponTransactionalLoggedInReadOnlyUseCase,
+    OctoponTransactionalOrganisationMutationUseCase,
+    OctoponTransactionalOrganisationReadOnlyUseCase,
     build_global_properties,
     load_config_project_env,
 )
@@ -63,6 +75,12 @@ from octopon.core.testing.config import (
 from octopon.core.testing.world import MakeWorld, World
 from octopon.core.universe import Universe
 from octopon.core.users.root import UserEmailNotVerifiedError, UserNotFoundError
+from octopon.core.users.sub.organisation.root import (
+    Organisation,
+    OrganisationNotFoundError,
+)
+from octopon.core.users.sub.organisation.sub.membership.role import OrganisationRole
+from octopon.core.users.sub.organisation.sub.membership.root import Membership
 
 _CRON = OctoponComponentProperties.for_cron(
     AppComponent("CleanUp"), AppVersion("1.0.0")
@@ -267,6 +285,67 @@ class _TransactionalReadonlyUseCase(
         return _WhoResult(context.as_str())
 
 
+@use_case_args
+class _WhereArgs(OctoponOrganisationArgs):
+    """Which organisation."""
+
+
+class _OrganisationMutationUseCase(
+    OctoponOrganisationMutationUseCase[_WhereArgs, _WhoResult]
+):
+    async def _perform_mutation(
+        self,
+        progress_reporter: ProgressReporter,
+        context: OctoponOrganisationMutationContext,
+        args: _WhereArgs,
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+class _TransactionalOrganisationMutationUseCase(
+    OctoponTransactionalOrganisationMutationUseCase[_WhereArgs, _WhoResult]
+):
+    async def _perform_transactional_mutation(
+        self,
+        uow: DomainUnitOfWork,
+        progress_reporter: ProgressReporter,
+        context: OctoponOrganisationMutationContext,
+        args: _WhereArgs,
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+class _OrganisationReadonlyUseCase(
+    OctoponOrganisationReadonlyUseCase[_WhereArgs, _WhoResult]
+):
+    async def _execute(
+        self, context: OctoponOrganisationReadonlyContext, args: _WhereArgs
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+class _TransactionalOrganisationReadonlyUseCase(
+    OctoponTransactionalOrganisationReadOnlyUseCase[_WhereArgs, _WhoResult]
+):
+    async def _perform_transactional_read(
+        self,
+        uow: DomainUnitOfWork,
+        context: OctoponOrganisationReadonlyContext,
+        args: _WhereArgs,
+    ) -> _WhoResult:
+        return _WhoResult(context.as_str())
+
+
+@mutation_use_case(OrganisationRole.OWNER)
+class _OwnerMutationUseCase(_OrganisationMutationUseCase):
+    """Only for owners."""
+
+
+@readonly_use_case([OrganisationRole.MEMBER, OrganisationRole.OWNER])
+class _OwnerReadonlyUseCase(_OrganisationReadonlyUseCase):
+    """Only for owners too, who are the ones that have both."""
+
+
 class _CleanUpUseCase(OctoponBackgroundMutationUseCase[_WhoArgs, _WhoResult]):
     async def _execute(
         self, context: OctoponBackgroundMutationContext, args: _WhoArgs
@@ -356,6 +435,86 @@ async def test_a_user_who_is_not_there_can_do_nothing(world: World, kind: Any) -
         await world.execute(kind, _WhoArgs(), as_user=EntityId("77"))
 
 
+_FOR_MEMBERS = [
+    _OrganisationMutationUseCase,
+    _TransactionalOrganisationMutationUseCase,
+    _OrganisationReadonlyUseCase,
+    _TransactionalOrganisationReadonlyUseCase,
+]
+_FOR_OWNERS = [_OwnerMutationUseCase, _OwnerReadonlyUseCase]
+
+
+@pytest.mark.parametrize("kind", [*_FOR_MEMBERS, *_FOR_OWNERS])
+async def test_something_is_done_in_the_organisation_that_it_is_about(
+    world: World, kind: Any
+) -> None:
+    """Which each request says, so that somebody can work in two of them at once."""
+    use_case = world.use_case(kind)
+    for name in ("Analytical Engines", "Looms"):
+        organisation = await world.create_organisation(name)
+        result = await world.execute(kind, _WhereArgs(organisation))
+        assert result == _WhoResult(
+            f"user:{world.user_ref_id}+organisation:{organisation}"
+        )
+    # The use case is there for all requests, so it knows of none of them.
+    assert not hasattr(use_case, "_organisation_ref_id")
+
+
+async def test_a_mutation_is_recorded_for_the_organisation(world: World) -> None:
+    """And for who made it."""
+    organisation = await world.create_organisation()
+    kind = _OrganisationMutationUseCase
+    await world.execute(kind, _WhereArgs(organisation))
+    who = f"user:{world.user_ref_id}+organisation:{organisation}"
+    record = await _record_of(world, kind, who)
+    assert record.args == {"organisation_ref_id": organisation.as_int()}
+
+
+@pytest.mark.parametrize("kind", [*_FOR_MEMBERS, *_FOR_OWNERS])
+async def test_an_organisation_does_not_exist_for_who_is_not_in_it(
+    world: World, kind: Any
+) -> None:
+    """Whatever they are elsewhere."""
+    bob = await world.sign_up(EmailAddress("bob@example.com"))
+    await world.create_organisation(owner=bob)
+    organisation = await world.create_organisation()
+    with pytest.raises(OrganisationNotFoundError):
+        await world.execute(kind, _WhereArgs(organisation), as_user=bob)
+    with pytest.raises(OrganisationNotFoundError):
+        await world.execute(kind, _WhereArgs(EntityId("77")))
+
+
+async def test_a_role_and_a_membership_count_from_the_next_request(
+    world: World,
+) -> None:
+    """Whether somebody gets them or loses them."""
+    bob = await world.sign_up(EmailAddress("bob@example.com"))
+    organisation = await world.create_organisation()
+    args = _WhereArgs(organisation)
+
+    async def can(kind: Any) -> bool:
+        try:
+            await world.execute(kind, args, as_user=bob)
+        except (OrganisationNotFoundError, UnavailableForContextError):
+            return False
+        return True
+
+    async def lose_membership() -> None:
+        async with world.uow() as uow:
+            repository = uow.get_for(Membership)
+            [membership] = await repository.find_all_generic(user_ref_id=[bob])
+            await repository.remove(world.domain_context(), membership.ref_id)
+
+    await world.add_member(organisation, bob, OrganisationRole.MEMBER)
+    assert [await can(kind) for kind in _FOR_MEMBERS] == [True] * 4
+    assert [await can(kind) for kind in _FOR_OWNERS] == [False] * 2
+    await lose_membership()
+    await world.add_member(organisation, bob, OrganisationRole.OWNER)
+    assert [await can(kind) for kind in _FOR_OWNERS] == [True] * 2
+    await lose_membership()
+    assert [await can(kind) for kind in _FOR_MEMBERS] == [False] * 4
+
+
 async def test_a_background_job_is_recorded_for_the_system(world: World) -> None:
     """Under the name of the job. It runs every hour, unless it says otherwise."""
     assert await world.execute(_CleanUpUseCase, _WhoArgs()) == _WhoResult("system")
@@ -381,13 +540,36 @@ async def _record_of(world: World, kind: Any, who: str) -> MutationInvocationRec
 
 
 async def test_the_logs_know_who_is_logged_in(world: World) -> None:
-    """By their id alone. Nothing else can be asked of them yet."""
+    """By their id alone. A role cannot be asked of them, as they only have one somewhere."""
     user = await world.user()
     for context in (
         OctoponLoggedInMutationContext(Mock(), Mock(), user),
         OctoponLoggedInReadonlyContext(Mock(), user),
     ):
         assert context.log_identity() == LogIdentity(user_id=str(user.ref_id))
+        assert context.allows(None) is None
+        with pytest.raises(Exception, match="Invalid filter type"):
+            context.allows([OrganisationRole.MEMBER])
+
+
+async def test_the_logs_know_which_organisation_something_is_done_in(
+    world: World,
+) -> None:
+    """By its id alone. Only a role can be asked of its member."""
+    user = await world.user()
+    ref_id = await world.create_organisation()
+    async with world.uow() as uow:
+        organisation = await uow.get_for(Organisation).load_by_id(ref_id)
+        [membership] = await uow.get_for(Membership).find_all(ref_id)
+    for context in (
+        OctoponOrganisationMutationContext(
+            Mock(), Mock(), user, organisation, membership
+        ),
+        OctoponOrganisationReadonlyContext(Mock(), user, organisation, membership),
+    ):
+        assert context.log_identity() == LogIdentity(
+            user_id=str(user.ref_id), tags={"organisation_id": str(ref_id)}
+        )
         assert context.allows(None) is None
         with pytest.raises(Exception, match="Invalid filter type"):
             context.allows([Env.LOCAL])

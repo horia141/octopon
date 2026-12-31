@@ -1,9 +1,14 @@
+import AppsIcon from "@mui/icons-material/AppsOutlined";
 import { Box, useMediaQuery, useTheme } from "@mui/material";
 import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
 import { makeRootErrorBoundary } from "@octopon/core/infra/component/error-boundary";
 import { NestedOutlet } from "@octopon/core/infra/component/layout/nested-outlet";
 import { StrataColumnsShell } from "@octopon/core/infra/component/layout/strata-columns-shell";
 import { NavigationProgress } from "@octopon/core/infra/component/navigation-progress";
+import {
+  type ShellMenu,
+  ShellMenuContext,
+} from "@octopon/core/infra/component/shell/shell-menu-context";
 import { StrataBreadcrumb } from "@octopon/core/infra/component/shell/strata-breadcrumb";
 import { StrataColumnMap } from "@octopon/core/infra/component/shell/strata-column-map";
 import { StrataDrawer } from "@octopon/core/infra/component/shell/strata-drawer";
@@ -17,10 +22,17 @@ import {
   readExpandedRail,
   useExpandedRail,
 } from "@octopon/core/infra/component/use-expanded-rail";
-import { TopLevelInfoContext } from "@octopon/core/infra/top-level-context";
+import { handleLoaderApiError } from "@octopon/core/infra/errors.server";
+import { organisationHome } from "@octopon/core/infra/routes";
+import {
+  type OwnOrganisation,
+  TopLevelInfoContext,
+} from "@octopon/core/infra/top-level-context";
+import { useCurrentOrganisation } from "@octopon/core/users/sub/organisation/current-organisation";
+import { loadLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
 import { useMemo, useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
-import { redirectDocument, useLoaderData } from "react-router";
+import { redirectDocument, useLoaderData, useLocation } from "react-router";
 
 import { logoutAndRedirectToLogin } from "~/routes/app/lifecycle/logout.server";
 
@@ -35,17 +47,58 @@ export async function loader({ request }: LoaderFunctionArgs) {
     throw redirectDocument("/app/lifecycle/email-verification/verify");
   }
 
+  try {
+    const { entries } = await apiClient.useCase.findOrganisations({});
+    const cookies = request.headers.get("Cookie");
+    return {
+      user: { name: user.name, email_address: user.email_address },
+      organisations: entries.map(({ organisation, role }) => ({
+        ref_id: organisation.ref_id,
+        name: organisation.name,
+        role,
+      })),
+      lastOrganisationId: await loadLastOrganisation(cookies),
+      expandedRail: readExpandedRail(cookies),
+    };
+  } catch (error) {
+    handleLoaderApiError(error);
+  }
+}
+
+/** Where somebody can go from here, and what they can make. */
+function shellMenuOf(organisation: OwnOrganisation | null): ShellMenu {
   return {
-    user: { name: user.name, email_address: user.email_address },
-    expandedRail: readExpandedRail(request.headers.get("Cookie")),
+    entries:
+      organisation === null
+        ? []
+        : [
+            {
+              label: "Apps",
+              to: organisationHome(organisation.ref_id),
+              icon: AppsIcon,
+            },
+          ],
+    ownEntries: [],
+    newEntries: [{ label: "Organisation", to: "/app/organisations/new" }],
   };
 }
 
 /** What is around every page of somebody who is signed in. */
 export default function SignedIn() {
-  const { user, expandedRail } = useLoaderData<typeof loader>();
+  const { user, organisations, lastOrganisationId, expandedRail } =
+    useLoaderData<typeof loader>();
+  const { pathname } = useLocation();
   const theme = useTheme();
-  const topLevelInfo = useMemo(() => ({ user }), [user]);
+  const organisation = useCurrentOrganisation(
+    organisations,
+    pathname,
+    lastOrganisationId,
+  );
+  const topLevelInfo = useMemo(
+    () => ({ user, organisations, organisation }),
+    [user, organisations, organisation],
+  );
+  const shellMenu = useMemo(() => shellMenuOf(organisation), [organisation]);
 
   // On a small screen there is one column at a time, with its own top bar and a
   // drawer in place of the rail.
@@ -62,39 +115,41 @@ export default function SignedIn() {
 
   return (
     <TopLevelInfoContext.Provider value={topLevelInfo}>
-      <StrataColumnsShell offsetLeft={phone ? 0 : railWidth} phone={phone}>
-        <SmartAppBar compact={phone}>
-          <NavigationProgress />
+      <ShellMenuContext.Provider value={shellMenu}>
+        <StrataColumnsShell offsetLeft={phone ? 0 : railWidth} phone={phone}>
+          <SmartAppBar compact={phone}>
+            <NavigationProgress />
+            {phone ? (
+              <StrataPhoneLead onOpenDrawer={() => setShowDrawer(true)} />
+            ) : (
+              <>
+                <Box sx={{ width: "9rem", flexShrink: 0, display: "flex" }}>
+                  <Title />
+                </Box>
+                <Box sx={{ flex: 1, minWidth: 0, display: "flex", ml: 2 }}>
+                  <StrataBreadcrumb />
+                </Box>
+                <StrataColumnMap />
+              </>
+            )}
+          </SmartAppBar>
+
           {phone ? (
-            <StrataPhoneLead onOpenDrawer={() => setShowDrawer(true)} />
+            <StrataDrawer
+              open={showDrawer}
+              onClose={() => setShowDrawer(false)}
+            />
           ) : (
-            <>
-              <Box sx={{ width: "9rem", flexShrink: 0, display: "flex" }}>
-                <Title />
-              </Box>
-              <Box sx={{ flex: 1, minWidth: 0, display: "flex", ml: 2 }}>
-                <StrataBreadcrumb />
-              </Box>
-              <StrataColumnMap />
-            </>
+            <StrataRail
+              expanded={railExpanded}
+              canExpand={roomForExpandedRail}
+              onToggleExpanded={toggleRailExpanded}
+            />
           )}
-        </SmartAppBar>
 
-        {phone ? (
-          <StrataDrawer
-            open={showDrawer}
-            onClose={() => setShowDrawer(false)}
-          />
-        ) : (
-          <StrataRail
-            expanded={railExpanded}
-            canExpand={roomForExpandedRail}
-            onToggleExpanded={toggleRailExpanded}
-          />
-        )}
-
-        <NestedOutlet />
-      </StrataColumnsShell>
+          <NestedOutlet />
+        </StrataColumnsShell>
+      </ShellMenuContext.Provider>
     </TopLevelInfoContext.Provider>
   );
 }

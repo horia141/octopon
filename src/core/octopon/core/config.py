@@ -1,14 +1,16 @@
 """Configuration for the ThoughtForge app."""
 
 import abc
+import copy
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Generic, TypeVar, cast
+from typing import Generic, Self, TypeVar, cast
 
 import dotenv
 from jupiter.framework.auth.auth_token import AuthToken
+from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.trace_id import TraceId
 from jupiter.framework.component_properties import ComponentProperties
 from jupiter.framework.context import DomainContext
@@ -34,7 +36,11 @@ from jupiter.framework.use_case import (
     TransactionalLoggedInReadOnlyUseCase,
     background_mutation_use_case,
 )
-from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
+from jupiter.framework.use_case_io import (
+    UseCaseArgsBase,
+    UseCaseResultBase,
+    use_case_args,
+)
 from jupiter.framework.utils.find_up_the_dir_tree import find_up_the_dir_tree
 from jupiter.framework.value import EnumValue
 from octopon.core.app import (
@@ -52,6 +58,12 @@ from octopon.core.instance import Instance
 from octopon.core.universe import Universe
 from octopon.core.users.root import User, UserEmailNotVerifiedError
 from octopon.core.users.sub.email_verification.email_sender import EmailSender
+from octopon.core.users.sub.organisation.root import (
+    Organisation,
+    OrganisationNotFoundError,
+)
+from octopon.core.users.sub.organisation.sub.membership.role import OrganisationRole
+from octopon.core.users.sub.organisation.sub.membership.root import Membership
 
 _UseCaseArgsT = TypeVar("_UseCaseArgsT", bound=UseCaseArgsBase)
 _UseCaseResultT = TypeVar("_UseCaseResultT", bound=UseCaseResultBase | None)
@@ -228,16 +240,32 @@ class OctoponLoggedInSession(LoggedInSession):
     """A ThoughtForge specific logged in use case session."""
 
 
+@use_case_args
+class OctoponOrganisationArgs(UseCaseArgsBase):
+    """The args of a use case about an organisation, which says which one in each request."""
+
+    organisation_ref_id: EntityId
+
+
+_OrganisationArgsT = TypeVar("_OrganisationArgsT", bound=OctoponOrganisationArgs)
+
+
 def _first_unmet(
     only_for: list[EnumValue | list[EnumValue]] | None,
+    role: OrganisationRole | None = None,
 ) -> EnumValue | None:
     """The first thing a use case needs of who is logged in that is not there.
 
-    Nothing can be asked of them yet, as there are no roles or features. So a use
-    case that does ask for something is an error, and not one that all may use.
+    A list in `only_for` is a group of them, all of which are needed too. There is
+    a role only in an organisation. So a use case that asks for one, and is not
+    about an organisation, is an error, and not one that all may use.
     """
-    if only_for:
-        raise Exception(f"Invalid filter type: {type(only_for[0])}")
+    for filter_val in only_for or []:
+        for needed in filter_val if isinstance(filter_val, list) else [filter_val]:
+            if role is None or not isinstance(needed, OrganisationRole):
+                raise Exception(f"Invalid filter type: {type(needed)}")
+            if not role.is_enough_for(needed):
+                return needed
     return None
 
 
@@ -252,6 +280,25 @@ async def _load_logged_in_user(ports: OctoponPorts, auth_token: AuthToken) -> Us
     if not user.verified:
         raise UserEmailNotVerifiedError("Verify the email address first")
     return user
+
+
+async def _load_organisation(
+    ports: OctoponPorts, user: User, organisation_ref_id: EntityId
+) -> tuple[Organisation, Membership]:
+    """The organisation that a use case is about, and the membership of who it runs for.
+
+    To whoever is not in it, it does not exist.
+    """
+    async with ports.domain_storage_engine.get_unit_of_work() as uow:
+        memberships = await uow.get_for(Membership).find_all_generic(
+            parent_ref_id=organisation_ref_id, user_ref_id=[user.ref_id]
+        )
+        if not memberships:
+            raise OrganisationNotFoundError(
+                f"Organisation with id {organisation_ref_id} does not exist"
+            )
+        organisation = await uow.get_for(Organisation).load_by_id(organisation_ref_id)
+    return organisation, memberships[0]
 
 
 @dataclass(frozen=True)
@@ -327,6 +374,56 @@ class OctoponLoggedInReadonlyContext(LoggedInReadonlyContext):
     ) -> EnumValue | None:
         """The first of what the use case needs that the user lacks."""
         return _first_unmet(only_for)
+
+
+@dataclass(frozen=True)
+class OctoponOrganisationMutationContext(OctoponLoggedInMutationContext):
+    """The context of a mutation use case about an organisation, for one of its members."""
+
+    organisation: Organisation
+    membership: Membership
+
+    def as_str(self) -> str:
+        """The string representation of the context."""
+        return f"{super().as_str()}+organisation:{self.organisation.ref_id}"
+
+    def log_identity(self) -> LogIdentity | None:
+        """The user this runs for and the organisation it is about, by their ids alone."""
+        return LogIdentity(
+            user_id=str(self.user.ref_id),
+            tags={"organisation_id": str(self.organisation.ref_id)},
+        )
+
+    def allows(
+        self, only_for: list[EnumValue | list[EnumValue]] | None
+    ) -> EnumValue | None:
+        """The first of what the use case needs that the member lacks."""
+        return _first_unmet(only_for, self.membership.role)
+
+
+@dataclass(frozen=True)
+class OctoponOrganisationReadonlyContext(OctoponLoggedInReadonlyContext):
+    """The context of a readonly use case about an organisation, for one of its members."""
+
+    organisation: Organisation
+    membership: Membership
+
+    def as_str(self) -> str:
+        """The string representation of the context."""
+        return f"{super().as_str()}+organisation:{self.organisation.ref_id}"
+
+    def log_identity(self) -> LogIdentity | None:
+        """The user this runs for and the organisation it is about, by their ids alone."""
+        return LogIdentity(
+            user_id=str(self.user.ref_id),
+            tags={"organisation_id": str(self.organisation.ref_id)},
+        )
+
+    def allows(
+        self, only_for: list[EnumValue | list[EnumValue]] | None
+    ) -> EnumValue | None:
+        """The first of what the use case needs that the member lacks."""
+        return _first_unmet(only_for, self.membership.role)
 
 
 class OctoponGuestMutationUseCase(
@@ -455,6 +552,139 @@ class OctoponTransactionalLoggedInReadOnlyUseCase(
     Generic[_UseCaseArgsT, _UseCaseResultT],
 ):
     """A command that does some sort of read in the app transactionally, and assumes a logged-in user."""
+
+
+class _AboutAnOrganisation:
+    """What the use cases about an organisation have in common."""
+
+    _organisation_ref_id: EntityId
+
+    def _about(self, args: OctoponOrganisationArgs) -> Self:
+        """The same use case, which knows what organisation this request is about.
+
+        The framework builds a context without the args. The use case itself is
+        there for all requests, so what one of them is about goes in a copy.
+        """
+        use_case = copy.copy(self)
+        use_case._organisation_ref_id = args.organisation_ref_id
+        return use_case
+
+
+class OctoponOrganisationMutationUseCase(
+    _AboutAnOrganisation,
+    LoggedInMutationUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponOrganisationMutationContext,
+        _OrganisationArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_OrganisationArgsT, _UseCaseResultT],
+):
+    """A command that does some sort of mutation in an organisation, for one of its members."""
+
+    async def execute(
+        self, session: OctoponLoggedInSession, args: _OrganisationArgsT
+    ) -> tuple[OctoponOrganisationMutationContext, _UseCaseResultT]:
+        """Execute the command's action."""
+        return await super(
+            OctoponOrganisationMutationUseCase, self._about(args)
+        ).execute(session, args)
+
+    async def _construct_context(
+        self, auth_token: AuthToken, domain_context: DomainContext
+    ) -> OctoponOrganisationMutationContext:
+        """Build a context here."""
+        user = await _load_logged_in_user(self._ports, auth_token)
+        organisation, membership = await _load_organisation(
+            self._ports, user, self._organisation_ref_id
+        )
+
+        return OctoponOrganisationMutationContext(
+            auth_token=auth_token,
+            domain_context=domain_context,
+            user=user,
+            organisation=organisation,
+            membership=membership,
+        )
+
+
+class OctoponTransactionalOrganisationMutationUseCase(
+    OctoponOrganisationMutationUseCase[_OrganisationArgsT, _UseCaseResultT],
+    TransactionalLoggedInMutationUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponOrganisationMutationContext,
+        _OrganisationArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_OrganisationArgsT, _UseCaseResultT],
+):
+    """A command that does some sort of mutation in an organisation transactionally, for one of its members."""
+
+
+class OctoponOrganisationReadonlyUseCase(
+    _AboutAnOrganisation,
+    LoggedInReadonlyUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponOrganisationReadonlyContext,
+        _OrganisationArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_OrganisationArgsT, _UseCaseResultT],
+):
+    """A command that does some sort of read in an organisation, for one of its members."""
+
+    async def execute(
+        self, session: OctoponLoggedInSession, args: _OrganisationArgsT
+    ) -> tuple[OctoponOrganisationReadonlyContext, _UseCaseResultT]:
+        """Execute the command's action."""
+        return await super(
+            OctoponOrganisationReadonlyUseCase, self._about(args)
+        ).execute(session, args)
+
+    async def _construct_context(
+        self, auth_token: AuthToken
+    ) -> OctoponOrganisationReadonlyContext:
+        """Build a context here."""
+        user = await _load_logged_in_user(self._ports, auth_token)
+        organisation, membership = await _load_organisation(
+            self._ports, user, self._organisation_ref_id
+        )
+
+        return OctoponOrganisationReadonlyContext(
+            auth_token=auth_token,
+            user=user,
+            organisation=organisation,
+            membership=membership,
+        )
+
+
+class OctoponTransactionalOrganisationReadOnlyUseCase(
+    OctoponOrganisationReadonlyUseCase[_OrganisationArgsT, _UseCaseResultT],
+    TransactionalLoggedInReadOnlyUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponOrganisationReadonlyContext,
+        _OrganisationArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_OrganisationArgsT, _UseCaseResultT],
+):
+    """A command that does some sort of read in an organisation transactionally, for one of its members."""
 
 
 @background_mutation_use_case("0 * * * *")

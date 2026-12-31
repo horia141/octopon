@@ -1,3 +1,11 @@
+import { z } from "zod";
+
+/**
+ * The id of something in an address. Anything else there is the address of
+ * nothing, which the server has no answer for.
+ */
+export const RefIdSchema = z.string().regex(/^\d{1,9}$/);
+
 // What the addresses of the pages of who is signed in are made of. They start
 // with `/app`, and those of an organisation with `/app/organisations/12`.
 const PLACE = /^(\/app(?:\/organisations\/[^/]+)?\/[^/]+)(?:\/[^/]+)?/;
@@ -10,4 +18,15 @@ export function extractTrunkFromPath(path: string): string {
 /** The address of the item an address is in: `…/apps/7` for `…/apps/7/settings`. */
 export function extractBranchFromPath(path: string): string {
   return PLACE.exec(path)?.[0] ?? path;
+}
+
+/** The id of the organisation that an address is in, or null if it is in none. */
+export function extractOrganisationFromPath(path: string): string | null {
+  const id = /^\/app\/organisations\/([^/]+)/.exec(path)?.[1] ?? null;
+  return id === "new" ? null : id;
+}
+
+/** Where somebody gets when they go to an organisation: its apps. */
+export function organisationHome(refId: string): string {
+  return `/app/organisations/${refId}/apps`;
 }

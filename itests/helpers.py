@@ -68,3 +68,13 @@ def sign_up(page: Page, name: str, address: str | None = None) -> str:
     )
     page.get_by_role("button", name="Sign up").click()
     return address
+
+
+def sign_up_and_go_on(page: Page, name: str) -> str:
+    """Sign up as somebody new, up to the page that they start on. Gives their address."""
+    address = sign_up(page, name)
+    recovery_token(page)
+    go_on(page)
+    expect(page.get_by_text("you are not in one yet")).to_be_visible()
+    wait_for_hydration(page)
+    return address

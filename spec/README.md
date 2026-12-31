@@ -3,7 +3,7 @@
 ThoughtForge is one tool to build, iterate on and operate software with AI agents, from a living
 spec that a person or a team owns. It is for people who are not experts too.
 
-Nothing of it is built yet. Each [change](../changes/README.md) adds its part here once it is
+Little of it is built yet. Each [change](../changes/README.md) adds its part here once it is
 approved.
 
 ## Users
@@ -40,7 +40,6 @@ What must always be true.
 - An organisation always has an owner. The last one cannot leave, be removed or become a member,
   also when two people try at the same moment (planned, 0003)
 - Someone who is not in an organisation cannot tell that it, or anything in it, exists
-  (planned, 0003)
 - An address cannot be invited if it is a member already, has a pending invite to the same
   organisation, or belongs to a closed account (planned, 0003)
 - An invite can only be used by an account with its email address, and a verified one where

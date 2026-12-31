@@ -4,7 +4,11 @@ import { createMemoryRouter, data, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { GlobalPropertiesContext } from "#/core/config-client";
-import { makeRootErrorBoundary } from "#/core/infra/component/error-boundary";
+import {
+  makeLeafErrorBoundary,
+  makeRootErrorBoundary,
+  makeTrunkErrorBoundary,
+} from "#/core/infra/component/error-boundary";
 import { Providers } from "#/core/testing/render";
 
 const ErrorBoundary = makeRootErrorBoundary({
@@ -80,5 +84,35 @@ describe("makeRootErrorBoundary", () => {
     show("a string");
 
     expect(await screen.findByText("Unknown error!")).toBeTruthy();
+  });
+});
+
+describe("makeTrunkErrorBoundary", () => {
+  const TrunkErrorBoundary = makeTrunkErrorBoundary("Apps", {
+    notFound: () => "There is no such place",
+    error: () => "Could not load the apps",
+  });
+
+  it("says it in the column of the place", async () => {
+    show(data(null, { status: 404 }), Env.PRODUCTION, TrunkErrorBoundary);
+
+    expect(await screen.findByText("There is no such place")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Apps" })).toBeTruthy();
+  });
+});
+
+describe("makeLeafErrorBoundary", () => {
+  const LeafErrorBoundary = makeLeafErrorBoundary("/apps", {
+    error: () => "Could not create the app",
+  });
+
+  it("says it in a column that can be closed", async () => {
+    show(new Error("a bug"), Env.PRODUCTION, LeafErrorBoundary);
+
+    expect(await screen.findByText("Could not create the app")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Close" })).toHaveAttribute(
+      "href",
+      "/apps",
+    );
   });
 });

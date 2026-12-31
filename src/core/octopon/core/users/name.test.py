@@ -23,3 +23,10 @@ def test_a_name_is_not_empty() -> None:
     """Spaces alone do not make one."""
     with pytest.raises(InputValidationError):
         read(UserName, "   ")
+
+
+def test_a_name_has_to_fit_where_it_is_kept() -> None:
+    """In a hundred characters."""
+    assert stored_and_read_back(UserName("a" * 100)) == UserName("a" * 100)
+    with pytest.raises(InputValidationError, match="at most 100 characters"):
+        read(UserName, "a" * 101)
