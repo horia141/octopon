@@ -1,0 +1,23 @@
+"""Tests for a user."""
+
+from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
+from octopon.core.common.email_address import EmailAddress
+from octopon.core.common.timezone import Timezone
+from octopon.core.testing.config import make_domain_context
+from octopon.core.users.name import UserName
+from octopon.core.users.root import User
+
+
+def test_a_user_starts_with_what_they_signed_up_with() -> None:
+    """At the time that they did."""
+    user = User.new_user(
+        make_domain_context(),
+        email_address=EmailAddress("ada@example.com"),
+        name=UserName("Ada"),
+        timezone=Timezone("Europe/London"),
+    )
+
+    assert user.email_address == EmailAddress("ada@example.com")
+    assert user.name == UserName("Ada")
+    assert user.timezone == Timezone("Europe/London")
+    assert user.created_time == DEFAULT_TEST_TIME

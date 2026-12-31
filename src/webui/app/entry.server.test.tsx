@@ -2,11 +2,13 @@
 import type { PassThrough } from "node:stream";
 
 import { registerApiClients } from "@octopon/core/infra/api-clients.server";
+import { AUTH_TOKEN_NAME } from "@octopon/core/infra/names";
 import { renderToPipeableStream } from "react-dom/server";
 import type { EntryContext } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import handleRequest, { streamTimeout } from "~/entry.server";
+import { commitSession, getSession } from "~/sessions";
 
 vi.mock("react-dom/server", () => ({ renderToPipeableStream: vi.fn() }));
 vi.mock("@octopon/core/infra/api-clients.server", () => ({
@@ -21,7 +23,11 @@ vi.mock("@octopon/core/config-server", () => ({
   },
 }));
 vi.mock("~/logic/config.server", () => ({
-  SERVICE_PROPERTIES: { webApiServerUrl: "http://webapi:8104" },
+  SERVICE_PROPERTIES: {
+    webApiServerUrl: "http://webapi:8104",
+    sessionCookieSecure: true,
+    sessionCookieSecret: "test-secret",
+  },
 }));
 
 // Before the setup resets the fakes after the first test.
@@ -60,8 +66,22 @@ describe("the server's entry to the web UI", () => {
     vi.useRealTimers();
   });
 
-  it("says where the web API is", () => {
-    expect(registered).toEqual([[{ webApiServerUrl: "http://webapi:8104" }]]);
+  it("says where the web API is, who is signed in, and where to do that", async () => {
+    const [[adapter]] = registered;
+    const session = await getSession(null);
+    session.set(AUTH_TOKEN_NAME, "t");
+    const cookie = (await commitSession(session)).split(";")[0];
+
+    expect(adapter.webApiServerUrl).toBe("http://webapi:8104");
+    expect(adapter.loginPath).toBe("/app/lifecycle/login/local/login");
+    expect(
+      await adapter.getAuthToken(
+        new Request("http://site/", { headers: { Cookie: cookie } }),
+      ),
+    ).toBe("t");
+    expect(
+      await adapter.getAuthToken(new Request("http://site/")),
+    ).toBeUndefined();
   });
 
   it("gives a page in UTF-8, and says which instance it is from", async () => {

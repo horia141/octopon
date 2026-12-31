@@ -49,7 +49,8 @@ function program(name, { folder, main, code, variables }) {
     cwd: folder,
     interpreter: "none",
     script: "python",
-    args: ["-m", "watchfiles", main, ".", ...code],
+    // Only Python, as the core has the TypeScript of the sites too.
+    args: ["-m", "watchfiles", "--filter", "python", main, ".", ...code],
     ...logs(name),
     // Only watchfiles is told to stop, and it stops the program. It gives that 5 seconds.
     treekill: false,

@@ -3,6 +3,7 @@ import { PassThrough } from "node:stream";
 import { GLOBAL_PROPERTIES } from "@octopon/core/config-server";
 import { registerApiClients } from "@octopon/core/infra/api-clients.server";
 import {
+  AUTH_TOKEN_NAME,
   ENV_HEADER,
   INSTANCE_HEADER,
   UNIVERSE_HEADER,
@@ -14,9 +15,17 @@ import type { EntryContext } from "react-router";
 import { ServerRouter } from "react-router";
 
 import { SERVICE_PROPERTIES } from "~/logic/config.server";
+import { getSession } from "~/sessions";
 
 // Tell core how this site builds an API client.
-registerApiClients({ webApiServerUrl: SERVICE_PROPERTIES.webApiServerUrl });
+registerApiClients({
+  webApiServerUrl: SERVICE_PROPERTIES.webApiServerUrl,
+  getAuthToken: async (request) => {
+    const session = await getSession(request.headers.get("Cookie"));
+    return session.get(AUTH_TOKEN_NAME);
+  },
+  loginPath: "/app/lifecycle/login/local/login",
+});
 
 // What a page still waits for after this long is given up on. The page itself gets a little
 // longer, so that React does not cut a stream that is within its budget.

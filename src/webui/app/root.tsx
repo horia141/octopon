@@ -23,9 +23,10 @@ import {
 import { useColorScheme } from "@octopon/core/infra/component/use-color-scheme";
 import { FrontDoorInfoContext } from "@octopon/core/infra/frontdoor-info-context";
 import { readOsColorScheme } from "@octopon/core/infra/os-color-scheme";
+import { refuseCrossSiteActions } from "@octopon/core/infra/refuse-cross-site-actions";
 import { SnackbarProvider } from "notistack";
 import { StrictMode, useContext, useEffect, type ReactNode } from "react";
-import type { LoaderFunctionArgs } from "react-router";
+import type { LoaderFunctionArgs, MiddlewareFunction } from "react-router";
 import {
   Links,
   Meta,
@@ -39,6 +40,10 @@ const THEMES = {
   dark: buildStrataTheme("dark"),
   light: buildStrataTheme("light"),
 };
+
+export const middleware: MiddlewareFunction<Response>[] = [
+  refuseCrossSiteActions,
+];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   return {

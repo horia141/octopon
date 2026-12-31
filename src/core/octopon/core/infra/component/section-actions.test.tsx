@@ -260,19 +260,14 @@ describe("SectionActions", () => {
     expect(more).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("shortens a long label on a phone, but not a short one", async () => {
-    show(
-      [
-        ButtonSingle({ text: "Archive everything", onClick: () => {} }),
-        ButtonSingle({ text: "Copy", onClick: () => {} }),
-      ],
-      { phone: true },
-    );
+  it("shows a long label whole, on a phone too", async () => {
+    show([ButtonSingle({ text: "Archive everything", onClick: () => {} })], {
+      phone: true,
+    });
 
     expect(
-      await screen.findByRole("button", { name: "Archiv..." }),
+      await screen.findByRole("button", { name: "Archive everything" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
   });
 
   it("puts what its bar has no room for in the menu of the column", async () => {
@@ -296,7 +291,6 @@ describe("SectionActions", () => {
       { wrapper: OnAPhone },
     );
 
-    // A bar folds its controls, and so does not shorten them.
     expect(
       await screen.findByRole("button", { name: "Invite somebody" }),
     ).toBeTruthy();

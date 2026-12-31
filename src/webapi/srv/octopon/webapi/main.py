@@ -11,6 +11,7 @@ from pathlib import Path
 
 import octopon.core
 import octopon.webapi.config
+import octopon.webapi.exceptions
 from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.concepts.standard import ModuleExplorerConceptRegistry
 from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
@@ -102,6 +103,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
         progress_reporter_factory,
         auth_token_stamper,
         octopon.webapi.config,
+        octopon.webapi.exceptions,
         octopon.core,
     )
 

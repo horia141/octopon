@@ -458,7 +458,6 @@ interface NavSingleViewProps {
 }
 
 function NavSingleView(props: NavSingleViewProps) {
-  const isBigScreen = useShowsWholeText();
   const size = useBarSize();
   const preserveFilters = useSectionFiltersPreserver();
 
@@ -476,7 +475,7 @@ function NavSingleView(props: NavSingleViewProps) {
       startIcon={props.action.icon}
       to={preserveFilters(props.action.link)}
     >
-      {getRealText(props.action.text, isBigScreen)}
+      {props.action.text}
     </Button>
   );
 }
@@ -497,7 +496,6 @@ function NavMultipleView(props: NavMultipleViewProps) {
 }
 
 function NavMultipleSpreadView(props: NavMultipleViewProps) {
-  const isBigScreen = useShowsWholeText();
   const size = useBarSize();
   const preserveFilters = useSectionFiltersPreserver();
   const visibleNavs = visibleNavItems(props.action.navs);
@@ -522,7 +520,7 @@ function NavMultipleSpreadView(props: NavMultipleViewProps) {
             startIcon={nav.icon}
             to={preserveFilters(nav.link)}
           >
-            {getRealText(nav.text, isBigScreen)}
+            {nav.text}
           </Button>
         );
       })}
@@ -673,7 +671,6 @@ function NavMultipleCompactView(props: NavMultipleViewProps) {
   );
   const theme = useTheme();
   const isBigScreen = useBigScreen();
-  const wholeText = useShowsWholeText();
   const size = useBarSize();
   const preserveFilters = useSectionFiltersPreserver();
 
@@ -716,7 +713,7 @@ function NavMultipleCompactView(props: NavMultipleViewProps) {
           startIcon={realActions[selectedIndex].icon}
           to={preserveFilters(realActions[selectedIndex].link)}
         >
-          {getRealText(realActions[selectedIndex].text || "", wholeText)}
+          {realActions[selectedIndex].text || ""}
         </Button>
         <Button
           id="section-action-nav-multiple-compact-button"
@@ -777,7 +774,6 @@ interface ActionSingleViewProps {
 }
 
 function ActionSingleView(props: ActionSingleViewProps) {
-  const isBigScreen = useShowsWholeText();
   const size = useBarSize();
 
   if (props.action.text === undefined && props.action.icon === undefined) {
@@ -796,7 +792,7 @@ function ActionSingleView(props: ActionSingleViewProps) {
       value={props.action.value}
       id={props.action.id}
     >
-      {getRealText(props.action.text || "", isBigScreen)}
+      {props.action.text || ""}
     </Button>
   );
 }
@@ -808,7 +804,6 @@ interface ActionMultipleViewProps {
 }
 
 function ActionMultipleView(props: ActionMultipleViewProps) {
-  const isBigScreen = useShowsWholeText();
   const size = useBarSize();
 
   return (
@@ -830,7 +825,7 @@ function ActionMultipleView(props: ActionMultipleViewProps) {
             value={action.value}
             id={action.id}
           >
-            {getRealText(action.text || "", isBigScreen)}
+            {action.text || ""}
           </Button>
         );
       })}
@@ -844,7 +839,6 @@ interface ButtonSingleViewProps {
 }
 
 function ButtonSingleView(props: ButtonSingleViewProps) {
-  const isBigScreen = useShowsWholeText();
   const size = useBarSize();
 
   return (
@@ -855,7 +849,7 @@ function ButtonSingleView(props: ButtonSingleViewProps) {
       startIcon={props.action.icon}
       onClick={props.action.onClick}
     >
-      {getRealText(props.action.text || "", isBigScreen)}
+      {props.action.text || ""}
     </Button>
   );
 }
@@ -876,7 +870,6 @@ function FilterFewOptionsView<K>(props: FilterFewOptionsViewProps<K>) {
 }
 
 function FilterFewOptionsSpreadView<K>(props: FilterFewOptionsViewProps<K>) {
-  const isBigScreen = useShowsWholeText();
   const size = useBarSize();
   // Whoever put these buttons here is the one keeping track of which one is
   // on - so a choice made elsewhere, like going back to a page that was left
@@ -906,7 +899,7 @@ function FilterFewOptionsSpreadView<K>(props: FilterFewOptionsViewProps<K>) {
               props.action.onSelect(option.value);
             }}
           >
-            {getRealText(option.text, isBigScreen)}
+            {option.text}
           </Button>
         );
       })}
@@ -1249,30 +1242,4 @@ function visibleNavItems(navs: Array<NavItemDesc>): Array<NavItemDesc> {
 function useBarSize(): "small" | undefined {
   const bar = useStrataBar();
   return bar !== null ? "small" : undefined;
-}
-
-/**
- * Whether the text of a button is shown whole. A small screen shortens it, but
- * a bar does not: it folds its controls when they do not fit.
- */
-function useShowsWholeText(): boolean {
-  const isBigScreen = useBigScreen();
-  const bar = useStrataBar();
-  return isBigScreen || bar !== null;
-}
-
-function getRealText(text: string, isBigScreen: boolean) {
-  if (isBigScreen) {
-    return text;
-  }
-
-  if (text.length <= 6) {
-    return text;
-  }
-
-  if (text.toLowerCase() === "create" || text.toLowerCase() === "new") {
-    return text;
-  }
-
-  return `${text.slice(0, 6)}...`;
 }

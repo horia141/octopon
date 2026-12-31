@@ -2,7 +2,7 @@
 
 The pytest config loads it (`-p`), so no test imports it:
 
-* `world`: a `World`, with nobody in it yet;
+* `world`: a `World`, in which Ada has signed up;
 * `make_world`: opens a `World` that is different in some way, as in
   `async with make_world(database_check=FakeDatabaseCheck(False)) as world`.
 
@@ -35,6 +35,6 @@ def make_world(postgres_server: PostgresServer) -> MakeWorld:
 
 @pytest.fixture()
 async def world(make_world: MakeWorld) -> AsyncIterator[World]:
-    """ThoughtForge, with nobody in it yet."""
+    """ThoughtForge, in which Ada has signed up."""
     async with make_world() as the_world:
         yield the_world

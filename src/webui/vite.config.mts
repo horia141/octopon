@@ -55,6 +55,7 @@ export default defineConfig({
       "react/jsx-dev-runtime",
       "react/jsx-runtime",
       "zod",
+      "zodix",
     ],
   },
   ssr: {

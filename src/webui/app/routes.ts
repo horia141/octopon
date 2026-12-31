@@ -1,8 +1,27 @@
 // Wiring: says which file serves which address.
 import type { RouteConfig } from "@react-router/dev/routes";
-import { index, route } from "@react-router/dev/routes";
+import { index, prefix, route } from "@react-router/dev/routes";
 
 export default [
   index("routes/index.tsx"),
   route("healthz", "routes/healthz.tsx"),
+  ...prefix("app", [
+    index("routes/app/index.tsx"),
+    ...prefix("lifecycle", [
+      route(
+        "init/local/create-user",
+        "routes/app/lifecycle/init/local/create-user.tsx",
+      ),
+      route("login/local/login", "routes/app/lifecycle/login/local/login.tsx"),
+      route("logout", "routes/app/lifecycle/logout.tsx"),
+      route(
+        "util/local/reset-password",
+        "routes/app/lifecycle/util/local/reset-password.tsx",
+      ),
+      route(
+        "util/local/show-recovery-token",
+        "routes/app/lifecycle/util/local/show-recovery-token.tsx",
+      ),
+    ]),
+  ]),
 ] satisfies RouteConfig;

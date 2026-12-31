@@ -8,8 +8,8 @@ Nothing of ours is replaced. Only what is outside of ThoughtForge is, and time, 
 test moves it (`world.time`). Each world has a database of its own. It is a copy of one with every
 migration, which takes much less time than to migrate one.
 
-There are no users yet, so a use case is run by somebody who is not logged in, unless the test says
-who they are with `as_user`.
+Somebody has signed up already, Ada, and a use case is run by her unless the test says who by with
+`as_user`. That is somebody else who signed up (`world.sign_up`), or nobody (`AS_GUEST`).
 """
 
 import functools
@@ -18,11 +18,14 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any, Final, TypeVar, cast
 
 import octopon.core
+from jupiter.framework.auth.auth_token import AuthToken
+from jupiter.framework.auth.auth_token_ext import AuthTokenExt
 from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.trace_id import TraceId
 from jupiter.framework.concepts.registry import ConceptRegistry
 from jupiter.framework.concepts.standard import ModuleExplorerConceptRegistry
+from jupiter.framework.context import DomainContext
 from jupiter.framework.mutation_inovcation.recorder import MutationInvocationRecorder
 from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
     PostgresMutationInvocationStorageEngine,
@@ -38,6 +41,7 @@ from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.storage.postgres.storage_engine import (
     PostgresDomainStorageEngine,
 )
+from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.testing.fixed_time_provider import FixedTimeProvider
 from jupiter.framework.testing.postgres_server import PostgresServer
 from jupiter.framework.testing.uniquely_stamped_invocation_recorder import (
@@ -54,6 +58,8 @@ from jupiter.framework.use_case import (
     UseCase,
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
+from octopon.core.common.email_address import EmailAddress
+from octopon.core.common.timezone import Timezone
 from octopon.core.config import (
     OctoponGlobalProperties,
     OctoponGuestSession,
@@ -64,15 +70,33 @@ from octopon.core.health.database_check import DatabaseCheck
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
 from octopon.core.testing.config import (
     make_component_properties,
+    make_domain_context,
     make_global_properties,
     make_postgres_connection,
 )
+from octopon.core.users.name import UserName
+from octopon.core.users.root import User
+from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
+from octopon.core.users.use_case.init_create_user_local import (
+    InitCreateUserLocalArgs,
+    InitCreateUserLocalUseCase,
+)
+
+DEFAULT_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("ada@example.com")
+DEFAULT_PASSWORD: Final[str] = "a-Strong-password-1"
 
 _AUTH_TOKEN_SECRET: Final[str] = "a secret that is long enough for a test"
 
 _UseCaseT = TypeVar("_UseCaseT", bound=UseCase[Any, Any, Any, Any, Any, Any, Any])
 _ArgsT = TypeVar("_ArgsT", bound=UseCaseArgsBase)
 _ResultT = TypeVar("_ResultT", bound=UseCaseResultBase | None)
+
+
+class AsGuest:
+    """Run a use case as nobody: no one is logged in."""
+
+
+AS_GUEST: Final[AsGuest] = AsGuest()
 
 
 @functools.cache
@@ -103,6 +127,7 @@ class World:
     ports: Final[OctoponPorts]
     invocation_recorder: Final[MutationInvocationRecorder]
     _realms: Final[RealmCodecRegistry]
+    _user_ref_id: EntityId | None
     _auth_token_stamper: Final[AuthTokenStamper]
 
     def __init__(
@@ -113,6 +138,7 @@ class World:
         ports: OctoponPorts,
         invocation_recorder: MutationInvocationRecorder,
         realms: RealmCodecRegistry,
+        user_ref_id: EntityId | None,
     ) -> None:
         """Constructor. Use `World.open`, or the `world` fixture."""
         self.time = time
@@ -120,6 +146,7 @@ class World:
         self.ports = ports
         self.invocation_recorder = invocation_recorder
         self._realms = realms
+        self._user_ref_id = user_ref_id
         # Tokens are checked against the real clock, so they are stamped with it too.
         self._auth_token_stamper = AuthTokenStamper(_AUTH_TOKEN_SECRET, TimeProvider())
 
@@ -132,25 +159,74 @@ class World:
         global_properties: OctoponGlobalProperties | None = None,
         database_check: DatabaseCheck | None = None,
         realms: RealmCodecRegistry | None = None,
+        bare: bool = False,
     ) -> AsyncIterator["World"]:
         """A world with a database of its own, which is gone when the test is done.
+
+        With `bare` nobody has signed up yet. Whoever does first becomes its user.
 
         Pass `realms` for use cases that a test defines itself. Those of the core do not know
         what they take and give.
         """
-        # It is made once for each server, and is there already for all other worlds.
-        migrated = await postgres_server.template("octopon", _migrate)
-        url = await postgres_server.database_from(migrated)
-        connection = make_postgres_connection(url)
-        realms = realms or realm_codec_registry()
+        url = await postgres_server.database_from(
+            await World._template(postgres_server, bare=bare)
+        )
         try:
-            yield World(
+            async with World._on(
+                url,
                 time=time or FixedTimeProvider(),
                 global_properties=global_properties or make_global_properties(),
+                database_check=database_check,
+                realms=realms or realm_codec_registry(),
+            ) as world:
+                yield world
+        finally:
+            await postgres_server.drop(url)
+
+    @staticmethod
+    async def _template(postgres_server: PostgresServer, *, bare: bool) -> str:
+        """What each database is a copy of. It is made once for each server."""
+
+        async def sign_up(url: str) -> None:
+            async with World._on(
+                url,
+                time=FixedTimeProvider(),
+                global_properties=make_global_properties(),
+                database_check=None,
+                realms=realm_codec_registry(),
+            ) as world:
+                await world.sign_up(DEFAULT_EMAIL_ADDRESS)
+
+        migrated = await postgres_server.template("octopon_bare", _migrate)
+        if bare:
+            return migrated
+        return await postgres_server.template(
+            "octopon_seed", sign_up, based_on=migrated
+        )
+
+    @staticmethod
+    @asynccontextmanager
+    async def _on(
+        url: str,
+        *,
+        time: FixedTimeProvider,
+        global_properties: OctoponGlobalProperties,
+        database_check: DatabaseCheck | None,
+        realms: RealmCodecRegistry,
+    ) -> AsyncIterator["World"]:
+        """A world on a database that has every migration."""
+        connection = make_postgres_connection(url)
+        storage_engine = PostgresDomainStorageEngine.build_from_module_root(
+            realms, connection, octopon.core
+        )
+        try:
+            async with storage_engine.get_unit_of_work() as uow:
+                users = await uow.get_for(User).find_all()
+            yield World(
+                time=time,
+                global_properties=global_properties,
                 ports=OctoponPorts(
-                    domain_storage_engine=PostgresDomainStorageEngine.build_from_module_root(
-                        realms, connection, octopon.core
-                    ),
+                    domain_storage_engine=storage_engine,
                     database_check=database_check or PostgresDatabaseCheck(connection),
                 ),
                 invocation_recorder=UniquelyStampedMutationInvocationRecorder(
@@ -159,10 +235,61 @@ class World:
                     )
                 ),
                 realms=realms,
+                user_ref_id=users[0].ref_id if users else None,
             )
         finally:
             await connection.dispose()
-            await postgres_server.drop(url)
+
+    @property
+    def user_ref_id(self) -> EntityId:
+        """The id of the user that use cases run as, unless told otherwise."""
+        if self._user_ref_id is None:
+            raise Exception("This world has no user yet")
+        return self._user_ref_id
+
+    async def user(self) -> User:
+        """The user that use cases run as, as they are now."""
+        async with self.uow() as uow:
+            return await uow.get_for(User).load_by_id(self.user_ref_id)
+
+    async def sign_up(
+        self,
+        email_address: EmailAddress,
+        *,
+        name: str = "Ada",
+        password: str = DEFAULT_PASSWORD,
+    ) -> EntityId:
+        """Sign somebody up, the way the web UI does. Returns their id."""
+        result = await self.execute(
+            InitCreateUserLocalUseCase,
+            InitCreateUserLocalArgs(
+                user_email_address=email_address,
+                user_name=UserName(name),
+                user_timezone=Timezone("Europe/London"),
+                auth_password=PasswordNewPlain.from_raw(password),
+                auth_password_repeat=PasswordNewPlain.from_raw(password),
+            ),
+            as_user=AS_GUEST,
+        )
+        if self._user_ref_id is None:
+            self._user_ref_id = result.new_user.ref_id
+        return result.new_user.ref_id
+
+    @asynccontextmanager
+    async def uow(self) -> AsyncIterator[DomainUnitOfWork]:
+        """A unit of work on what the world keeps, to set things up or check them."""
+        async with self.ports.domain_storage_engine.get_unit_of_work() as uow:
+            yield uow
+
+    def domain_context(self) -> DomainContext:
+        """A context to make and change entities with directly, at the world's time."""
+        return make_domain_context(
+            self.time.get_current_time(), f"user:{self.user_ref_id}"
+        )
+
+    def verify_auth_token(self, auth_token_ext: AuthTokenExt) -> AuthToken:
+        """What a token that a use case gave says, checked as the server checks it."""
+        return self._auth_token_stamper.verify_auth_token_general(auth_token_ext)
 
     def use_case(self, use_case_type: type[_UseCaseT]) -> _UseCaseT:
         """A use case, put together the way the server does it."""
@@ -187,12 +314,18 @@ class World:
         use_case_type: type[UseCase[Any, Any, Any, Any, Any, _ArgsT, _ResultT]],
         args: _ArgsT,
         *,
-        as_user: EntityId | None = None,
+        as_user: EntityId | AsGuest | None = None,
     ) -> _ResultT:
-        """Run a use case, as this user, or as somebody who is not logged in."""
+        """Run a use case, as the world's user unless told otherwise.
+
+        One that anybody can use runs as a guest if there is no user yet.
+        """
         token = None
-        if as_user is not None:
-            token = self._auth_token_stamper.stamp_for_general_long(as_user).to_ext()
+        user_ref_id = as_user or self._user_ref_id
+        if isinstance(user_ref_id, EntityId):
+            token = self._auth_token_stamper.stamp_for_general_long(
+                user_ref_id
+            ).to_ext()
         session: Any
         if issubclass(use_case_type, BackgroundMutationUseCase):
             session = EmptySession()
@@ -204,7 +337,7 @@ class World:
             use_case_type, LoggedInMutationUseCase | LoggedInReadonlyUseCase
         ):
             if token is None:
-                raise Exception(f"{use_case_type.__name__} needs a user: say `as_user`")
+                raise Exception(f"{use_case_type.__name__} needs a logged in user")
             session = OctoponLoggedInSession(
                 make_component_properties(), TraceId.new(), token
             )

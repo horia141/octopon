@@ -1,0 +1,29 @@
+// @vitest-environment node
+import { AUTH_TOKEN_NAME } from "@octopon/core/infra/names";
+import { locationOf } from "@octopon/core/testing/route-page";
+import { expect, it, vi } from "vitest";
+
+import { logoutAndRedirectToLogin } from "~/routes/app/lifecycle/logout.server";
+import { commitSession, getSession } from "~/sessions";
+
+vi.mock("~/logic/config.server", () => ({
+  SERVICE_PROPERTIES: {
+    sessionCookieSecure: true,
+    sessionCookieSecret: "test-secret",
+  },
+}));
+
+it("signing out ends the session and goes to sign in", async () => {
+  const session = await getSession(null);
+  session.set(AUTH_TOKEN_NAME, "t");
+  const request = new Request("http://site/app/lifecycle/logout", {
+    headers: { Cookie: (await commitSession(session)).split(";")[0] },
+  });
+
+  const response = await logoutAndRedirectToLogin(request);
+
+  expect(locationOf(response)).toBe("/app/lifecycle/login/local/login");
+  const cookie = response.headers.get("Set-Cookie");
+  expect(cookie).toContain("Expires=Thu, 01 Jan 1970");
+  expect((await getSession(cookie)).has(AUTH_TOKEN_NAME)).toBe(false);
+});

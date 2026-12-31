@@ -13,8 +13,9 @@ ThoughtForge itself: its use cases, entities and what they are kept in. It is bu
   Its colors and sizes are in `strata-tokens.ts`, and `strata-theme.ts` makes the theme of
   [MUI](https://mui.com) from them. A component gets its colors from there, and has none of its own.
 - `octopon/core/testing` has what the tests are built on. A test of a use case runs it in a `World`,
-  which has a real database of its own and a clock that stands still. A test of a component shows it
-  with `renderWithProviders`.
+  which has a real database of its own, a user and a clock that stands still. A test of a component
+  shows it with `renderWithProviders`, and one of a page with `renderRoute`. Its loader and action
+  get the fake API client of `fake-api-client.ts`.
 - `migrations` has the changes to the database, in the order that they are applied. The server
   applies them when it starts. A new one is a file in `migrations/versions`, named after its date
   and time, that has the `revision` of the one before it as its `down_revision`.
