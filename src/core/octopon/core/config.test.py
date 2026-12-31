@@ -1,5 +1,6 @@
 """Tests for how ThoughtForge configures the framework."""
 
+import dataclasses
 import os
 import sys
 from collections.abc import AsyncIterator
@@ -10,6 +11,7 @@ from unittest.mock import Mock
 import octopon.core
 import pytest
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.errors import InputValidationError
 from jupiter.framework.mutation_inovcation.invocation_record import (
     MutationInvocationRecord,
 )
@@ -39,7 +41,10 @@ from octopon.core.app import (
     AppShell,
     AppVersion,
 )
-from octopon.core.backend_blend import OctoponEmailVerificationStrategy
+from octopon.core.backend_blend import (
+    OctoponAuthProvider,
+    OctoponEmailVerificationStrategy,
+)
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.config import (
     OctoponBackgroundMutationContext,
@@ -72,7 +77,7 @@ from octopon.core.testing.config import (
     make_component_properties,
     make_global_properties,
 )
-from octopon.core.testing.world import MakeWorld, World
+from octopon.core.testing.world import WITH_GOOGLE_APPLE, MakeWorld, World
 from octopon.core.universe import Universe
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import UserEmailNotVerifiedError, UserNotFoundError
@@ -160,12 +165,13 @@ def code(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(os, "environ", os.environ.copy())
     for name in (
         *("PUBLIC_NAME", "DESCRIPTION", "UNIVERSE", "ENV", "INSTANCE", "VERSION"),
-        *("EMAIL_VERIFICATION_STRATEGY", "OWN", "KEY"),
+        *("AUTH_PROVIDER", "EMAIL_VERIFICATION_STRATEGY", "OWN", "KEY"),
     ):
         os.environ.pop(name, None)
     (tmp_path / "Config.global").write_text(
         'PUBLIC_NAME=ThoughtForge\nDESCRIPTION="A tool"\nUNIVERSE=dev\n'
-        "ENV=local\nINSTANCE=TO-FILL\nVERSION=1.2.3\nEMAIL_VERIFICATION_STRATEGY=verify\n"
+        "ENV=local\nINSTANCE=TO-FILL\nVERSION=1.2.3\nAUTH_PROVIDER=local\n"
+        "EMAIL_VERIFICATION_STRATEGY=verify\n"
     )
     folder = tmp_path / "program/code"
     folder.mkdir(parents=True)
@@ -183,8 +189,22 @@ def test_the_global_properties_are_what_the_config_says(code: Path) -> None:
         env=Env.LOCAL,
         instance=Instance("mine"),
         version=AppVersion("1.2.3"),
+        auth_provider=OctoponAuthProvider.LOCAL,
         email_verification_strategy=OctoponEmailVerificationStrategy.VERIFY,
     )
+
+
+async def test_only_an_instance_that_has_google_asks_it(world: World) -> None:
+    """And only a program that is made to."""
+    assert (
+        world.ports.google_oauth_client_if_on(WITH_GOOGLE_APPLE)
+        is world.ports.google_oauth_client
+    )
+    with pytest.raises(InputValidationError, match="Nobody signs in with Google"):
+        world.ports.google_oauth_client_if_on(world.global_properties)
+    without = dataclasses.replace(world.ports, google_oauth_client=None)
+    with pytest.raises(Exception, match="does not talk to Google"):
+        without.google_oauth_client_if_on(WITH_GOOGLE_APPLE)
 
 
 def test_a_program_has_a_config_of_its_own(code: Path) -> None:

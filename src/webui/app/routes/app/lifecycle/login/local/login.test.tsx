@@ -1,4 +1,7 @@
-import { AUTH_TOKEN_NAME } from "@octopon/core/infra/names";
+import {
+  AUTH_TOKEN_NAME,
+  SIGN_IN_PROBLEM_NAME,
+} from "@octopon/core/infra/names";
 import {
   makeApiError,
   validationErrorBody,
@@ -11,11 +14,12 @@ import {
   locationOf,
   recordPosts,
 } from "@octopon/core/testing/route-page";
+import { WithGoogleApple } from "@octopon/core/testing/with-google-apple";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import * as page from "~/routes/app/lifecycle/login/local/login";
-import { commitSession } from "~/sessions";
+import { commitSession, getSession } from "~/sessions";
 
 // Under the DOM the tests run in, a response hides its Set-Cookie: the
 // cookies are checked where they are made.
@@ -51,7 +55,26 @@ describe("signing in", () => {
   it("shows the form to anybody else", async () => {
     apiClient.useCase.loadTopLevelInfo.mockResolvedValue({ user: null });
 
-    expect(await page.loader(loaderArgs(PATH))).toEqual({ inviteId: null });
+    expect(await page.loader(loaderArgs(PATH))).toMatchObject({
+      data: { inviteId: null, signInProblem: null },
+    });
+    expect(commitSession).not.toHaveBeenCalled();
+  });
+
+  it("says once what went wrong at Google", async () => {
+    apiClient.useCase.loadTopLevelInfo.mockResolvedValue({ user: null });
+    const session = await getSession();
+    session.flash(SIGN_IN_PROBLEM_NAME, "Use your password");
+    const args = loaderArgs(PATH);
+    vi.spyOn(args.request.headers, "get").mockReturnValue(
+      await commitSession(session),
+    );
+
+    expect(await page.loader(args)).toMatchObject({
+      data: { signInProblem: "Use your password" },
+    });
+    const kept = vi.mocked(commitSession).mock.lastCall?.[0];
+    expect(kept?.has(SIGN_IN_PROBLEM_NAME)).toBe(false);
   });
 
   it("signs them in and goes to the app", async () => {
@@ -99,7 +122,10 @@ describe("signing in, shown", () => {
     [null, "/app/lifecycle/init/local/create-user"],
     [INVITE, INVITE_PAGE],
   ])("with the invite %s signing up is at %s", async (inviteId, to) => {
-    renderRoute(page, { path: PATH, loaderData: { inviteId } });
+    renderRoute(page, {
+      path: PATH,
+      loaderData: { inviteId, signInProblem: null },
+    });
 
     expect(
       await screen.findByRole("link", { name: "Sign up" }),
@@ -110,7 +136,7 @@ describe("signing in, shown", () => {
     const posts = recordPosts();
     const { user } = renderRoute(page, {
       path: PATH,
-      loaderData: { inviteId: null },
+      loaderData: { inviteId: null, signInProblem: null },
       action: posts.action,
     });
 
@@ -132,10 +158,24 @@ describe("signing in, shown", () => {
       });
   });
 
+  it("has Google, and says what went wrong there", async () => {
+    renderRoute(page, {
+      path: PATH,
+      loaderData: { inviteId: INVITE, signInProblem: "Use your password" },
+      wrapper: WithGoogleApple,
+    });
+
+    expect(await screen.findByText("Use your password")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Google" })).toHaveAttribute(
+      "href",
+      expect.stringContaining(`invite=${INVITE}`),
+    );
+  });
+
   it("says what is wrong with what was filled in", async () => {
     const { user } = renderRoute(page, {
       path: PATH,
-      loaderData: { inviteId: null },
+      loaderData: { inviteId: null, signInProblem: null },
       action: recordPosts({
         theType: "some-error-no-data",
         globalError: "Something is off.",

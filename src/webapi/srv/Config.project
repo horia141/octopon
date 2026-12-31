@@ -13,3 +13,10 @@ WEBAPI_EMAIL_SENDER=noop
 RESEND_API_KEY=FAKEFAKE
 # Resend lets anybody send from this address, but only to their own
 RESEND_FROM_EMAIL="ThoughtForge <onboarding@resend.dev>"
+# What Google knows this copy by, from https://console.cloud.google.com/auth/clients. Only used with
+# AUTH_PROVIDER=local-google-apple. It has to know the address /app/lifecycle/init/google/ready of
+# the web UI
+GOOGLE_CLIENT_ID=FAKEFAKE
+GOOGLE_CLIENT_SECRET=FAKEFAKE
+# What we encrypt the refresh tokens of Google with. To make one: openssl rand -base64 32 | tr +/ -_
+GOOGLE_REFRESH_TOKEN_ENCRYPTION_KEY=FAKEFAKE

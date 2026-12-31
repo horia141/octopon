@@ -24,6 +24,8 @@ describe("the config of a site", () => {
     vi.stubEnv("ENV", "local");
     vi.stubEnv("INSTANCE", "ada");
     vi.stubEnv("VERSION", "1.2.3");
+    vi.stubEnv("AUTH_PROVIDER", "local");
+    vi.stubEnv("HOSTED_GLOBAL_WEBUI_URL", "https://app.example.com");
   });
 
   afterEach(() => {
@@ -45,6 +47,8 @@ describe("the config of a site", () => {
       env: "local",
       instance: "ada",
       version: "1.2.3",
+      authProvider: "local",
+      hostedGlobalWebUiUrl: "https://app.example.com",
     });
   });
 

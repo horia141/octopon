@@ -18,8 +18,9 @@ mise run run:srv --instance mine
 mise run test:int --instance mine --headed --filter sign_in
 ```
 
-The instance that is made for them verifies email addresses. One of yours does so only if you start
-it with `--email-verification-strategy verify`, and the tests of that are skipped without it.
+The instance that is made for them verifies email addresses, and has Google with keys that are not
+real. One of yours does so only if you start it with `--email-verification-strategy verify` and
+`--auth-provider local-google-apple`, and the tests of that are skipped without it.
 
 - There is a folder for each part of ThoughtForge that people open, such as `webui`, and in it a file
   for each thing they do there.

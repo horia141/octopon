@@ -37,6 +37,7 @@ import {
 import { ACCOUNT_PATH } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
+import { authMethodName } from "@octopon/core/users/auth-method";
 import { ColorScheme, UserRole } from "@octopon/webapi-client";
 import { useMemo, useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
@@ -149,6 +150,7 @@ function namesOf(organisations: readonly { name: string }[]): string {
 export default function Account() {
   const {
     user,
+    auth_methods,
     web_ui_settings,
     organisations_that_go,
     organisations_without_owner,
@@ -219,6 +221,19 @@ export default function Account() {
             )}
           />
         </InlineRowField>
+      </SectionCard>
+
+      <SectionCard title="Ways to sign in" lends={false}>
+        <ReadOnlyField
+          id="account-sign-up-method"
+          label="Signed up with"
+          value={authMethodName(user.auth_sign_up_method)}
+        />
+        <ReadOnlyField
+          id="account-auth-methods"
+          label="Signs in with"
+          value={auth_methods.map(authMethodName).join(", ")}
+        />
       </SectionCard>
 
       <SectionCard title="Appearance" lends={false}>

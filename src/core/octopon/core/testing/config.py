@@ -18,7 +18,10 @@ from octopon.core.app import (
     AppShell,
     AppVersion,
 )
-from octopon.core.backend_blend import OctoponEmailVerificationStrategy
+from octopon.core.backend_blend import (
+    OctoponAuthProvider,
+    OctoponEmailVerificationStrategy,
+)
 from octopon.core.config import OctoponComponentProperties, OctoponGlobalProperties
 from octopon.core.env import Env
 from octopon.core.health.database_check import DatabaseCheck
@@ -48,6 +51,7 @@ def make_global_properties(**overrides: Any) -> OctoponGlobalProperties:
         env=Env.LOCAL,
         instance=Instance("test"),
         version=AppVersion("1.2.3"),
+        auth_provider=OctoponAuthProvider.LOCAL,
         email_verification_strategy=OctoponEmailVerificationStrategy.NONE,
     )
     return dataclasses.replace(properties, **overrides)

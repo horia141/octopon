@@ -2,6 +2,7 @@
 
 from jupiter.framework.progress_reporter.reporter import ProgressReporter
 from jupiter.framework.secure import secure_class
+from jupiter.framework.storage.repository import EntityNotFoundError
 from jupiter.framework.use_case_io import (
     UseCaseArgsBase,
     UseCaseResultBase,
@@ -13,10 +14,7 @@ from octopon.core.config import (
     OctoponGuestMutationContext,
     OctoponGuestMutationUseCase,
 )
-from octopon.core.users.root import (
-    UserNotFoundError,
-    UserRepository,
-)
+from octopon.core.users.root import UserRepository
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
 from octopon.core.users.sub.auth_local.root import (
     AuthLocal,
@@ -83,7 +81,8 @@ class ResetPasswordUseCase(
                 )
                 auth = await uow.get_for(AuthLocal).save(auth)
                 await uow.get_for(RecoveryToken).save(recovery_token_entity)
-            except (UserNotFoundError, IncorrectRecoveryTokenError) as err:
+            # Also if they only sign in with Google, and have no password to reset.
+            except (EntityNotFoundError, IncorrectRecoveryTokenError) as err:
                 raise InvalidResetPasswordCredentialsError(
                     "User email or recovery token invalid"
                 ) from err

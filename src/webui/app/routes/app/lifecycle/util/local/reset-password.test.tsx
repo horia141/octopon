@@ -7,6 +7,7 @@ import { apiClient } from "@octopon/core/testing/fake-api-client";
 import { renderRoute } from "@octopon/core/testing/render";
 import { actionArgs } from "@octopon/core/testing/route-args";
 import { locationOf, recordPosts } from "@octopon/core/testing/route-page";
+import { WithGoogleApple } from "@octopon/core/testing/with-google-apple";
 import { saveRecoveryToken } from "@octopon/core/users/recovery-token.server";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -114,6 +115,14 @@ describe("resetting a password, shown", () => {
         newPassword: "new-one",
         newPasswordRepeat: "new-one",
       });
+  });
+
+  it("says who has none to reset, where there is Google", async () => {
+    renderRoute(page, { path: PATH, wrapper: WithGoogleApple });
+
+    expect(
+      await screen.findByText(/If you signed up with Google/),
+    ).toBeInTheDocument();
   });
 
   it("says what is wrong with what was filled in", async () => {

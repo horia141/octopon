@@ -1,4 +1,10 @@
-import { FormControl, InputLabel, OutlinedInput } from "@mui/material";
+import {
+  FormControl,
+  InputLabel,
+  OutlinedInput,
+  Typography,
+} from "@mui/material";
+import { GlobalPropertiesContext } from "@octopon/core/config-client";
 import { getGuestApiClient } from "@octopon/core/infra/api-clients.server";
 import { makeRootErrorBoundary } from "@octopon/core/infra/component/error-boundary";
 import { FieldError, GlobalError } from "@octopon/core/infra/component/errors";
@@ -22,6 +28,8 @@ import {
   saveRecoveryToken,
   SHOW_RECOVERY_TOKEN_PATH,
 } from "@octopon/core/users/recovery-token.server";
+import { OctoponAuthProvider } from "@octopon/webapi-client";
+import { useContext } from "react";
 import type { ActionFunctionArgs } from "react-router";
 import { redirectDocument, useActionData, useNavigation } from "react-router";
 import { z } from "zod";
@@ -76,6 +84,7 @@ export default function ResetPassword() {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const inputsEnabled = navigation.state === "idle";
+  const { authProvider } = useContext(GlobalPropertiesContext);
 
   return (
     <StandaloneContainer>
@@ -106,6 +115,13 @@ export default function ResetPassword() {
             />
           }
         >
+          {authProvider === OctoponAuthProvider.LOCAL_GOOGLE_APPLE && (
+            <Typography>
+              If you signed up with Google, you have no password to reset. Sign
+              in with Google instead.
+            </Typography>
+          )}
+
           <FormControl fullWidth>
             <InputLabel htmlFor="emailAddress">Email address</InputLabel>
             <OutlinedInput

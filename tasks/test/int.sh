@@ -36,8 +36,9 @@ remove_our_instance() {
 }
 
 if [[ -z "${usage_instance:-}" ]]; then
-  # With the codes on, as there is more to go wrong with them.
-  usage_instance="$instance" usage_email_verification_strategy=verify bash tasks/run/srv.sh </dev/null &
+  # With the codes and Google on, as there is more to go wrong with them.
+  usage_instance="$instance" usage_email_verification_strategy=verify \
+    usage_auth_provider=local-google-apple bash tasks/run/srv.sh </dev/null &
   server=$!
   # So the first who signs up is its admin.
   export ITEST_IS_NEW=true
@@ -53,6 +54,8 @@ WEBUI_URL="$(webui_url "$instance")"
 export WEBUI_URL
 ITEST_EMAIL_VERIFICATION_STRATEGY="$(cat "$RUN_ROOT/$instance/email-verification-strategy")"
 export ITEST_EMAIL_VERIFICATION_STRATEGY
+ITEST_AUTH_PROVIDER="$(cat "$RUN_ROOT/$instance/auth-provider")"
+export ITEST_AUTH_PROVIDER
 
 options=("--output=$results/pages")
 if [[ "${usage_headed:-false}" == "true" ]]; then options+=(--headed); fi

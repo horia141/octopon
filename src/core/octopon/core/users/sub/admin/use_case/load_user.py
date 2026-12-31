@@ -13,8 +13,10 @@ from octopon.core.config import (
     OctoponLoggedInReadonlyContext,
     OctoponTransactionalLoggedInReadOnlyUseCase,
 )
+from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User
+from octopon.core.users.service.load_auth_methods import LoadAuthMethodsService
 from octopon.core.users.sub.admin.user_summary import AdminUserSummary
 from octopon.core.users.sub.organisation.sub.membership.root import Membership
 
@@ -31,6 +33,7 @@ class AdminLoadUserResult(UseCaseResultBase):
     """Admin load user result."""
 
     user: AdminUserSummary
+    auth_methods: list[UserAuthMethod]
 
 
 @readonly_use_case(UserRole.ADMIN)
@@ -52,5 +55,6 @@ class AdminLoadUserUseCase(
             user_ref_id=[user.ref_id]
         )
         return AdminLoadUserResult(
-            user=AdminUserSummary.from_user(user, len(memberships))
+            user=AdminUserSummary.from_user(user, len(memberships)),
+            auth_methods=await LoadAuthMethodsService().do_it(uow, user.ref_id),
         )

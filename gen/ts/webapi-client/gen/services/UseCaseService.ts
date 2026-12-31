@@ -11,6 +11,8 @@ import type { AdminLoadUserResult } from '../models/AdminLoadUserResult';
 import type { AdminRemoveUserArgs } from '../models/AdminRemoveUserArgs';
 import type { ArchiveAppArgs } from '../models/ArchiveAppArgs';
 import type { ChangeMemberRoleArgs } from '../models/ChangeMemberRoleArgs';
+import type { CheckGoogleSignInArgs } from '../models/CheckGoogleSignInArgs';
+import type { CheckGoogleSignInResult } from '../models/CheckGoogleSignInResult';
 import type { CloseAccountArgs } from '../models/CloseAccountArgs';
 import type { CreateAppArgs } from '../models/CreateAppArgs';
 import type { CreateAppResult } from '../models/CreateAppResult';
@@ -29,6 +31,8 @@ import type { FindOrganisationsArgs } from '../models/FindOrganisationsArgs';
 import type { FindOrganisationsResult } from '../models/FindOrganisationsResult';
 import type { InitCreateUserLocalArgs } from '../models/InitCreateUserLocalArgs';
 import type { InitCreateUserLocalResult } from '../models/InitCreateUserLocalResult';
+import type { InitCreateUserOrLoginGoogleArgs } from '../models/InitCreateUserOrLoginGoogleArgs';
+import type { InitCreateUserOrLoginGoogleResult } from '../models/InitCreateUserOrLoginGoogleResult';
 import type { LeaveOrganisationArgs } from '../models/LeaveOrganisationArgs';
 import type { LoadAppArgs } from '../models/LoadAppArgs';
 import type { LoadAppResult } from '../models/LoadAppResult';
@@ -55,6 +59,8 @@ import type { ResetPasswordArgs } from '../models/ResetPasswordArgs';
 import type { ResetPasswordResult } from '../models/ResetPasswordResult';
 import type { RestoreAppArgs } from '../models/RestoreAppArgs';
 import type { RevokeInviteArgs } from '../models/RevokeInviteArgs';
+import type { StartGoogleSignInArgs } from '../models/StartGoogleSignInArgs';
+import type { StartGoogleSignInResult } from '../models/StartGoogleSignInResult';
 import type { UpdateAppArgs } from '../models/UpdateAppArgs';
 import type { UpdateUserArgs } from '../models/UpdateUserArgs';
 import type { UpdateWebUiSettingsArgs } from '../models/UpdateWebUiSettingsArgs';
@@ -364,6 +370,65 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/admin-remove-user',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find out where somebody goes who comes back from Google.
+     *
+     * Their code goes there too. So it fails if the state is not one that we gave.
+     *
+     * @param requestBody The input data
+     * @returns CheckGoogleSignInResult Successful response
+     * @throws ApiError
+     */
+    public checkGoogleSignIn(
+        requestBody?: CheckGoogleSignInArgs,
+    ): CancelablePromise<CheckGoogleSignInResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/check-google-sign-in',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find out which page of Google to go to, to sign in.
+     * @param requestBody The input data
+     * @returns StartGoogleSignInResult Successful response
+     * @throws ApiError
+     */
+    public startGoogleSignIn(
+        requestBody?: StartGoogleSignInArgs,
+    ): CancelablePromise<StartGoogleSignInResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/start-google-sign-in',
             body: requestBody,
             mediaType: 'application/json',
             errors: {
@@ -974,6 +1039,38 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/init-create-user-local',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Sign somebody in who said yes at Google, and up if it is their first time.
+     *
+     * Only what Google calls them says which user they are. An account with the same address is
+     * left alone.
+     *
+     * @param requestBody The input data
+     * @returns InitCreateUserOrLoginGoogleResult Successful response
+     * @throws ApiError
+     */
+    public initCreateUserOrLoginGoogle(
+        requestBody?: InitCreateUserOrLoginGoogleArgs,
+    ): CancelablePromise<InitCreateUserOrLoginGoogleResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/init-create-user-or-login-google',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

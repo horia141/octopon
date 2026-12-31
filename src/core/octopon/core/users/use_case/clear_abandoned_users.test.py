@@ -1,5 +1,6 @@
 """Tests for deleting the accounts whose email address was never verified."""
 
+import dataclasses
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -10,7 +11,7 @@ from octopon.core.archival_reason import OctoponArchivalReason
 from octopon.core.backend_blend import OctoponEmailVerificationStrategy
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.testing.config import make_global_properties
-from octopon.core.testing.world import MakeWorld, World
+from octopon.core.testing.world import WITH_GOOGLE_APPLE, MakeWorld, World
 from octopon.core.users.root import User, UserAlreadyExistsButIsArchivedError
 from octopon.core.users.service.close_user_account import CloseUserAccountService
 from octopon.core.users.sub.email_verification.use_case.create import (
@@ -21,6 +22,7 @@ from octopon.core.users.sub.email_verification.use_case.verify import (
     VerifyEmailVerificationAttemptArgs,
     VerifyEmailVerificationAttemptUseCase,
 )
+from octopon.core.users.testing.google import google_user_info
 from octopon.core.users.use_case.clear_abandoned_users import (
     ClearAbandonedUsersArgs,
     ClearAbandonedUsersUseCase,
@@ -69,6 +71,22 @@ async def test_the_address_can_sign_up_again(make_world: MakeWorld) -> None:
         await _clear(world)
 
         assert await world.sign_up(_BOB) != bob
+
+
+async def test_so_is_who_came_from_google(make_world: MakeWorld) -> None:
+    """If Google did not verify their address either. They can come back as somebody new."""
+    verifying = dataclasses.replace(
+        _VERIFYING, auth_provider=WITH_GOOGLE_APPLE.auth_provider
+    )
+    async with make_world(global_properties=verifying) as world:
+        who = google_user_info(verified=False)
+        bob = await world.sign_up_with_google(who)
+        world.time.advance(days=7)
+
+        await _clear(world)
+
+        assert bob not in await _users(world)
+        assert await world.sign_up_with_google(who) != bob
 
 
 async def test_a_closed_account_stays_closed(make_world: MakeWorld) -> None:

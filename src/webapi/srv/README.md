@@ -15,4 +15,11 @@ of its own, such as `/health-check`. Outside of production and staging it descri
   their address. `WEBAPI_EMAIL_SENDER=resend` sends it through [Resend](https://resend.com), which
   needs a real `RESEND_API_KEY`, and a `RESEND_FROM_EMAIL` of a domain that is verified there. With
   `noop` nothing is sent. A local instance prints the code instead, which is always the same.
+- With `AUTH_PROVIDER=local-google-apple`, people can sign in with Google too. That needs a client
+  of the kind "web application" from [Google](https://console.cloud.google.com/auth/clients), which
+  knows the address `/app/lifecycle/init/google/ready` of the web UI. For the instance `dev` that is
+  `http://127.0.0.1:8107/app/lifecycle/init/google/ready`. What the client is called and its secret
+  go in `Config.project.secret`, as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, with a
+  `GOOGLE_REFRESH_TOKEN_ENCRYPTION_KEY` that `openssl rand -base64 32 | tr +/ -_` makes. With the
+  fake ones signing in fails, and `webapi.log` says why.
 - `/healthz` says that the process is up. `/health-check` says whether the database works, too.

@@ -24,6 +24,7 @@ import {
   handleLoaderApiError,
 } from "@octopon/core/infra/errors.server";
 import { organisationHome } from "@octopon/core/infra/routes";
+import { OauthProviderButtons } from "@octopon/core/users/component/oauth-provider-buttons";
 import { SignUpFields } from "@octopon/core/users/component/sign-up-fields";
 import { SHOW_RECOVERY_TOKEN_PATH } from "@octopon/core/users/recovery-token.server";
 import {
@@ -250,6 +251,7 @@ export default function Invite() {
             />
           )}
         </SectionCard>
+        {canSignUp && <OauthProviderButtons inviteId={inviteId} />}
       </LifecyclePanel>
     </StandaloneContainer>
   );

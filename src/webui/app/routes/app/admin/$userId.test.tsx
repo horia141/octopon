@@ -12,7 +12,7 @@ import {
 } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
 import type { AdminUserSummary } from "@octopon/webapi-client";
-import { UserRole } from "@octopon/webapi-client";
+import { UserAuthMethod, UserRole } from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -31,6 +31,7 @@ const BOB = {
   email_address: "bob@example.com",
   role: UserRole.STANDARD,
   verified: true,
+  auth_sign_up_method: UserAuthMethod.LOCAL,
   organisation_count: 3,
 };
 
@@ -40,7 +41,7 @@ describe("a user", () => {
   }
 
   it("is loaded", async () => {
-    const loaded = { user: BOB };
+    const loaded = { user: BOB, auth_methods: [UserAuthMethod.LOCAL] };
     apiClient.useCase.adminLoadUser.mockResolvedValue(loaded);
 
     expect(await page.loader(loaderArgs(PATH, PARAMS))).toBe(loaded);
@@ -91,7 +92,10 @@ describe("a user, shown", () => {
     const posts = recordPosts();
     const rendered = renderRoute(page, {
       path: PATH,
-      loaderData: { user: { ...BOB, ...bob } },
+      loaderData: {
+        user: { ...BOB, ...bob },
+        auth_methods: [UserAuthMethod.LOCAL, UserAuthMethod.GOOGLE],
+      },
       action: posts.action,
       wrapper: signedInPage(),
     });
@@ -114,6 +118,12 @@ describe("a user, shown", () => {
       "bob@example.com",
     );
     expect(screen.getByLabelText("Address verified")).toHaveValue("Yes");
+    expect(screen.getByLabelText("Signed up with")).toHaveValue(
+      "Email and password",
+    );
+    expect(screen.getByLabelText("Signs in with")).toHaveValue(
+      "Email and password, Google",
+    );
     expect(screen.getByLabelText("Role")).toHaveValue("Standard");
     expect(screen.getByLabelText("Organisations")).toHaveValue("3");
   });

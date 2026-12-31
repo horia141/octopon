@@ -8,6 +8,11 @@ UNIVERSE=dev
 ENV=local
 INSTANCE=TO-FILL
 VERSION=0.1.0
+# What people sign in with: local, which is only a password, or local-google-apple. The second needs
+# the keys in Config.project of the server
+AUTH_PROVIDER=local
+# Where our hosted web UI is, which Google and Apple send people back to. There is none yet
+HOSTED_GLOBAL_WEBUI_URL=https://thoughtforge.invalid
 # Whether whoever signs up has to enter a code that is sent to their address: none or verify
 EMAIL_VERIFICATION_STRATEGY=none
 # The images that a local instance runs. The programs do not use these.

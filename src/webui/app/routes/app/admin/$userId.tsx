@@ -16,6 +16,7 @@ import {
 } from "@octopon/core/infra/errors.server";
 import { ADMIN_PATH, RefIdSchema } from "@octopon/core/infra/routes";
 import type { StrataLabelInput } from "@octopon/core/infra/strata/strata-label";
+import { authMethodName } from "@octopon/core/users/auth-method";
 import { userRoleName } from "@octopon/core/users/user-role";
 import { UserRole } from "@octopon/webapi-client";
 import type { AdminLoadUserResult } from "@octopon/webapi-client";
@@ -74,7 +75,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 
 /** Somebody with an account, who can be the admin who looks. */
 export default function AdminUser() {
-  const { user } = useLoaderData<typeof loader>();
+  const { user, auth_methods } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const inputsEnabled = navigation.state === "idle";
@@ -122,6 +123,16 @@ export default function AdminUser() {
           id="user-verified"
           label="Address verified"
           value={user.verified ? "Yes" : "No"}
+        />
+        <ReadOnlyField
+          id="user-sign-up-method"
+          label="Signed up with"
+          value={authMethodName(user.auth_sign_up_method)}
+        />
+        <ReadOnlyField
+          id="user-auth-methods"
+          label="Signs in with"
+          value={auth_methods.map(authMethodName).join(", ")}
         />
         <ReadOnlyField
           id="user-role"

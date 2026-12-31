@@ -6,6 +6,7 @@ import type { EmailAddress } from './EmailAddress';
 import type { EntityId } from './EntityId';
 import type { Timestamp } from './Timestamp';
 import type { Timezone } from './Timezone';
+import type { UserAuthMethod } from './UserAuthMethod';
 import type { UserName } from './UserName';
 import type { UserRole } from './UserRole';
 /**
@@ -24,5 +25,6 @@ export type User = {
     timezone: Timezone;
     role: UserRole;
     verified: boolean;
+    auth_sign_up_method: UserAuthMethod;
 };
 

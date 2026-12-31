@@ -22,8 +22,10 @@ from jupiter.framework.storage.repository import (
 from jupiter.framework.update_action import UpdateAction
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.timezone import Timezone
+from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
 from octopon.core.users.role import UserRole
+from octopon.core.users.sub.auth_google.root import AuthGoogle
 from octopon.core.users.sub.auth_local.root import AuthLocal
 from octopon.core.users.sub.email_verification.root import EmailVerificationAttempt
 from octopon.core.users.sub.web_ui_settings.root import WebUiSettings
@@ -39,8 +41,11 @@ class User(RootEntity):
     role: UserRole
     # Whether the email address is known to be theirs, or nobody asked.
     verified: bool
+    # For good, also if they sign in in another way since.
+    auth_sign_up_method: UserAuthMethod
 
     auth_local = ContainsAtMostOne(AuthLocal, user_ref_id=IsRefId())
+    auth_google = ContainsAtMostOne(AuthGoogle, user_ref_id=IsRefId())
     web_ui_settings = ContainsOne(WebUiSettings, user_ref_id=IsRefId())
     email_verification_attempts = ContainsMany(
         EmailVerificationAttempt, user_ref_id=IsRefId()
@@ -55,6 +60,7 @@ class User(RootEntity):
         timezone: Timezone,
         role: UserRole,
         verified: bool,
+        auth_sign_up_method: UserAuthMethod,
     ) -> "User":
         """Create a new user."""
         return User._create(
@@ -64,6 +70,7 @@ class User(RootEntity):
             timezone=timezone,
             role=role,
             verified=verified,
+            auth_sign_up_method=auth_sign_up_method,
         )
 
     @update_entity_action
