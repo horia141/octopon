@@ -6,6 +6,14 @@ import { z } from "zod";
  */
 export const RefIdSchema = z.string().regex(/^\d{1,9}$/);
 
+/** Where somebody looks after their own account. */
+export const ACCOUNT_PATH = "/app/account";
+
+/** Whether a page is only for who is signed in, unlike those for getting there. */
+export function isSignedInPath(path: string): boolean {
+  return /^\/app(?!\/lifecycle(?:\/|$))(?:\/|$)/.test(path);
+}
+
 // What the addresses of the pages of who is signed in are made of. They start
 // with `/app`, and those of an organisation with `/app/organisations/12`.
 const PLACE = /^(\/app(?:\/organisations\/[^/]+)?\/[^/]+)(?:\/[^/]+)?/;

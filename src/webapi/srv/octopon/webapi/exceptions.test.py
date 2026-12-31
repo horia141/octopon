@@ -21,6 +21,7 @@ from octopon.webapi.exceptions import (
     InvalidResetPasswordCredentialsHandler,
     NoActiveEmailVerificationAttemptHandler,
     TooManyEmailVerificationAttemptsHandler,
+    UserAlreadyExistsButIsArchivedHandler,
     UserAlreadyExistsHandler,
     UserEmailAlreadyVerifiedHandler,
     UserEmailNotVerifiedHandler,
@@ -31,6 +32,10 @@ _ANSWERS: dict[type[OctoponExceptionHandler[Any]], tuple[int, str]] = {
     UserAlreadyExistsHandler: (
         422,
         "Somebody has an account with this email address already",
+    ),
+    UserAlreadyExistsButIsArchivedHandler: (
+        422,
+        "The account with this email address was closed, and it cannot be used again",
     ),
     InvalidLoginCredentialsHandler: (422, "The email address or the password is wrong"),
     InvalidResetPasswordCredentialsHandler: (

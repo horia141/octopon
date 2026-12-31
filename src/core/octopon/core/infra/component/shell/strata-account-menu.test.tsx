@@ -1,6 +1,8 @@
+import PersonIcon from "@mui/icons-material/PersonOutlined";
 import { screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
+import { ShellMenuContext } from "#/core/infra/component/shell/shell-menu-context";
 import { StrataAccountMenu } from "#/core/infra/component/shell/strata-account-menu";
 import { TopLevelInfoContext } from "#/core/infra/top-level-context";
 import { renderWithProviders } from "#/core/testing/render";
@@ -38,4 +40,29 @@ it("says who is signed in, and signs them out", async () => {
 
   await user.keyboard("{Escape}");
   expect(account).toHaveAttribute("aria-expanded", "false");
+});
+
+it("leads to the places of their own, and is marked while on one", async () => {
+  const onNavigate = vi.fn();
+  const { user } = renderWithProviders(
+    <ShellMenuContext.Provider
+      value={{
+        entries: [],
+        ownEntries: [{ label: "Admin", to: "/app/admin", icon: PersonIcon }],
+        newEntries: [],
+      }}
+    >
+      <StrataAccountMenu expanded={false} onNavigate={onNavigate} />
+    </ShellMenuContext.Provider>,
+    { path: "/app/admin/users" },
+  );
+
+  const account = await screen.findByRole("button", { name: "Account" });
+  expect(account).toHaveAttribute("aria-current", "page");
+  await user.click(account);
+  const admin = screen.getByRole("menuitem", { name: "Admin" });
+  expect(admin).toHaveAttribute("href", "/app/admin");
+  await user.click(admin);
+
+  expect(onNavigate).toHaveBeenCalledOnce();
 });

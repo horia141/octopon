@@ -1,5 +1,7 @@
 """Use case for inviting somebody to an organisation."""
 
+import contextlib
+
 from jupiter.framework.errors import InputValidationError
 from jupiter.framework.progress_reporter.reporter import ProgressReporter
 from jupiter.framework.storage.repository import DomainUnitOfWork
@@ -15,7 +17,7 @@ from octopon.core.config import (
     OctoponOrganisationMutationContext,
     OctoponTransactionalOrganisationMutationUseCase,
 )
-from octopon.core.users.root import User
+from octopon.core.users.root import User, UserNotFoundError, UserRepository
 from octopon.core.users.sub.organisation.root import OrganisationRepository
 from octopon.core.users.sub.organisation.sub.invite.note import InviteNote
 from octopon.core.users.sub.organisation.sub.invite.root import Invite
@@ -71,6 +73,16 @@ class CreateInviteUseCase(
         )
         if any(user.email_address.is_same_as(args.email_address) for user in users):
             raise InputValidationError(f"{args.email_address} is a member already.")
+
+        with contextlib.suppress(UserNotFoundError):
+            user = await uow.get(UserRepository).load_by_email_address(
+                args.email_address, allow_archived=True
+            )
+            if user.archived:
+                raise InputValidationError(
+                    f"{args.email_address} is of an account that was closed, "
+                    "and cannot be used again."
+                )
 
         right_now = context.domain_context.action_timestamp
         invites = await uow.get_for(Invite).find_all_generic(

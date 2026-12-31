@@ -167,6 +167,14 @@ function buildStrataComponents(): ThemeOptions["components"] {
     MuiRadio: {
       styleOverrides: { root: withMouse({ padding: px(6) }) },
     },
+    // Off is white on a light scheme, which nobody sees on a panel.
+    MuiSwitch: {
+      styleOverrides: {
+        switchBase: {
+          "&:not(.Mui-checked)": { color: strataColors.textMuted },
+        },
+      },
+    },
     MuiMenuItem: {
       styleOverrides: {
         root: withMouse({
@@ -254,6 +262,8 @@ function buildStrataComponents(): ThemeOptions["components"] {
             "& .MuiAutocomplete-input": { paddingBlock: px(3.5) },
           },
         }),
+        // Its list has no shadow either, so the edge has to be drawn.
+        paper: { borderRadius: strataRadius.default, border: strongLine },
       },
     },
     MuiFilledInput: {

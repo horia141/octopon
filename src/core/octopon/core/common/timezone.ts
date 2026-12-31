@@ -5,3 +5,11 @@ export function guessTimezone(): string {
     ? "UTC"
     : timezone;
 }
+
+/** The timezones to choose from, with the one that somebody has. */
+export function allTimezones(current: string): string[] {
+  // Not every browser lists UTC, and one can stop to list an old name.
+  return [
+    ...new Set(["UTC", current, ...Intl.supportedValuesOf("timeZone")]),
+  ].sort();
+}

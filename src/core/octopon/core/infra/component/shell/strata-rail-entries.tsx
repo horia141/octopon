@@ -22,8 +22,8 @@ interface StrataRailEntriesProps {
 
 /**
  * The rail's items: the organisation and its places at the top, and at the
- * bottom the width toggle, the places of their own and the account. Used in the
- * rail on big screens and in the drawer on small ones.
+ * bottom the width toggle and the account. Used in the rail on big screens and
+ * in the drawer on small ones.
  */
 export function StrataRailEntries(props: StrataRailEntriesProps) {
   const { pathname } = useLocation();
@@ -61,8 +61,10 @@ export function StrataRailEntries(props: StrataRailEntriesProps) {
           onClick={props.onToggleExpanded}
         />
       )}
-      {menu.ownEntries.map(item)}
-      <StrataAccountMenu expanded={props.expanded} />
+      <StrataAccountMenu
+        expanded={props.expanded}
+        onNavigate={props.onNavigate}
+      />
     </>
   );
 }

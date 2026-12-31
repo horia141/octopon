@@ -10,6 +10,10 @@ from octopon.core.users.sub.organisation.sub.invite.note import InviteNote
 from octopon.core.users.sub.organisation.sub.invite.root import INVITE_EXPIRES_IN_DAYS
 from octopon.core.users.sub.organisation.sub.invite.status import InviteStatus
 from octopon.core.users.sub.organisation.sub.membership.role import OrganisationRole
+from octopon.core.users.use_case.close_account import (
+    CloseAccountArgs,
+    CloseAccountUseCase,
+)
 
 _BOB = EmailAddress("bob@example.com")
 _BOB_IN_CAPITALS = EmailAddress("Bob@Example.com")
@@ -38,6 +42,16 @@ async def test_a_member_is_not_invited(world: World) -> None:
     with pytest.raises(InputValidationError, match="is a member already"):
         await world.invite(organisation, _BOB_IN_CAPITALS)
     await world.invite(another, _BOB)
+
+
+async def test_the_address_of_a_closed_account_is_not_invited(world: World) -> None:
+    """Nobody could use the invite."""
+    organisation = await world.create_organisation()
+    bob = await world.sign_up(_BOB)
+    await world.execute(CloseAccountUseCase, CloseAccountArgs(), as_user=bob)
+
+    with pytest.raises(InputValidationError, match="account that was closed"):
+        await world.invite(organisation, _BOB_IN_CAPITALS)
 
 
 async def test_an_address_has_one_pending_invite(world: World) -> None:

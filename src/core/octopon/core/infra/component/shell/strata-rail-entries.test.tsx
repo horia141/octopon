@@ -1,6 +1,5 @@
 import AppsIcon from "@mui/icons-material/AppsOutlined";
 import PeopleIcon from "@mui/icons-material/PeopleOutlined";
-import PersonIcon from "@mui/icons-material/PersonOutlined";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -16,7 +15,7 @@ const MENU: ShellMenu = {
     { label: "Apps", to: "/app/organisations/12/apps", icon: AppsIcon },
     { label: "Members", to: "/app/organisations/12/members", icon: PeopleIcon },
   ],
-  ownEntries: [{ label: "Admin", to: "/app/admin", icon: PersonIcon }],
+  ownEntries: [],
   newEntries: [],
 };
 
@@ -58,7 +57,7 @@ describe("StrataRailEntries", () => {
       [...document.querySelectorAll("a, button")].map((it) =>
         it.getAttribute("aria-label"),
       ),
-    ).toEqual(["Apps", "Members", "Admin", "Account"]);
+    ).toEqual(["Apps", "Members", "Account"]);
   });
 
   it("says when somebody goes somewhere", async () => {

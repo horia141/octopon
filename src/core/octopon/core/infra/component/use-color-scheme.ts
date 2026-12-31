@@ -1,3 +1,4 @@
+import { ColorScheme } from "@octopon/webapi-client";
 import { useSyncExternalStore } from "react";
 
 import type { StrataColorScheme } from "#/core/infra/component/strata-tokens";
@@ -11,16 +12,25 @@ function subscribe(onChange: () => void) {
 }
 
 /**
- * The scheme a page is drawn in, which is the device's. The server hints at it,
- * from what it saw last, and a device that changes its mind takes effect at
- * once.
+ * The scheme a page is drawn in: the one that the user picked, or the device's.
+ * The server hints at the device's, from what it saw last, and a device that
+ * changes its mind takes effect at once.
  */
 export function useColorScheme(
+  preference: ColorScheme,
   deviceHint: StrataColorScheme | null,
 ): StrataColorScheme {
-  return useSyncExternalStore<StrataColorScheme>(
+  const device = useSyncExternalStore<StrataColorScheme>(
     subscribe,
     () => (window.matchMedia(QUERY).matches ? "dark" : "light"),
     () => deviceHint ?? "dark",
   );
+  switch (preference) {
+    case ColorScheme.LIGHT:
+      return "light";
+    case ColorScheme.DARK:
+      return "dark";
+    case ColorScheme.SYSTEM:
+      return device;
+  }
 }

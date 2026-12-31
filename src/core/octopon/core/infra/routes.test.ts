@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ACCOUNT_PATH,
+  isSignedInPath,
   RefIdSchema,
   extractBranchFromPath,
   extractOrganisationFromPath,
@@ -60,5 +62,19 @@ describe("an id in an address", () => {
     ["99999999999", false],
   ])("can be %s: %s", (raw, can) => {
     expect(RefIdSchema.safeParse(raw).success).toBe(can);
+  });
+});
+
+describe("a page only for who is signed in", () => {
+  it.each([
+    ["/app", true],
+    [ACCOUNT_PATH, true],
+    ["/app/organisations/12/apps", true],
+    ["/app/lifecycle/login/local/login", false],
+    ["/app/lifecycle", false],
+    ["/apples", false],
+    ["/", false],
+  ])("is at %s: %s", (path, is) => {
+    expect(isSignedInPath(path)).toBe(is);
   });
 });

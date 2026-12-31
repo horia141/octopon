@@ -1,28 +1,33 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { useFetcher, useRouteLoaderData } from "react-router";
 
-import { EXPANDED_RAIL_COOKIE_NAME } from "#/core/infra/names";
-
-const ONE_YEAR_S = 365 * 24 * 60 * 60;
+import { ACCOUNT_PATH } from "#/core/infra/routes";
 
 /**
- * Whether the menu on the left was left wide in this browser. It is in a cookie,
- * so that the server draws the page as it is going to be.
+ * Whether the menu on the left is wide, and what makes it so or not. It is one
+ * of the settings of the user, which the root of the site loads, and the page of
+ * their account changes. The menu does not wait for that.
  */
-export function readExpandedRail(cookieHeader: string | null): boolean {
-  return (cookieHeader ?? "")
-    .split(";")
-    .some((cookie) => cookie.trim() === `${EXPANDED_RAIL_COOKIE_NAME}=true`);
-}
-
-/** Whether the menu on the left is wide, and what makes it so or not. */
-export function useExpandedRail(saved: boolean): [boolean, () => void] {
-  const [expanded, setExpanded] = useState(saved);
+export function useExpandedRail(): [boolean, () => void] {
+  const rootData = useRouteLoaderData("root") as
+    { useExpandedRail?: boolean } | undefined;
+  const fetcher = useFetcher();
+  const asked = fetcher.formData?.get("useExpandedRail");
+  const expanded =
+    asked === undefined
+      ? (rootData?.useExpandedRail ?? false)
+      : asked === "true";
 
   const toggle = useCallback(() => {
-    const next = !expanded;
-    setExpanded(next);
-    document.cookie = `${EXPANDED_RAIL_COOKIE_NAME}=${next}; path=/; max-age=${ONE_YEAR_S}; samesite=lax`;
-  }, [expanded]);
+    void fetcher.submit(
+      {
+        intent: "row",
+        row: "expanded-rail",
+        useExpandedRail: String(!expanded),
+      },
+      { method: "post", action: ACCOUNT_PATH },
+    );
+  }, [expanded, fetcher]);
 
   return [expanded, toggle];
 }

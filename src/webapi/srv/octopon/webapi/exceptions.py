@@ -2,6 +2,7 @@
 
 from jupiter.framework.appform.webapi.exception import WebApiError
 from octopon.core.users.root import (
+    UserAlreadyExistsButIsArchivedError,
     UserAlreadyExistsError,
     UserEmailAlreadyVerifiedError,
     UserEmailNotVerifiedError,
@@ -35,6 +36,26 @@ class UserAlreadyExistsHandler(OctoponExceptionHandler[UserAlreadyExistsError]):
             loc=["body"],
             msg="Somebody has an account with this email address already",
             error_type="value_error.useralreadyexistserror",
+        )
+
+
+class UserAlreadyExistsButIsArchivedHandler(
+    OctoponExceptionHandler[UserAlreadyExistsButIsArchivedError]
+):
+    """Handle errors of signing up with the address of a closed account."""
+
+    @staticmethod
+    def get_status_code() -> int:
+        """Get the status code for the exception."""
+        return status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    def get_detail(self, exception: UserAlreadyExistsButIsArchivedError) -> WebApiError:
+        """Get the detail for the exception."""
+        return WebApiError.validation(
+            "The account with this email address was closed, and it cannot be used again",
+            loc=["body"],
+            msg="The account with this email address was closed, and it cannot be used again",
+            error_type="value_error.useralreadyexistsbutisarchivederror",
         )
 
 

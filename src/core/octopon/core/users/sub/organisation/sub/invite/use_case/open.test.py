@@ -18,6 +18,10 @@ from octopon.core.users.sub.organisation.sub.invite.use_case.open import (
     OpenInviteUseCase,
 )
 from octopon.core.users.sub.organisation.sub.membership.role import OrganisationRole
+from octopon.core.users.use_case.close_account import (
+    CloseAccountArgs,
+    CloseAccountUseCase,
+)
 
 
 async def test_whoever_has_the_link_sees_who_invites_to_what(world: World) -> None:
@@ -42,6 +46,27 @@ async def test_whoever_has_the_link_sees_who_invites_to_what(world: World) -> No
     world.time.advance(days=INVITE_EXPIRES_IN_DAYS)
     late = await world.execute(OpenInviteUseCase, args, as_user=AS_GUEST)
     assert late.status == InviteStatus.EXPIRED
+
+
+async def test_an_invite_outlives_who_made_it_but_not_the_organisation(
+    world: World,
+) -> None:
+    """It still says who invited to what."""
+    organisation = await world.create_organisation()
+    invite = await world.invite(organisation, EmailAddress("carol@example.com"))
+    args = OpenInviteArgs(external_id=invite.external_id)
+    bob = await world.sign_up(EmailAddress("bob@example.com"))
+    await world.add_member(organisation, bob, OrganisationRole.OWNER)
+
+    await world.execute(CloseAccountUseCase, CloseAccountArgs())
+    result = await world.execute(OpenInviteUseCase, args, as_user=AS_GUEST)
+    assert result.status == InviteStatus.PENDING
+    assert result.invited_by_name == UserName("Ada")
+
+    # Nobody is left in it after that.
+    await world.execute(CloseAccountUseCase, CloseAccountArgs(), as_user=bob)
+    result = await world.execute(OpenInviteUseCase, args, as_user=AS_GUEST)
+    assert result.status == InviteStatus.REVOKED
 
 
 async def test_a_link_of_no_invite_opens_nothing(world: World) -> None:

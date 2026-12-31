@@ -54,7 +54,7 @@ describe("being signed in", () => {
     } as never);
   }
 
-  it("knows who it is, where they were, and how wide they left the menu", async () => {
+  it("knows who it is, and where they were", async () => {
     signedIn();
     apiClient.useCase.findOrganisations.mockResolvedValue({
       entries: [{ organisation: ENGINES, role: ENGINES.role }],
@@ -65,7 +65,6 @@ describe("being signed in", () => {
       user: ADA,
       organisations: [ENGINES],
       lastOrganisationId: "12",
-      expandedRail: false,
     });
   });
 
@@ -107,7 +106,6 @@ describe("what is around a page", () => {
         user: ADA,
         organisations: [ENGINES, LOOMS],
         lastOrganisationId: "13",
-        expandedRail: false,
       },
       ...options,
     });
@@ -120,6 +118,10 @@ describe("what is around a page", () => {
     await user.click(within(menu).getByRole("button", { name: "Account" }));
 
     expect(screen.getByText("ada@example.com")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Account" })).toHaveAttribute(
+      "href",
+      "/app/account",
+    );
     expect(
       screen.getByRole("menuitem", { name: "Sign out" }),
     ).toBeInTheDocument();
@@ -159,7 +161,6 @@ describe("what is around a page", () => {
         user: ADA,
         organisations: [],
         lastOrganisationId: null,
-        expandedRail: false,
       },
     });
 
@@ -177,13 +178,16 @@ describe("what is around a page", () => {
           removeEventListener: () => {},
         }) as unknown as MediaQueryList,
     );
-    const { user } = show();
+    const { user } = show({
+      // It does not wait for that to be saved.
+      routes: [{ path: "/app/account", action: () => new Promise(() => {}) }],
+    });
 
     await user.click(
       await screen.findByRole("button", { name: "Expand menu" }),
     );
 
-    expect(screen.getByText("Account")).toBeInTheDocument();
+    expect(await screen.findByText("Account")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Collapse menu" }),
     ).toBeInTheDocument();

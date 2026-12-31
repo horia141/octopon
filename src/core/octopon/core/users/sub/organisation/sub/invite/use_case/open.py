@@ -58,11 +58,13 @@ class OpenInviteUseCase(OctoponGuestReadonlyUseCase[OpenInviteArgs, OpenInviteRe
             invite = await uow.get(InviteRepository).load_by_external_id(
                 args.external_id
             )
+            # What is closed by now still says who invited to what. An invite to an
+            # organisation that is gone was revoked with it.
             organisation = await uow.get_for(Organisation).load_by_id(
-                invite.parent_ref_id
+                invite.parent_ref_id, allow_archived=True
             )
             invited_by = await uow.get_for(User).load_by_id(
-                invite.invited_by_user_ref_id
+                invite.invited_by_user_ref_id, allow_archived=True
             )
         return OpenInviteResult(
             status=invite.status_at(self._time_provider.get_current_time()),
