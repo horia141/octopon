@@ -1,0 +1,45 @@
+---
+name: Set up
+description: What every job starts with, which is the tools of mise.toml and the packages.
+
+inputs:
+  postgres:
+    description: Whether to have Postgres too, for the unit tests. It takes minutes to compile.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Leave out Postgres
+      if: inputs.postgres != 'true'
+      shell: bash
+      run: echo "MISE_DISABLE_TOOLS=postgres" >> "$GITHUB_ENV"
+
+    - name: Install what Postgres is compiled with
+      if: inputs.postgres == 'true'
+      shell: bash
+      run: >-
+        sudo apt-get install -y --no-install-recommends
+        build-essential libssl-dev libreadline-dev zlib1g-dev uuid-dev
+
+    # By default the whole of mise.toml is in the key of the cache. Then it would all be installed,
+    # and compiled, again whenever a package is added there. This has only the tools, and how they
+    # are built.
+    - name: Find out which tools there are
+      id: tools
+      shell: bash
+      run: |
+        tools="$(sed '/^\[task_config\]/,$d' mise.toml)"
+        echo "hash=$(sha256sum <<< "$tools" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+    - uses: jdx/mise-action@v5
+      env:
+        # Compile Postgres on every core.
+        MAKEFLAGS: -j4
+      with:
+        version: 2026.12.22
+        cache_key: "mise-v3-{{platform}}-{{version}}-postgres-${{ inputs.postgres }}-${{ steps.tools.outputs.hash }}"
+
+    - name: Install the packages
+      shell: bash
+      run: mise run install
