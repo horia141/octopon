@@ -72,8 +72,9 @@ has the steps. The ones that matter most:
 | `mise run test` | Runs the unit tests, with coverage. `--lang python` or `--lang ts` runs one side |
 | `mise run test:int` | Runs the browser tests, on an instance that it makes and deletes again. `--instance <name>` tests one that is up |
 
-- `check` and `test` have to pass before a task is done. CI runs both on every pull request. Run
-  `test:int` too after a change to a site, the server or how they are started.
+- `check` and `test` have to pass before a task is done, and so does `test:int` after a change to a
+  site, the server or how they are started. CI runs all three on every pull request and on `main`,
+  only on Linux. `.github/actions/setup` has what its jobs start with.
 - A check that is about the repository as a whole, and not one source file, goes in
   `tasks/_resources/check/conventions`. Those there now hold the changes to their statuses and
   checksums, and the elements of the spec, design and stack to the changes they name.
