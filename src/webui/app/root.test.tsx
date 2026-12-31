@@ -1,12 +1,17 @@
 // @vitest-environment node
+import { OS_COLOR_SCHEME_COOKIE_NAME } from "@octopon/core/infra/names";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createRoutesStub } from "react-router";
+import {
+  createStaticHandler,
+  createStaticRouter,
+  StaticRouterProvider,
+} from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
-import Root, { Layout, links, loader, meta } from "~/root";
+import Root, { ErrorBoundary, Layout, links, loader, meta } from "~/root";
 
 vi.mock("@octopon/core/config-server", () => ({
-  GLOBAL_PROPERTIES: { publicName: "The Product" },
+  GLOBAL_PROPERTIES: { publicName: "The Product", version: "1.2.3" },
 }));
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -16,31 +21,83 @@ vi.mock("react-router", async (importOriginal) => ({
   ScrollRestoration: () => null,
 }));
 
+/** The document that the server gives for a page, as the site is put together. */
+async function open(
+  options: { headers?: HeadersInit; path?: string } = {},
+): Promise<string> {
+  const routes = [
+    {
+      id: "root",
+      loader: () => loader({ request } as Parameters<typeof loader>[0]),
+      element: (
+        <Layout>
+          <Root />
+        </Layout>
+      ),
+      errorElement: (
+        <Layout>
+          <ErrorBoundary />
+        </Layout>
+      ),
+      children: [{ index: true, element: "Hi" }],
+    },
+  ];
+  const request = new Request(`http://site${options.path ?? "/"}`, {
+    headers: options.headers,
+  });
+  const handler = createStaticHandler(routes);
+  const context = await handler.query(request);
+  if (context instanceof Response) {
+    throw new Error("The page was not expected to redirect");
+  }
+  return renderToStaticMarkup(
+    <StaticRouterProvider
+      router={createStaticRouter(handler.dataRoutes, context)}
+      context={context}
+      hydrate={false}
+    />,
+  );
+}
+
 describe("the root of the web UI", () => {
   it("is titled after the product", async () => {
-    expect(meta({ loaderData: await loader() })).toEqual([
-      { title: "The Product" },
-    ]);
+    const loaderData = await loader({
+      request: new Request("http://site/"),
+    } as Parameters<typeof loader>[0]);
+
+    expect(meta({ loaderData })).toEqual([{ title: "The Product" }]);
     // When the loader itself failed.
     expect(meta({})).toEqual([{ title: undefined }]);
   });
 
-  it("keeps the browser from asking for an icon", () => {
-    expect(links()).toEqual([{ rel: "icon", href: "data:," }]);
+  it("serves the fonts itself, and keeps the browser from asking for an icon", () => {
+    const all = links();
+
+    expect(all.filter(({ rel }) => rel === "stylesheet")).toHaveLength(8);
+    expect(all.filter(({ href }) => /^https?:/u.test(href))).toEqual([]);
+    expect(all).toContainEqual({ rel: "icon", href: "data:," });
   });
 
-  it("puts each page in a document in English", () => {
-    const Site = createRoutesStub([
-      { Component: Root, children: [{ index: true, Component: () => "Hi" }] },
-    ]);
+  it("puts each page in a document in English", async () => {
+    const html = await open();
 
-    const html = renderToStaticMarkup(
-      <Layout>
-        <Site />
-      </Layout>,
-    );
+    expect(html).toMatch(/^<html lang="en"/u);
+    expect(html).toMatch(/<body>.*Hi.*<\/body>/u);
+  });
 
-    expect(html).toMatch(/^<html lang="en">/u);
-    expect(html).toContain("<body>Hi</body>");
+  it("is drawn in the scheme the device had last, and dark before that", async () => {
+    expect(await open()).toContain('data-color-scheme="dark"');
+    expect(
+      await open({
+        headers: { Cookie: `${OS_COLOR_SCHEME_COOKIE_NAME}=light` },
+      }),
+    ).toContain('data-color-scheme="light"');
+  });
+
+  it("says when there is nothing at an address", async () => {
+    const html = await open({ path: "/nowhere" });
+
+    expect(html).toMatch(/^<html lang="en"/u);
+    expect(html).toContain("There is nothing at this address.");
   });
 });

@@ -50,7 +50,7 @@ has the steps. The ones that matter most:
   uses it. How the core configures the framework is all in `octopon/core/config.py`: its ports and
   properties, and the bases of its use cases. How a program does is all in its own `config.py`.
 - **Each source file has a test file next to it**, `foo.test.py` for `foo.py` and `foo.test.ts`
-  for `foo.ts`, which tests only that file.
+  for `foo.ts`, which tests only that file. One that only has types needs none.
 - **Every line and branch of the Python code is tested**, and nearly every line of the TypeScript
   code. Delete what no test can reach, instead of leaving it out of the coverage. The one
   exception is a file that only puts a program together and starts it. It says so near its top,

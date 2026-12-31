@@ -1,0 +1,1278 @@
+import {
+  ArrowDropDown as ArrowDropDownIcon,
+  CheckBox as CheckBoxIcon,
+  CheckBoxOutlineBlank as CheckBoxOutlineBlankIcon,
+} from "@mui/icons-material";
+import {
+  Autocomplete,
+  Box,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  Chip,
+  ClickAwayListener,
+  Divider,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  MenuList,
+  Paper,
+  Popper,
+  Select,
+  Stack,
+  TextField,
+  useTheme,
+} from "@mui/material";
+import type { Dispatch, JSX, RefObject, SetStateAction } from "react";
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { Link } from "react-router";
+
+import { autocompleteSingleLineSx } from "#/core/common/component/autocomplete/sx";
+import { useStrataBar } from "#/core/infra/component/layout/strata-bar-context";
+import { useStrataColumnKey } from "#/core/infra/component/layout/strata-column-key-context";
+import { strataCommandsOfActions } from "#/core/infra/component/layout/strata-commands-of-actions";
+import {
+  strataClearMenuActions,
+  strataSetMenuActions,
+} from "#/core/infra/component/layout/strata-menu-actions";
+import {
+  useStrataActionCommands,
+  useStrataActionsHost,
+} from "#/core/infra/component/layout/use-strata-action-commands";
+import { sectionActionsForForm } from "#/core/infra/component/section-actions-for-form";
+import { StrataSectionFormContext } from "#/core/infra/component/strata-section-form-context";
+import { strataSize, strataType } from "#/core/infra/component/strata-tokens";
+import { useBigScreen } from "#/core/infra/component/use-big-screen";
+import { useIsomorphicLayoutEffect } from "#/core/infra/component/use-isomorphic-layout-effect";
+import { useSectionFiltersPreserver } from "#/core/infra/component/use-section-filter";
+
+interface NavSingleDesc {
+  kind: "nav-single";
+  id?: string;
+  text?: string;
+  icon?: JSX.Element;
+  link: string;
+  highlight?: boolean;
+  disabled?: boolean;
+}
+
+interface NavSeparatorDesc {
+  kind: "nav-separator";
+}
+
+type NavItemDesc = NavSingleDesc | NavSeparatorDesc;
+
+interface NavMultipleDesc {
+  kind: "nav-multiple";
+  approach: "spread" | "compact";
+  navs: Array<NavItemDesc>;
+}
+
+interface ActionSingleDesc {
+  kind: "action-single";
+  id?: string;
+  text?: string;
+  icon?: JSX.Element;
+  value: string;
+  /**
+   * The id of the form the button submits, for actions drawn apart from it,
+   * such as a column's header with the form's fields in the body. Left out, it
+   * submits the form it is in.
+   */
+  form?: string;
+  highlight?: boolean;
+  disabled?: boolean;
+}
+
+interface ActionMultipleDesc {
+  kind: "action-multiple";
+  actions: Array<ActionSingleDesc>;
+}
+
+interface ButtonSingleDesc {
+  kind: "button-single";
+  text: string;
+  icon?: JSX.Element;
+  onClick: () => void;
+  highlight?: boolean;
+  disabled?: boolean;
+}
+
+interface FilterOption<K> {
+  value: K;
+  text: string;
+  icon?: JSX.Element;
+  disabled?: boolean;
+}
+
+interface FilterOptionSeparatorDesc {
+  separator: true;
+  key?: string;
+}
+
+type FilterManyOption<K> = FilterOption<K> | FilterOptionSeparatorDesc;
+
+interface FilterFewOptionsDesc<K> {
+  kind: "filter-few-options";
+  title: string;
+  approach: "spread" | "compact";
+  defaultOption: K;
+  options: Array<FilterOption<K>>;
+  onSelect: (selected: K) => void;
+  hideIfOneOption?: boolean;
+}
+
+interface FilterManyOptionsDesc<K> {
+  kind: "filter-many-options";
+  title: string;
+  options: Array<FilterManyOption<K>>;
+  selected: Array<K>;
+  onSelect: (selected: Array<K>) => void;
+  hideIfOneOption?: boolean;
+}
+
+export type ActionDesc =
+  | NavSingleDesc // A single button, as a navigation
+  | NavMultipleDesc // A group of buttons, as a navigation
+  | ActionSingleDesc // A single button, as an action
+  | ActionMultipleDesc // A group of buttons, as an action
+  | ButtonSingleDesc // A single button, as a button
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  | FilterFewOptionsDesc<any> // A group to filter on, can be a navigation or a callback
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  | FilterManyOptionsDesc<any>; // A group to filter on, with many options
+
+export function NavSingle(desc: Omit<NavSingleDesc, "kind">): NavSingleDesc {
+  return {
+    kind: "nav-single",
+    ...desc,
+  };
+}
+
+export function NavSeparator(): NavSeparatorDesc {
+  return {
+    kind: "nav-separator",
+  };
+}
+
+export function NavMultipleSpread(
+  desc: Omit<Omit<NavMultipleDesc, "kind">, "approach">,
+): NavMultipleDesc {
+  return {
+    kind: "nav-multiple",
+    approach: "spread",
+    ...desc,
+  };
+}
+
+export function NavMultipleCompact(
+  desc: Omit<Omit<NavMultipleDesc, "kind">, "approach">,
+): NavMultipleDesc {
+  return {
+    kind: "nav-multiple",
+    approach: "compact",
+    ...desc,
+  };
+}
+
+export function ActionSingle(
+  desc: Omit<ActionSingleDesc, "kind">,
+): ActionSingleDesc {
+  return {
+    kind: "action-single",
+    ...desc,
+  };
+}
+
+export function ActionMultipleSpread(
+  desc: Omit<ActionMultipleDesc, "kind">,
+): ActionMultipleDesc {
+  return {
+    kind: "action-multiple",
+    ...desc,
+  };
+}
+
+export function ButtonSingle(
+  desc: Omit<ButtonSingleDesc, "kind">,
+): ButtonSingleDesc {
+  return {
+    kind: "button-single",
+    ...desc,
+  };
+}
+
+export function FilterFewOptionsSpread<K>(
+  title: string,
+  defaultOption: K,
+  options: Array<FilterOption<K>>,
+  onSelect: (selected: K) => void,
+): FilterFewOptionsDesc<K> {
+  return {
+    kind: "filter-few-options",
+    approach: "spread",
+    title: title,
+    defaultOption: defaultOption,
+    options: options,
+    onSelect: onSelect,
+    hideIfOneOption: true,
+  };
+}
+
+export function FilterFewOptionsCompact<K>(
+  title: string,
+  defaultOption: K,
+  options: Array<FilterOption<K>>,
+  onSelect: (selected: K) => void,
+): FilterFewOptionsDesc<K> {
+  return {
+    kind: "filter-few-options",
+    approach: "compact",
+    title: title,
+    defaultOption: defaultOption,
+    options: options,
+    onSelect: onSelect,
+    hideIfOneOption: true,
+  };
+}
+
+export function FilterOptionSeparator(): FilterOptionSeparatorDesc {
+  return {
+    separator: true,
+  };
+}
+
+export function FilterManyOptions<K>(
+  title: string,
+  options: Array<FilterManyOption<K>>,
+  selected: Array<K>,
+  onSelect: (selected: Array<K>) => void,
+): FilterManyOptionsDesc<K> {
+  return {
+    kind: "filter-many-options",
+    title: title,
+    options: options,
+    selected: selected,
+    onSelect: onSelect,
+    hideIfOneOption: true,
+  };
+}
+
+interface SectionActionsProps {
+  id: string;
+  inputsEnabled: boolean;
+  actions: Array<ActionDesc>;
+  /**
+   * The ones that are rarely wanted, which a header keeps in the `⋯` menu of
+   * its column even when there is room for them.
+   */
+  extraActions?: Array<ActionDesc>;
+}
+
+export function SectionActions(props: SectionActionsProps) {
+  // Drawn in the header of a column, they submit the section's form, not the
+  // header's.
+  const formId = useContext(StrataSectionFormContext);
+  if (formId === null) {
+    return <SectionActionsInForm {...props} />;
+  }
+  return (
+    <SectionActionsInForm
+      {...props}
+      actions={sectionActionsForForm(props.actions, formId)}
+      extraActions={
+        props.extraActions === undefined
+          ? undefined
+          : sectionActionsForForm(props.extraActions, formId)
+      }
+    />
+  );
+}
+
+function SectionActionsInForm(props: SectionActionsProps) {
+  const bar = useStrataBar();
+  const columnKey = useStrataColumnKey();
+  const menuId = useId();
+  // Every action is a command of the column, however the section
+  // draws it: in its header, or in the menu of the column.
+  const ref = useRef<HTMLDivElement>(null);
+  const host = useStrataActionsHost(ref, props.inputsEnabled);
+  const commands = useStrataActionCommands(
+    ref,
+    props.actions.concat(props.extraActions ?? []),
+    props.inputsEnabled,
+  );
+
+  // A header shows as many of the actions as fit, from the first, and always
+  // at least one; the bar folds the rest, with the extra ones, into the menu
+  // of the column. Where there is no header, they all show.
+  const foldsIntoMenu = bar !== null && columnKey !== null;
+  const folded = foldsIntoMenu
+    ? Math.min(bar.folded, Math.max(props.actions.length - 1, 0))
+    : 0;
+  const actions = props.actions.slice(0, props.actions.length - folded);
+  const inTheMenu = foldsIntoMenu
+    ? props.actions
+        .slice(props.actions.length - folded)
+        .concat(props.extraActions ?? [])
+    : [];
+  const rest = foldsIntoMenu ? [] : (props.extraActions ?? []);
+  const title = bar?.title;
+  const menuCommands = strataCommandsOfActions(inTheMenu, host);
+
+  // What the section holds back is listed in the menu of its column, as
+  // commands like its own, made anew each time it changes, and taken back out
+  // when there is none of it.
+  useIsomorphicLayoutEffect(() => {
+    if (columnKey === null) {
+      return;
+    }
+    if (menuCommands.length === 0) {
+      strataClearMenuActions(columnKey, menuId);
+      return;
+    }
+    strataSetMenuActions(columnKey, {
+      id: menuId,
+      title,
+      commands: menuCommands,
+    });
+  });
+  useIsomorphicLayoutEffect(() => {
+    return () => {
+      if (columnKey !== null) {
+        strataClearMenuActions(columnKey, menuId);
+      }
+    };
+  }, [columnKey, menuId]);
+
+  return (
+    <Stack
+      id={props.id}
+      ref={ref}
+      data-strata-actions={commands.length > 0 ? "true" : undefined}
+      direction="row"
+      spacing={bar !== null ? 0.5 : 1}
+      useFlexGap
+      sx={{
+        // A bar has its own padding and aligns what it holds.
+        padding: bar !== null ? 0 : "0.25rem",
+        alignItems: bar !== null ? "center" : undefined,
+        flexWrap: bar !== null ? undefined : "wrap",
+        height: "fit-content",
+      }}
+    >
+      {actions.concat(rest).map((action, index) => (
+        <ActionView
+          key={`action-${props.id}-${index}`}
+          inputsEnabled={props.inputsEnabled}
+          orientation="horizontal"
+          action={action}
+        />
+      ))}
+    </Stack>
+  );
+}
+
+interface ActionViewProps {
+  inputsEnabled: boolean;
+  orientation: "horizontal" | "vertical";
+  action: ActionDesc;
+}
+
+function ActionView(props: ActionViewProps) {
+  switch (props.action.kind) {
+    case "nav-single":
+      return (
+        <NavSingleView
+          id={props.action.id}
+          inputsEnabled={props.inputsEnabled}
+          action={props.action}
+        />
+      );
+
+    case "nav-multiple":
+      return (
+        <NavMultipleView
+          inputsEnabled={props.inputsEnabled}
+          orientation={props.orientation}
+          action={props.action}
+        />
+      );
+
+    case "action-single":
+      return (
+        <ActionSingleView
+          inputsEnabled={props.inputsEnabled}
+          action={props.action}
+        />
+      );
+
+    case "action-multiple":
+      return (
+        <ActionMultipleView
+          inputsEnabled={props.inputsEnabled}
+          orientation={props.orientation}
+          action={props.action}
+        />
+      );
+
+    case "button-single":
+      return (
+        <ButtonSingleView
+          inputsEnabled={props.inputsEnabled}
+          action={props.action}
+        />
+      );
+
+    case "filter-few-options":
+      return (
+        <FilterFewOptionsView
+          inputsEnabled={props.inputsEnabled}
+          orientation={props.orientation}
+          action={props.action}
+        />
+      );
+
+    case "filter-many-options":
+      return (
+        <FilterManyOptionsView
+          inputsEnabled={props.inputsEnabled}
+          orientation={props.orientation}
+          action={props.action}
+        />
+      );
+  }
+}
+
+interface NavSingleViewProps {
+  id?: string;
+  inputsEnabled: boolean;
+  action: NavSingleDesc;
+}
+
+function NavSingleView(props: NavSingleViewProps) {
+  const isBigScreen = useShowsWholeText();
+  const size = useBarSize();
+  const preserveFilters = useSectionFiltersPreserver();
+
+  if (props.action.text === undefined) {
+    throw new Error("A nav needs to have either a text");
+  }
+
+  return (
+    <Button
+      id={props.action.id}
+      size={size}
+      variant="outlined"
+      component={Link}
+      disabled={!props.inputsEnabled || props.action.disabled}
+      startIcon={props.action.icon}
+      to={preserveFilters(props.action.link)}
+    >
+      {getRealText(props.action.text, isBigScreen)}
+    </Button>
+  );
+}
+
+interface NavMultipleViewProps {
+  inputsEnabled: boolean;
+  orientation: "horizontal" | "vertical";
+  action: NavMultipleDesc;
+}
+
+function NavMultipleView(props: NavMultipleViewProps) {
+  switch (props.action.approach) {
+    case "spread":
+      return <NavMultipleSpreadView {...props} />;
+    case "compact":
+      return <NavMultipleCompactView {...props} />;
+  }
+}
+
+function NavMultipleSpreadView(props: NavMultipleViewProps) {
+  const isBigScreen = useShowsWholeText();
+  const size = useBarSize();
+  const preserveFilters = useSectionFiltersPreserver();
+  const visibleNavs = visibleNavItems(props.action.navs);
+
+  return (
+    <ButtonGroup orientation={props.orientation} size={size}>
+      {visibleNavs.map((nav, index) => {
+        if (nav.kind === "nav-separator") {
+          return <Fragment key={`nav-multiple-${index}`}></Fragment>;
+        }
+
+        if (nav.text === undefined) {
+          throw new Error("An nav needs to have either a text");
+        }
+
+        return (
+          <Button
+            key={`nav-multiple-${index}`}
+            variant={nav.highlight ? "contained" : "outlined"}
+            component={Link}
+            disabled={!props.inputsEnabled || nav.disabled}
+            startIcon={nav.icon}
+            to={preserveFilters(nav.link)}
+          >
+            {getRealText(nav.text, isBigScreen)}
+          </Button>
+        );
+      })}
+    </ButtonGroup>
+  );
+}
+
+const COMPACT_MENU_POPPER_MODIFIERS = [
+  {
+    name: "preventOverflow",
+    options: {
+      padding: 8,
+      altAxis: true,
+    },
+  },
+  {
+    name: "flip",
+    options: {
+      padding: 8,
+    },
+  },
+];
+
+function useCompactMenuSurface(
+  open: boolean,
+  setOpen: Dispatch<SetStateAction<boolean>>,
+  anchorRef: RefObject<HTMLDivElement | null>,
+) {
+  const paperRef = useRef<HTMLDivElement>(null);
+  const [maxHeight, setMaxHeight] = useState<number | undefined>();
+  const [placement, setPlacement] = useState<"bottom" | "top">("bottom");
+
+  useIsomorphicLayoutEffect(() => {
+    if (!open || !anchorRef.current) {
+      return;
+    }
+
+    function updateFit() {
+      const anchor = anchorRef.current;
+      if (!anchor) {
+        return;
+      }
+
+      const rect = anchor.getBoundingClientRect();
+      const padding = 8;
+      const spaceBelow = window.innerHeight - rect.bottom - padding;
+      const spaceAbove = rect.top - padding;
+      if (spaceAbove > spaceBelow) {
+        setPlacement("top");
+        setMaxHeight(Math.max(spaceAbove, 80));
+      } else {
+        setPlacement("bottom");
+        setMaxHeight(Math.max(spaceBelow, 80));
+      }
+    }
+
+    updateFit();
+    window.addEventListener("resize", updateFit);
+    return () => {
+      window.removeEventListener("resize", updateFit);
+    };
+  }, [open, anchorRef]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    // Showing the menu can make a scroll container fire a scroll event without
+    // anything moving (e.g. the panel adjusting to the menu), so only a scroll
+    // that moves the button the menu hangs off closes it.
+    const openedAnchorTop = anchorRef.current?.getBoundingClientRect().top;
+
+    function handleScroll(event: Event) {
+      if (
+        paperRef.current &&
+        event.target instanceof Node &&
+        paperRef.current.contains(event.target)
+      ) {
+        return;
+      }
+
+      const anchorTop = anchorRef.current?.getBoundingClientRect().top;
+      if (
+        openedAnchorTop !== undefined &&
+        anchorTop !== undefined &&
+        Math.abs(anchorTop - openedAnchorTop) < 1
+      ) {
+        return;
+      }
+
+      setOpen(false);
+    }
+
+    document.addEventListener("scroll", handleScroll, true);
+    return () => {
+      document.removeEventListener("scroll", handleScroll, true);
+    };
+  }, [open, setOpen, anchorRef]);
+
+  // Focus the selected (or first) item once the menu shows, as MenuList's
+  // autoFocusItem would, but without scrolling the page to it: a menu opening
+  // below the fold would otherwise scroll, and the scroll would close it.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => {
+      const paper = paperRef.current;
+      if (!paper) {
+        return;
+      }
+
+      const item =
+        paper.querySelector<HTMLElement>('[role="menuitem"].Mui-selected') ??
+        paper.querySelector<HTMLElement>(
+          '[role="menuitem"]:not(.Mui-disabled)',
+        );
+      item?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [open]);
+
+  return { paperRef, maxHeight, placement };
+}
+
+function compactMenuPaperSx(maxHeight: number | undefined) {
+  return {
+    maxHeight:
+      maxHeight !== undefined
+        ? `${maxHeight}px`
+        : "min(24rem, calc(var(--vh, 1vh) * 100 - 8rem))",
+    overflowY: "auto" as const,
+    overscrollBehavior: "contain" as const,
+  };
+}
+
+function NavMultipleCompactView(props: NavMultipleViewProps) {
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const { paperRef, maxHeight, placement } = useCompactMenuSurface(
+    open,
+    setOpen,
+    anchorRef,
+  );
+  const theme = useTheme();
+  const isBigScreen = useBigScreen();
+  const wholeText = useShowsWholeText();
+  const size = useBarSize();
+  const preserveFilters = useSectionFiltersPreserver();
+
+  const visibleNavs = visibleNavItems(props.action.navs);
+  const realActions = visibleNavs.filter(
+    (nav): nav is NavSingleDesc => nav.kind === "nav-single",
+  );
+
+  const selectedIndex = Math.max(
+    0,
+    realActions.findIndex((nav) => nav.highlight),
+  );
+
+  function handleMenuItemClick() {
+    setOpen(false);
+  }
+
+  function handleClose(event: Event) {
+    if (
+      anchorRef.current &&
+      anchorRef.current.contains(event.target as HTMLElement)
+    ) {
+      return;
+    }
+
+    setOpen(false);
+  }
+
+  if (realActions.length === 0) {
+    return <></>;
+  }
+
+  return (
+    <>
+      <ButtonGroup ref={anchorRef} size={size}>
+        <Button
+          sx={{ flexGrow: 10 }}
+          disabled={!props.inputsEnabled || realActions[selectedIndex].disabled}
+          component={Link}
+          startIcon={realActions[selectedIndex].icon}
+          to={preserveFilters(realActions[selectedIndex].link)}
+        >
+          {getRealText(realActions[selectedIndex].text || "", wholeText)}
+        </Button>
+        <Button
+          id="section-action-nav-multiple-compact-button"
+          sx={{ flexGrow: 1 }}
+          size="small"
+          aria-label="More places"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          disabled={!props.inputsEnabled}
+          onClick={() => setOpen((prevOpen) => !prevOpen)}
+        >
+          <ArrowDropDownIcon />
+        </Button>
+      </ButtonGroup>
+      <Popper
+        sx={{
+          zIndex: theme.zIndex.appBar + 2000,
+          backgroundColor: theme.palette.background.paper,
+        }}
+        open={open}
+        anchorEl={anchorRef.current}
+        placement={placement}
+        disablePortal={!isBigScreen}
+        modifiers={COMPACT_MENU_POPPER_MODIFIERS}
+      >
+        <Paper ref={paperRef} sx={compactMenuPaperSx(maxHeight)}>
+          <ClickAwayListener onClickAway={handleClose}>
+            <MenuList id="split-button-menu">
+              {visibleNavs.map((option, index) => {
+                if (option.kind === "nav-separator") {
+                  return <Divider key={`nav-separator-${index}`} />;
+                }
+
+                return (
+                  <MenuItem
+                    key={`nav-multiple-${index}`}
+                    selected={option === realActions[selectedIndex]}
+                    component={Link}
+                    to={preserveFilters(option.link)}
+                    disabled={!props.inputsEnabled || option.disabled}
+                    onClick={handleMenuItemClick}
+                  >
+                    {option.text}
+                  </MenuItem>
+                );
+              })}
+            </MenuList>
+          </ClickAwayListener>
+        </Paper>
+      </Popper>
+    </>
+  );
+}
+
+interface ActionSingleViewProps {
+  inputsEnabled: boolean;
+  action: ActionSingleDesc;
+}
+
+function ActionSingleView(props: ActionSingleViewProps) {
+  const isBigScreen = useShowsWholeText();
+  const size = useBarSize();
+
+  if (props.action.text === undefined && props.action.icon === undefined) {
+    throw new Error("An action needs to have either a text or an icon");
+  }
+
+  return (
+    <Button
+      size={size}
+      variant={props.action.highlight ? "contained" : "outlined"}
+      disabled={!props.inputsEnabled || props.action.disabled}
+      startIcon={props.action.icon}
+      type="submit"
+      form={props.action.form}
+      name="intent"
+      value={props.action.value}
+      id={props.action.id}
+    >
+      {getRealText(props.action.text || "", isBigScreen)}
+    </Button>
+  );
+}
+
+interface ActionMultipleViewProps {
+  inputsEnabled: boolean;
+  orientation: "horizontal" | "vertical";
+  action: ActionMultipleDesc;
+}
+
+function ActionMultipleView(props: ActionMultipleViewProps) {
+  const isBigScreen = useShowsWholeText();
+  const size = useBarSize();
+
+  return (
+    <ButtonGroup orientation={props.orientation} size={size}>
+      {props.action.actions.map((action, index) => {
+        if (action.text === undefined && action.icon === undefined) {
+          throw new Error("An action needs to have either a text or an icon");
+        }
+
+        return (
+          <Button
+            key={`action-multiple-${index}`}
+            variant={action.highlight ? "contained" : "outlined"}
+            disabled={!props.inputsEnabled || action.disabled}
+            startIcon={action.icon}
+            type="submit"
+            form={action.form}
+            name="intent"
+            value={action.value}
+            id={action.id}
+          >
+            {getRealText(action.text || "", isBigScreen)}
+          </Button>
+        );
+      })}
+    </ButtonGroup>
+  );
+}
+
+interface ButtonSingleViewProps {
+  inputsEnabled: boolean;
+  action: ButtonSingleDesc;
+}
+
+function ButtonSingleView(props: ButtonSingleViewProps) {
+  const isBigScreen = useShowsWholeText();
+  const size = useBarSize();
+
+  return (
+    <Button
+      size={size}
+      variant={props.action.highlight ? "contained" : "outlined"}
+      disabled={!props.inputsEnabled || props.action.disabled}
+      startIcon={props.action.icon}
+      onClick={props.action.onClick}
+    >
+      {getRealText(props.action.text || "", isBigScreen)}
+    </Button>
+  );
+}
+
+interface FilterFewOptionsViewProps<K> {
+  inputsEnabled: boolean;
+  orientation: "horizontal" | "vertical";
+  action: FilterFewOptionsDesc<K>;
+}
+
+function FilterFewOptionsView<K>(props: FilterFewOptionsViewProps<K>) {
+  switch (props.action.approach) {
+    case "spread":
+      return <FilterFewOptionsSpreadView {...props} />;
+    case "compact":
+      return <FilterFewOptionsCompactView {...props} />;
+  }
+}
+
+function FilterFewOptionsSpreadView<K>(props: FilterFewOptionsViewProps<K>) {
+  const isBigScreen = useShowsWholeText();
+  const size = useBarSize();
+  // Whoever put these buttons here is the one keeping track of which one is
+  // on - so a choice made elsewhere, like going back to a page that was left
+  // on another one, shows up here too.
+  const selected = props.action.defaultOption;
+
+  const realOptions = props.action.options;
+
+  if (realOptions.length === 0) {
+    return <></>;
+  }
+
+  if (props.action.hideIfOneOption && realOptions.length === 1) {
+    return <></>;
+  }
+
+  return (
+    <ButtonGroup orientation={props.orientation} size={size}>
+      {props.action.options.map((option, index) => {
+        return (
+          <Button
+            key={`filter-few-options-${index}`}
+            variant={option.value === selected ? "contained" : "outlined"}
+            disabled={!props.inputsEnabled || option.disabled}
+            startIcon={option.icon}
+            onClick={() => {
+              props.action.onSelect(option.value);
+            }}
+          >
+            {getRealText(option.text, isBigScreen)}
+          </Button>
+        );
+      })}
+    </ButtonGroup>
+  );
+}
+
+function FilterFewOptionsCompactView<K>(props: FilterFewOptionsViewProps<K>) {
+  const realOptions = props.action.options;
+
+  // Whoever put this select here is the one keeping track of which option is
+  // on - so a choice made elsewhere, like the URL, shows up here too.
+  const selectedIndex = Math.max(
+    0,
+    realOptions.findIndex((opt) => opt.value === props.action.defaultOption),
+  );
+  const selectId = `section-action-filter-few-compact-${props.action.title}`;
+  // In a bar the title is not a floating label, which would not fit: the
+  // control is as tall as a button and the title is its name and its tooltip.
+  const dense = useBarSize() !== undefined;
+
+  if (realOptions.length === 0) {
+    return <></>;
+  }
+
+  if (props.action.hideIfOneOption && realOptions.length === 1) {
+    return <></>;
+  }
+
+  return (
+    <FormControl
+      size="small"
+      title={
+        dense
+          ? `${props.action.title}: ${realOptions[selectedIndex].text}`
+          : undefined
+      }
+    >
+      {!dense && (
+        <InputLabel id={`${selectId}-label`}>{props.action.title}</InputLabel>
+      )}
+      <Select
+        labelId={dense ? undefined : `${selectId}-label`}
+        id={selectId}
+        label={dense ? undefined : props.action.title}
+        SelectDisplayProps={
+          dense ? { "aria-label": props.action.title } : undefined
+        }
+        sx={dense ? BAR_INPUT_SX : undefined}
+        readOnly={!props.inputsEnabled}
+        disabled={!props.inputsEnabled}
+        value={selectedIndex}
+        onChange={(e) => {
+          props.action.onSelect(realOptions[e.target.value as number].value);
+        }}
+        renderValue={() => (
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: dense ? "nowrap" : "wrap",
+              alignItems: "center",
+              gap: 0.5,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {realOptions[selectedIndex].icon} {realOptions[selectedIndex].text}
+          </Box>
+        )}
+      >
+        {realOptions.map((option, index) => (
+          <MenuItem
+            key={`filter-few-multiple-${index}`}
+            value={index}
+            disabled={option.disabled}
+          >
+            {option.icon} {option.text}
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  );
+}
+
+interface FilterManyOptionsViewProps<K> {
+  inputsEnabled: boolean;
+  orientation: "horizontal" | "vertical";
+  action: FilterManyOptionsDesc<K>;
+}
+
+function FilterManyOptionsView<K>(props: FilterManyOptionsViewProps<K>) {
+  const dense = useBarSize() !== undefined;
+  const icon = <CheckBoxOutlineBlankIcon fontSize="small" />;
+  const checkedIcon = <CheckBoxIcon fontSize="small" />;
+
+  const visibleOptions: FilterManyOption<K>[] = [];
+  for (const [index, option] of props.action.options.entries()) {
+    if (isFilterOptionSeparator(option)) {
+      visibleOptions.push({ ...option, key: `separator-${index}` });
+      continue;
+    }
+    visibleOptions.push(option);
+  }
+
+  const realOptions = collapseFilterManyOptions(visibleOptions);
+  // Whoever put this filter here keeps track of what's selected - usually in
+  // the URL - so that a choice made elsewhere shows up here too.
+  const selected: FilterOption<K>[] = [];
+  for (const value of props.action.selected) {
+    const option = realOptions.find(
+      (o): o is FilterOption<K> =>
+        !isFilterOptionSeparator(o) && o.value === value,
+    );
+    if (option !== undefined) {
+      selected.push(option);
+    }
+  }
+  const selectableCount = realOptions.filter(
+    (option) => !isFilterOptionSeparator(option),
+  ).length;
+
+  if (selectableCount === 0) {
+    return <></>;
+  }
+
+  if (props.action.hideIfOneOption && selectableCount === 1) {
+    return <></>;
+  }
+
+  return (
+    <Autocomplete
+      multiple
+      disableCloseOnSelect
+      size="small"
+      options={realOptions}
+      limitTags={1}
+      getLimitTagsText={(more) => `+${more}`}
+      getOptionLabel={(option) =>
+        isFilterOptionSeparator(option) ? "" : option.text
+      }
+      getOptionKey={(option) =>
+        isFilterOptionSeparator(option)
+          ? (option.key ?? "separator")
+          : String(option.value)
+      }
+      value={selected}
+      onChange={(_, nextSelected) => {
+        const realSelected = nextSelected.filter(
+          (option): option is FilterOption<K> =>
+            !isFilterOptionSeparator(option),
+        );
+        props.action.onSelect(realSelected.map((option) => option.value));
+      }}
+      isOptionEqualToValue={(option, value) =>
+        !isFilterOptionSeparator(option) &&
+        !isFilterOptionSeparator(value) &&
+        option.value === value.value
+      }
+      getOptionDisabled={(option) =>
+        isFilterOptionSeparator(option) || option.disabled || false
+      }
+      renderValue={(tagValue, getItemProps) => {
+        if (tagValue.length === 0) {
+          return null;
+        }
+
+        const extra = tagValue.length - 1;
+        const { key, ...firstTagProps } = getItemProps({ index: 0 });
+
+        return (
+          <Box
+            key={key}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 0.5,
+              minWidth: 0,
+              maxWidth: "100%",
+            }}
+          >
+            <Chip
+              size="small"
+              label={
+                isFilterOptionSeparator(tagValue[0]) ? "" : tagValue[0].text
+              }
+              {...firstTagProps}
+            />
+            {extra > 0 && (
+              <Box
+                component="span"
+                sx={{
+                  typography: "caption",
+                  color: "text.secondary",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}
+              >
+                +{extra}
+              </Box>
+            )}
+          </Box>
+        );
+      }}
+      renderOption={(optionProps, option, { selected }) => {
+        if (isFilterOptionSeparator(option)) {
+          return (
+            <Divider
+              key={optionProps.key}
+              component="li"
+              role="separator"
+              sx={{ pointerEvents: "none", my: 0.5 }}
+            />
+          );
+        }
+
+        return (
+          <li {...optionProps}>
+            <Checkbox
+              icon={icon}
+              checkedIcon={checkedIcon}
+              style={{ marginRight: 8 }}
+              checked={selected}
+              disabled={option.disabled || false}
+            />
+            {option.text}
+          </li>
+        );
+      }}
+      sx={[
+        autocompleteSingleLineSx,
+        dense ? BAR_INPUT_SX : {},
+        {
+          width: dense ? "6.75rem" : "9rem",
+          minWidth: dense ? "6.75rem" : "9rem",
+          maxWidth: dense ? "6.75rem" : "9rem",
+          "& .MuiAutocomplete-tag": {
+            maxWidth: "4.25rem",
+          },
+          "& .MuiAutocomplete-input": {
+            minWidth: "1.25rem",
+          },
+        },
+      ]}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          multiline={false}
+          label={dense ? undefined : props.action.title}
+          placeholder={props.action.title}
+          title={dense ? props.action.title : undefined}
+          // The autocomplete's own props for the input are in `params`, and
+          // without them it has no input to work: they are added to, never
+          // dropped.
+          slotProps={
+            dense
+              ? {
+                  ...params.slotProps,
+                  htmlInput: {
+                    ...params.slotProps.htmlInput,
+                    "aria-label": props.action.title,
+                  },
+                }
+              : params.slotProps
+          }
+        />
+      )}
+    />
+  );
+}
+
+// A select or an autocomplete in a bar is as tall as a small button, to the
+// pixel: the theme's own height for an input is not for a bar.
+const BAR_INPUT_SX = {
+  // `&&` beats the theme's rule for the height of an input.
+  "&&": {
+    height: strataSize.controlSmall,
+    minHeight: strataSize.controlSmall,
+  },
+  fontSize: strataType.path.size,
+  "& .MuiOutlinedInput-root": {
+    height: strataSize.controlSmall,
+    minHeight: strataSize.controlSmall,
+    paddingBlock: 0,
+  },
+  "& .MuiSelect-select.MuiSelect-select": {
+    paddingBlock: 0,
+    paddingLeft: "8px",
+    paddingRight: "22px",
+    display: "flex",
+  },
+  // The arrow of a select and of an autocomplete are as small as the text.
+  "& .MuiSelect-icon": { fontSize: 18, right: 2 },
+  "& .MuiAutocomplete-endAdornment": { right: 2 },
+  "& .MuiAutocomplete-popupIndicator, & .MuiAutocomplete-clearIndicator": {
+    width: 20,
+    height: 20,
+    minHeight: 0,
+    padding: 0,
+    "& .MuiSvgIcon-root": { fontSize: 16 },
+  },
+} as const;
+
+function isFilterOptionSeparator<K>(
+  option: FilterManyOption<K>,
+): option is FilterOptionSeparatorDesc {
+  return "separator" in option && option.separator === true;
+}
+
+function collapseFilterManyOptions<K>(
+  options: Array<FilterManyOption<K>>,
+): Array<FilterManyOption<K>> {
+  return collapseSeparators(options, isFilterOptionSeparator);
+}
+
+/** Drops the separators that would show first, last, or two in a row. */
+function collapseSeparators<T>(
+  items: Array<T>,
+  isSeparator: (item: T) => boolean,
+): Array<T> {
+  const collapsed: Array<T> = [];
+  for (const item of items) {
+    if (
+      isSeparator(item) &&
+      (collapsed.length === 0 || isSeparator(collapsed[collapsed.length - 1]))
+    ) {
+      continue;
+    }
+    collapsed.push(item);
+  }
+  if (collapsed.length > 0 && isSeparator(collapsed[collapsed.length - 1])) {
+    collapsed.pop();
+  }
+  return collapsed;
+}
+
+function visibleNavItems(navs: Array<NavItemDesc>): Array<NavItemDesc> {
+  return collapseSeparators(navs, (nav) => nav.kind === "nav-separator");
+}
+
+/** Controls in a bar are small; those in a dialog opened from it are not. */
+function useBarSize(): "small" | undefined {
+  const bar = useStrataBar();
+  return bar !== null ? "small" : undefined;
+}
+
+/**
+ * Whether the text of a button is shown whole. A small screen shortens it, but
+ * a bar does not: it folds its controls when they do not fit.
+ */
+function useShowsWholeText(): boolean {
+  const isBigScreen = useBigScreen();
+  const bar = useStrataBar();
+  return isBigScreen || bar !== null;
+}
+
+function getRealText(text: string, isBigScreen: boolean) {
+  if (isBigScreen) {
+    return text;
+  }
+
+  if (text.length <= 6) {
+    return text;
+  }
+
+  if (text.toLowerCase() === "create" || text.toLowerCase() === "new") {
+    return text;
+  }
+
+  return `${text.slice(0, 6)}...`;
+}

@@ -21,6 +21,13 @@ _WITHOUT_TEST = (
 # How a file that only wires a program together says so, near its top.
 _WIRING = re.compile(r"^(#|//) Wiring: \S", re.MULTILINE)
 
+# A TypeScript file of which all that starts a line is one of these only has types, and is gone
+# once it is compiled.
+_NOT_OF_A_TYPE = re.compile(
+    r"^(?!import type |export type |export interface |interface |type |//|/\*| |}|$)",
+    re.MULTILINE,
+)
+
 
 def _key(path: str) -> tuple[str, str]:
     """What a source file and its test have in common: the name, and the language."""
@@ -30,7 +37,10 @@ def _key(path: str) -> tuple[str, str]:
 def _needs_test(path: str) -> bool:
     if any(PurePosixPath(path).full_match(pattern) for pattern in _WITHOUT_TEST):
         return False
-    return not _WIRING.search((ROOT / path).read_text())
+    text = (ROOT / path).read_text()
+    if not path.endswith(".py") and not _NOT_OF_A_TYPE.search(text):
+        return False
+    return not _WIRING.search(text)
 
 
 _FILES = repo_files("src/*.py", "src/*.ts", "src/*.tsx")

@@ -15,18 +15,59 @@ export default defineConfig({
     strictPort: true,
   },
   resolve: {
-    // One copy of each of these, whichever package imported it.
-    dedupe: ["react", "react-dom", "react-router"],
+    // One copy of each of these, whichever package imported it. MUI ships both an ESM and a
+    // CommonJS build with no `exports` map, so without a fixed main field the server can end up
+    // with two copies and two theme contexts.
+    dedupe: [
+      "react",
+      "react-dom",
+      "react-router",
+      "@mui/material",
+      "@mui/system",
+      "@mui/private-theming",
+      "@mui/styled-engine",
+      "@emotion/react",
+      "@emotion/styled",
+    ],
+    mainFields: ["module", "main"],
     alias: [
       { find: /^~\//, replacement: `${path.resolve(HERE, "app")}/` },
       { find: /^#\/core\//, replacement: `${CORE_DIR}/` },
       { find: /^@octopon\/core\//, replacement: `${CORE_DIR}/` },
     ],
   },
+  // What the pages pull in, pre-bundled at startup. Vite otherwise discovers these one page at a
+  // time, and each discovery reloads the page, which can leave two copies of React in it.
+  optimizeDeps: {
+    include: [
+      "@emotion/react",
+      "@emotion/styled",
+      "@mui/icons-material",
+      "@mui/material",
+      "@octopon/webapi-client",
+      "http-status-codes",
+      "notistack",
+      "react",
+      "react-dom",
+      "react-dom/client",
+      "react-router",
+      "react-router/dom",
+      "react/jsx-dev-runtime",
+      "react/jsx-runtime",
+      "zod",
+    ],
+  },
   ssr: {
     // Let Node load the CommonJS API client itself, rather than having Vite inline a linked
     // workspace package.
     external: ["@octopon/webapi-client"],
+    noExternal: [
+      // MUI's ESM builds use directory imports, which Node's ESM loader rejects.
+      /^@mui\//,
+      // Emotion has to travel with MUI: MUI's components read the theme from emotion's own
+      // context, so a second copy of it leaves them with the default theme.
+      /^@emotion\//,
+    ],
   },
   plugins: [reactRouter()],
 });

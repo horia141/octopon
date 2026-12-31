@@ -15,7 +15,12 @@ const PYTHON = [
   .join("\n");
 
 describe("the names", () => {
-  it.each(Object.entries(names))("has %s as the server does", (name, value) => {
+  // The server knows nothing of the cookies of the sites.
+  const headers = Object.entries(names).filter(([name]) =>
+    name.endsWith("_HEADER"),
+  );
+
+  it.each(headers)("has %s as the server does", (name, value) => {
     expect(PYTHON).toContain(`${name}: Final[str] = "${value}"`);
   });
 });

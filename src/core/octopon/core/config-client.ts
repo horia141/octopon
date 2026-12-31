@@ -1,0 +1,37 @@
+import { Env, type Instance, type Universe } from "@octopon/webapi-client";
+import { createContext } from "react";
+
+import type { GlobalPropertiesServer } from "#/core/config-server";
+
+/** What is the same for every program, as far as a browser may know it. */
+export interface GlobalPropertiesClient {
+  publicName: string;
+  description: string;
+  universe: Universe;
+  env: Env;
+  instance: Instance;
+  version: string;
+}
+
+export const GlobalPropertiesContext = createContext<GlobalPropertiesClient>({
+  publicName: "FAKE-FAKE",
+  description: "FAKE-FAKE",
+  universe: "dev",
+  env: Env.LOCAL,
+  instance: "dev",
+  version: "FAKE-FAKE",
+});
+
+// Names each one, so that what is added for the server is not sent to browsers.
+export function serverToClientGlobalProperties(
+  globalPropertiesServer: GlobalPropertiesServer,
+): GlobalPropertiesClient {
+  return {
+    publicName: globalPropertiesServer.publicName,
+    description: globalPropertiesServer.description,
+    universe: globalPropertiesServer.universe,
+    env: globalPropertiesServer.env,
+    instance: globalPropertiesServer.instance,
+    version: globalPropertiesServer.version,
+  };
+}
