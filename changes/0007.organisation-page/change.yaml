@@ -1,2 +1,6 @@
 ---
-status: draft
+status: approved
+approved:
+  on: 2027-01-01
+  documents:
+    prd.md: 75bd519446ba4affc3c0299ce22ced8d307c088d69dc0d4073c7f4fc3bc8a13e

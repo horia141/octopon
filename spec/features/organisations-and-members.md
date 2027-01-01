@@ -1,6 +1,6 @@
 ---
-status: built
-change: "0003"
+status: changing
+change: "0007"
 ---
 
 # Organisations and members
@@ -11,6 +11,7 @@ People form organisations, and owners decide who is in them.
 
 - Any user can create one, as often as they like, and is then its owner.
 - Users see the organisations they are in, and switch between them.
+- Every member sees its name and when it was created. Owners change the name.
 
 ## Members
 
