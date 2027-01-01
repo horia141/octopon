@@ -1,0 +1,7 @@
+---
+name: docs-site
+title: Docs site
+purpose: Documentation, guides and handbooks, written in Markdown
+contents: A website with a menu and search, and one empty page. With a linter, and a check for broken links
+version: 0.3.0
+checksum: 4b658ac95b5b1eea2074251c69c9e5158745f0c4fbac5bdaedb9b94ace1e6a7f

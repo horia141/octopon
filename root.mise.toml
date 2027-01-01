@@ -42,7 +42,7 @@ run = "bash tasks/_resources/check/lint/over.sh '*.md' ':!src' ':!gen' ':!itests
 # No package has YAML or scripts, so these two are for the whole repository.
 ["root:lint:yaml"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.yaml' '*.yml' ':!pnpm-lock.yaml' -- yamllint --strict --config-file=tasks/_resources/check/lint/yamllint"
+run = "bash tasks/_resources/check/lint/over.sh '*.yaml' '*.yml' ':!*pnpm-lock.yaml' -- yamllint --strict --config-file=tasks/_resources/check/lint/yamllint"
 
 ["root:lint:shell"]
 hide = true

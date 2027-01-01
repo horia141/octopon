@@ -1,0 +1,34 @@
+[project]
+name = "{{slug}}"
+version = "0.1.0"
+description = "{{name}}"
+requires-python = ">=3.13,<4"
+dependencies = [
+    "mkdocs>=1.6.1,<2",
+    "mkdocs-material>=9.7.7,<10",
+]
+
+[dependency-groups]
+dev = [
+    "rumdl>=0.4.4,<0.5",
+    "yamllint>=1.38.0",
+]
+
+# There is no Python code here, only packages to make the site with.
+[tool.uv]
+package = false
+
+[tool.rumdl]
+# Knows boxes such as `!!! note`, which are no plain Markdown.
+flavor = "mkdocs"
+# Lines can be as long as they need to be (MD013), and a title can end with a mark, as in "What's
+# new?" (MD026).
+disable = ["MD013", "MD026"]
+# What was approved for a change stays as it was.
+exclude = [".venv", ".build-cache", "changes"]
+# Otherwise a `.gitignore` in a folder above could have it skip every page.
+respect-gitignore = false
+
+[tool.rumdl.MD024]
+# Only within a section: the site can have the name of one.
+siblings-only = true

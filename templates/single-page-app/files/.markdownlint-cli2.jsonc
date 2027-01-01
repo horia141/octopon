@@ -1,0 +1,12 @@
+{
+  "config": {
+    // Lines can be as long as they need to be.
+    "MD013": false,
+    // Only within a section: the application can have the name of one.
+    "MD024": { "siblings_only": true },
+    // A title can end with a mark, as in "What's new?".
+    "MD026": false,
+  },
+  // What was approved for a change stays as it was.
+  "ignores": ["**/node_modules/**", "changes/**"],
+}
