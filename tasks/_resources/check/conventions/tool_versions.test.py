@@ -9,9 +9,14 @@ from repository import ROOT
 def test_tools_have_fixed_versions() -> None:
     """Not `latest`, and not only the first number."""
     tools = tomllib.loads((ROOT / "mise.toml").read_text())["tools"]
+    # One that says more than its version, such as where it is for, is a table.
+    versions = {
+        name: tool["version"] if isinstance(tool, dict) else tool
+        for name, tool in tools.items()
+    }
     assert {
         name: version
-        for name, version in tools.items()
+        for name, version in versions.items()
         if not re.fullmatch(r"\d+\.\d+(\.\d+)?", str(version))
     } == {}
 

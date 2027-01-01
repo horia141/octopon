@@ -11,7 +11,8 @@ mise run run:mobile --instance <instance> --platform android
 ```
 
 The first takes Xcode and [CocoaPods](https://cocoapods.org), and the second Android Studio. mise
-installs neither.
+installs none of them. On a Mac it does have the Ruby for CocoaPods, which goes into that with
+`gem install cocoapods -v 1.16.2`.
 
 - `src/adapter.ts` is what the pages from [`src/shell`](../shell/README.md) need of it. They show until the
   web UI is there, and when it can't be opened.
