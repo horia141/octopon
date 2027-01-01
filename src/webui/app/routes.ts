@@ -60,6 +60,14 @@ export default [
         "init/local/create-user",
         "routes/app/lifecycle/init/local/create-user.tsx",
       ),
+      ...prefix("init/apple", [
+        route("prepare", "routes/app/lifecycle/init/apple/prepare.tsx"),
+        route("ready", "routes/app/lifecycle/init/apple/ready.tsx"),
+        route(
+          "create-or-login-user",
+          "routes/app/lifecycle/init/apple/create-or-login-user.tsx",
+        ),
+      ]),
       ...prefix("init/google", [
         route("prepare", "routes/app/lifecycle/init/google/prepare.tsx"),
         route("ready", "routes/app/lifecycle/init/google/ready.tsx"),

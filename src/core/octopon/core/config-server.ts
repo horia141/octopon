@@ -17,7 +17,7 @@ export interface GlobalPropertiesServer {
   instance: Instance;
   version: string;
   authProvider: OctoponAuthProvider;
-  /** Where Google and Apple send people back to, unless the web UI is a local one. */
+  /** Where Apple sends people back to, and Google too unless the web UI is a local one. */
   hostedGlobalWebUiUrl: string;
 }
 

@@ -1,3 +1,4 @@
+import AppleIcon from "@mui/icons-material/Apple";
 import GoogleIcon from "@mui/icons-material/Google";
 import { Button, Stack } from "@mui/material";
 import type { InviteExternalId } from "@octopon/webapi-client";
@@ -36,6 +37,14 @@ export function OauthProviderButtons(props: OauthProviderButtonsProps) {
         startIcon={<GoogleIcon />}
       >
         Google
+      </Button>
+      <Button
+        href={`/app/lifecycle/init/apple/prepare?${query}`}
+        variant="outlined"
+        fullWidth
+        startIcon={<AppleIcon />}
+      >
+        Apple
       </Button>
     </Stack>
   );

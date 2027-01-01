@@ -64,6 +64,18 @@ describe("the way to Google and back", () => {
     });
   });
 
+  it("goes by the hosted one for Apple, also from a local one", () => {
+    globalProperties.env = "local";
+
+    expect(
+      urlsOnTheWay(new Request("https://mine.example.com/prepare"), "apple"),
+    ).toMatchObject({
+      ready_url: "https://app.example.com/app/lifecycle/init/apple/ready",
+      callback_success_url:
+        "https://mine.example.com/app/lifecycle/init/apple/create-or-login-user",
+    });
+  });
+
   it("goes by itself for a local one", () => {
     globalProperties.env = "local";
 
@@ -82,7 +94,10 @@ describe("going on from the page that everybody comes back to", () => {
     callback_failure_url: `https://mine.example.com${LOGIN}`,
   };
 
-  function goTo(answer: { code?: string; error?: string }, urls = URLS) {
+  function goTo(
+    answer: { code?: string; error?: string; user?: string },
+    urls = URLS,
+  ) {
     return goOn({ state: "s.sig", ...answer }, () => Promise.resolve(urls));
   }
 
@@ -91,6 +106,21 @@ describe("going on from the page that everybody comes back to", () => {
       "https://mine.example.com/success?invite=1&state=s.sig&code=c",
     );
   });
+
+  it("takes along what they are called, if it was said", async () => {
+    const response = await goTo({ code: "c", user: '{"name":{}}' });
+
+    expect(new URL(locationOf(response)!).searchParams.get("user")).toBe(
+      '{"name":{}}',
+    );
+  });
+
+  it.each([{ code: "c" }, { error: "user_cancelled_authorize" }])(
+    "never posts on what was posted: %j",
+    async (answer) => {
+      expect((await goTo(answer)).status).toBe(303);
+    },
+  );
 
   it.each([{ error: "access_denied" }, {}])(
     "is back at signing in for %j",

@@ -6,12 +6,14 @@ from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.entity import StubEntity
 from jupiter.framework.storage.repository import DomainUnitOfWork, EntityNotFoundError
 from octopon.core.users.auth_method import UserAuthMethod
+from octopon.core.users.sub.auth_apple.root import AuthApple
 from octopon.core.users.sub.auth_google.root import AuthGoogle
 from octopon.core.users.sub.auth_local.root import AuthLocal
 
 _KINDS: Final[dict[UserAuthMethod, type[StubEntity]]] = {
     UserAuthMethod.LOCAL: AuthLocal,
     UserAuthMethod.GOOGLE: AuthGoogle,
+    UserAuthMethod.APPLE: AuthApple,
 }
 
 

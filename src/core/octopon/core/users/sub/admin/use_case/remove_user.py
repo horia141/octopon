@@ -12,6 +12,7 @@ from octopon.core.config import (
 )
 from octopon.core.users.role import UserRole
 from octopon.core.users.service.close_user_account import CloseUserAccountService
+from octopon.core.users.service.revoke_apple import RevokeAppleService
 
 
 @use_case_args
@@ -42,3 +43,13 @@ class AdminRemoveUserUseCase(
         await CloseUserAccountService().do_it(
             context.domain_context, uow, args.ref_id, OctoponArchivalReason.ADMIN
         )
+
+    async def _perform_post_transactional_mutation_work(
+        self,
+        progress_reporter: ProgressReporter,
+        context: OctoponLoggedInMutationContext,
+        args: AdminRemoveUserArgs,
+        results: None,
+    ) -> None:
+        """Give back what we have from Apple, once the account is closed for sure."""
+        await RevokeAppleService(self._ports).do_it(context.domain_context, args.ref_id)

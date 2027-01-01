@@ -42,6 +42,8 @@ export const AnswerSchema = z.object({
   state: z.string(),
   code: z.string().optional(),
   error: z.string().optional(),
+  /** Their name, which only Apple says, and only the first time. */
+  user: z.string().optional(),
 });
 
 const SignInSchema = z.object({
@@ -56,11 +58,14 @@ function unauthorized(): Response {
   });
 }
 
-/** The page that they come back to, which has to be registered there. */
+/**
+ * The page that they come back to, which has to be registered there. Google takes
+ * one of a local web UI. Apple wants https and a domain, so it is the hosted one.
+ */
 function readyUrlOf(provider: OauthProvider): string {
   return new URL(
     `/app/lifecycle/init/${provider}/ready`,
-    GLOBAL_PROPERTIES.env === Env.LOCAL
+    provider === "google" && GLOBAL_PROPERTIES.env === Env.LOCAL
       ? SERVICE_PROPERTIES.webUiUrl
       : GLOBAL_PROPERTIES.hostedGlobalWebUiUrl,
   ).toString();
@@ -141,11 +146,15 @@ export async function goOn(
   }
 
   if (answer.error !== undefined || answer.code === undefined) {
-    return redirect(failureUrl.toString());
+    return redirect(failureUrl.toString(), StatusCodes.SEE_OTHER);
   }
   successUrl.searchParams.set("state", answer.state);
   successUrl.searchParams.set("code", answer.code);
-  return redirect(successUrl.toString());
+  if (answer.user !== undefined) {
+    successUrl.searchParams.set("user", answer.user);
+  }
+  // Never with what was posted, as Apple does that.
+  return redirect(successUrl.toString(), StatusCodes.SEE_OTHER);
 }
 
 /** What the server needs to know who somebody is. */

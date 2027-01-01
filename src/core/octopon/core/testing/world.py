@@ -13,7 +13,8 @@ Two people have signed up already. Grace was the first, so she is the admin of t
 `as_user`. That is somebody else who signed up (`world.sign_up`), or nobody (`AS_GUEST`).
 
 No email leaves it. What would have been sent is in `world.email_sender`. It does not ask Google
-either: `world.google` says who somebody is there, once the instance has it (`WITH_GOOGLE_APPLE`).
+or Apple either: `world.google` and `world.apple` say who somebody is there, once the instance has
+them (`WITH_GOOGLE_APPLE`).
 """
 
 import functools
@@ -88,6 +89,7 @@ from octopon.core.users.name import UserName
 from octopon.core.users.oauth.auth_code import OauthCode
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserRepository
+from octopon.core.users.sub.auth_apple.user_info import AppleUserInfo
 from octopon.core.users.sub.auth_google.user_info import GoogleUserInfo
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
 from octopon.core.users.sub.email_verification.use_case.verify import (
@@ -107,10 +109,15 @@ from octopon.core.users.sub.organisation.use_case.create import (
     CreateOrganisationArgs,
     CreateOrganisationUseCase,
 )
+from octopon.core.users.testing.apple import FakeAppleOauthClient
 from octopon.core.users.testing.google import FakeGoogleOauthClient
 from octopon.core.users.use_case.init_create_user_local import (
     InitCreateUserLocalArgs,
     InitCreateUserLocalUseCase,
+)
+from octopon.core.users.use_case.init_create_user_or_login_apple import (
+    InitCreateUserOrLoginAppleArgs,
+    InitCreateUserOrLoginAppleUseCase,
 )
 from octopon.core.users.use_case.init_create_user_or_login_google import (
     InitCreateUserOrLoginGoogleArgs,
@@ -170,6 +177,7 @@ class World:
     ports: Final[OctoponPorts]
     email_sender: Final[RecordingEmailSender]
     google: Final[FakeGoogleOauthClient]
+    apple: Final[FakeAppleOauthClient]
     invocation_recorder: Final[MutationInvocationRecorder]
     _realms: Final[RealmCodecRegistry]
     _user_ref_id: EntityId | None
@@ -183,6 +191,7 @@ class World:
         ports: OctoponPorts,
         email_sender: RecordingEmailSender,
         google: FakeGoogleOauthClient,
+        apple: FakeAppleOauthClient,
         invocation_recorder: MutationInvocationRecorder,
         realms: RealmCodecRegistry,
         user_ref_id: EntityId | None,
@@ -193,6 +202,7 @@ class World:
         self.ports = ports
         self.email_sender = email_sender
         self.google = google
+        self.apple = apple
         self.invocation_recorder = invocation_recorder
         self._realms = realms
         self._user_ref_id = user_ref_id
@@ -272,6 +282,7 @@ class World:
         )
         email_sender = RecordingEmailSender()
         google = FakeGoogleOauthClient()
+        apple = FakeAppleOauthClient()
         try:
             async with storage_engine.get_unit_of_work() as uow:
                 users = await uow.get_for(User).find_all()
@@ -283,9 +294,11 @@ class World:
                     database_check=database_check or PostgresDatabaseCheck(connection),
                     email_sender=email_sender,
                     google_oauth_client=google,
+                    apple_oauth_client=apple,
                 ),
                 email_sender=email_sender,
                 google=google,
+                apple=apple,
                 invocation_recorder=UniquelyStampedMutationInvocationRecorder(
                     PersistentMutationInvocationRecorder(
                         PostgresMutationInvocationStorageEngine(realms, connection)
@@ -363,6 +376,21 @@ class World:
                 code=OauthCode("a-code"),
                 ready_url=SystemUrl("https://app.example.com/ready"),
                 user_timezone=Timezone("Europe/London"),
+            ),
+            as_user=AS_GUEST,
+        )
+        return result.user.ref_id
+
+    async def sign_up_with_apple(self, who: AppleUserInfo) -> EntityId:
+        """Sign somebody up, or in, with Apple. The instance has to have it."""
+        self.apple.who = who
+        result = await self.execute(
+            InitCreateUserOrLoginAppleUseCase,
+            InitCreateUserOrLoginAppleArgs(
+                code=OauthCode("a-code"),
+                ready_url=SystemUrl("https://app.example.com/ready"),
+                user_timezone=Timezone("Europe/London"),
+                apple_user_json=None,
             ),
             as_user=AS_GUEST,
         )

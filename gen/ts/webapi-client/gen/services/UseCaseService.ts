@@ -11,6 +11,8 @@ import type { AdminLoadUserResult } from '../models/AdminLoadUserResult';
 import type { AdminRemoveUserArgs } from '../models/AdminRemoveUserArgs';
 import type { ArchiveAppArgs } from '../models/ArchiveAppArgs';
 import type { ChangeMemberRoleArgs } from '../models/ChangeMemberRoleArgs';
+import type { CheckAppleSignInArgs } from '../models/CheckAppleSignInArgs';
+import type { CheckAppleSignInResult } from '../models/CheckAppleSignInResult';
 import type { CheckGoogleSignInArgs } from '../models/CheckGoogleSignInArgs';
 import type { CheckGoogleSignInResult } from '../models/CheckGoogleSignInResult';
 import type { CloseAccountArgs } from '../models/CloseAccountArgs';
@@ -31,6 +33,8 @@ import type { FindOrganisationsArgs } from '../models/FindOrganisationsArgs';
 import type { FindOrganisationsResult } from '../models/FindOrganisationsResult';
 import type { InitCreateUserLocalArgs } from '../models/InitCreateUserLocalArgs';
 import type { InitCreateUserLocalResult } from '../models/InitCreateUserLocalResult';
+import type { InitCreateUserOrLoginAppleArgs } from '../models/InitCreateUserOrLoginAppleArgs';
+import type { InitCreateUserOrLoginAppleResult } from '../models/InitCreateUserOrLoginAppleResult';
 import type { InitCreateUserOrLoginGoogleArgs } from '../models/InitCreateUserOrLoginGoogleArgs';
 import type { InitCreateUserOrLoginGoogleResult } from '../models/InitCreateUserOrLoginGoogleResult';
 import type { LeaveOrganisationArgs } from '../models/LeaveOrganisationArgs';
@@ -59,6 +63,8 @@ import type { ResetPasswordArgs } from '../models/ResetPasswordArgs';
 import type { ResetPasswordResult } from '../models/ResetPasswordResult';
 import type { RestoreAppArgs } from '../models/RestoreAppArgs';
 import type { RevokeInviteArgs } from '../models/RevokeInviteArgs';
+import type { StartAppleSignInArgs } from '../models/StartAppleSignInArgs';
+import type { StartAppleSignInResult } from '../models/StartAppleSignInResult';
 import type { StartGoogleSignInArgs } from '../models/StartGoogleSignInArgs';
 import type { StartGoogleSignInResult } from '../models/StartGoogleSignInResult';
 import type { UpdateAppArgs } from '../models/UpdateAppArgs';
@@ -370,6 +376,65 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/admin-remove-user',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find out where somebody goes who comes back from Apple.
+     *
+     * Their code goes there too. So it fails if the state is not one that we gave.
+     *
+     * @param requestBody The input data
+     * @returns CheckAppleSignInResult Successful response
+     * @throws ApiError
+     */
+    public checkAppleSignIn(
+        requestBody?: CheckAppleSignInArgs,
+    ): CancelablePromise<CheckAppleSignInResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/check-apple-sign-in',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find out which page of Apple to go to, to sign in.
+     * @param requestBody The input data
+     * @returns StartAppleSignInResult Successful response
+     * @throws ApiError
+     */
+    public startAppleSignIn(
+        requestBody?: StartAppleSignInArgs,
+    ): CancelablePromise<StartAppleSignInResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/start-apple-sign-in',
             body: requestBody,
             mediaType: 'application/json',
             errors: {
@@ -1039,6 +1104,38 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/init-create-user-local',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Sign somebody in who said yes at Apple, and up if it is their first time.
+     *
+     * Only what Apple calls them says which user they are. An account with the same address is
+     * left alone.
+     *
+     * @param requestBody The input data
+     * @returns InitCreateUserOrLoginAppleResult Successful response
+     * @throws ApiError
+     */
+    public initCreateUserOrLoginApple(
+        requestBody?: InitCreateUserOrLoginAppleArgs,
+    ): CancelablePromise<InitCreateUserOrLoginAppleResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/init-create-user-or-login-apple',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

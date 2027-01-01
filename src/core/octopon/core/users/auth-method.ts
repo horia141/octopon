@@ -7,5 +7,7 @@ export function authMethodName(method: UserAuthMethod): string {
       return "Email and password";
     case UserAuthMethod.GOOGLE:
       return "Google";
+    case UserAuthMethod.APPLE:
+      return "Apple";
   }
 }

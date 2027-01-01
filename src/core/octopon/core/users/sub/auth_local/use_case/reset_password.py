@@ -81,7 +81,7 @@ class ResetPasswordUseCase(
                 )
                 auth = await uow.get_for(AuthLocal).save(auth)
                 await uow.get_for(RecoveryToken).save(recovery_token_entity)
-            # Also if they only sign in with Google, and have no password to reset.
+            # Also if they only sign in with Google or Apple, and have no password to reset.
             except (EntityNotFoundError, IncorrectRecoveryTokenError) as err:
                 raise InvalidResetPasswordCredentialsError(
                     "User email or recovery token invalid"

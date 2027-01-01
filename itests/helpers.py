@@ -11,7 +11,7 @@ PASSWORD = "a-Strong-password-1"  # nosec B105
 # What a local instance always sends.
 CODE = "424242"
 VERIFIES = os.environ["ITEST_EMAIL_VERIFICATION_STRATEGY"] == "verify"
-HAS_GOOGLE = os.environ["ITEST_AUTH_PROVIDER"] == "local-google-apple"
+HAS_GOOGLE_APPLE = os.environ["ITEST_AUTH_PROVIDER"] == "local-google-apple"
 
 
 def wait_for_hydration(page: Page) -> None:

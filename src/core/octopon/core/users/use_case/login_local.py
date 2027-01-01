@@ -57,7 +57,7 @@ class LoginLocalUseCase(OctoponGuestReadonlyUseCase[LoginLocalArgs, LoginLocalRe
                 )
                 auth = await uow.get_for(AuthLocal).load_by_parent(user.ref_id)
             except EntityNotFoundError as err:
-                # Also if they only sign in with Google. That is not for just anybody to know.
+                # Also if they only sign in with Google or Apple. That is not for just anybody to know.
                 raise InvalidLoginCredentialsError(
                     "User email or password invalid"
                 ) from err

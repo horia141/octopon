@@ -36,7 +36,7 @@ remove_our_instance() {
 }
 
 if [[ -z "${usage_instance:-}" ]]; then
-  # With the codes and Google on, as there is more to go wrong with them.
+  # With the codes, and Google and Apple on, as there is more to go wrong with them.
   usage_instance="$instance" usage_email_verification_strategy=verify \
     usage_auth_provider=local-google-apple bash tasks/run/srv.sh </dev/null &
   server=$!

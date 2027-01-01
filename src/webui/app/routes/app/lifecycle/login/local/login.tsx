@@ -53,7 +53,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     return redirectDocument(afterTheWay(inviteId));
   }
 
-  // What they come back from Google with, if that did not work. It is shown once.
+  // What they come back from Google or Apple with, if that did not work. It is shown once.
   const session = await getSession(request.headers.get("Cookie"));
   const signInProblem: string | null =
     session.get(SIGN_IN_PROBLEM_NAME) ?? null;

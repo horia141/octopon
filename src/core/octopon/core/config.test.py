@@ -207,6 +207,19 @@ async def test_only_an_instance_that_has_google_asks_it(world: World) -> None:
         without.google_oauth_client_if_on(WITH_GOOGLE_APPLE)
 
 
+async def test_only_an_instance_that_has_apple_asks_it(world: World) -> None:
+    """As for Google."""
+    assert (
+        world.ports.apple_oauth_client_if_on(WITH_GOOGLE_APPLE)
+        is world.ports.apple_oauth_client
+    )
+    with pytest.raises(InputValidationError, match="Nobody signs in with Apple"):
+        world.ports.apple_oauth_client_if_on(world.global_properties)
+    without = dataclasses.replace(world.ports, apple_oauth_client=None)
+    with pytest.raises(Exception, match="does not talk to Apple"):
+        without.apple_oauth_client_if_on(WITH_GOOGLE_APPLE)
+
+
 def test_a_program_has_a_config_of_its_own(code: Path) -> None:
     """In which a key is a fake one, and what is set already wins."""
     project = code / "Config.project"

@@ -49,6 +49,14 @@ from octopon.core.users.sub.admin.use_case.remove_user import (
     AdminRemoveUserArgs,
     AdminRemoveUserUseCase,
 )
+from octopon.core.users.sub.auth_apple.use_case.check_sign_in import (
+    CheckAppleSignInArgs,
+    CheckAppleSignInUseCase,
+)
+from octopon.core.users.sub.auth_apple.use_case.start_sign_in import (
+    StartAppleSignInArgs,
+    StartAppleSignInUseCase,
+)
 from octopon.core.users.sub.auth_google.use_case.check_sign_in import (
     CheckGoogleSignInArgs,
     CheckGoogleSignInUseCase,
@@ -154,6 +162,10 @@ from octopon.core.users.use_case.init_create_user_local import (
     InitCreateUserLocalArgs,
     InitCreateUserLocalUseCase,
 )
+from octopon.core.users.use_case.init_create_user_or_login_apple import (
+    InitCreateUserOrLoginAppleArgs,
+    InitCreateUserOrLoginAppleUseCase,
+)
 from octopon.core.users.use_case.init_create_user_or_login_google import (
     InitCreateUserOrLoginGoogleArgs,
     InitCreateUserOrLoginGoogleUseCase,
@@ -231,7 +243,7 @@ ACCESS: Final[
             auth_password_repeat=_NEW_PASSWORD,
         ),
     ),
-    # The instance that these are tried on does not have Google.
+    # The instance that these are tried on has neither Google nor Apple.
     StartGoogleSignInUseCase: Access(
         ANYBODY,
         lambda _who, _scene: StartGoogleSignInArgs(
@@ -250,6 +262,28 @@ ACCESS: Final[
             code=OauthCode("a-code"),
             ready_url=_URL,
             user_timezone=Timezone("Europe/London"),
+        ),
+        then=InputValidationError,
+    ),
+    StartAppleSignInUseCase: Access(
+        ANYBODY,
+        lambda _who, _scene: StartAppleSignInArgs(
+            ready_url=_URL, callback_success_url=_URL, callback_failure_url=_URL
+        ),
+        then=InputValidationError,
+    ),
+    CheckAppleSignInUseCase: Access(
+        ANYBODY,
+        lambda _who, _scene: CheckAppleSignInArgs(state="a-state"),
+        then=InputValidationError,
+    ),
+    InitCreateUserOrLoginAppleUseCase: Access(
+        ANYBODY,
+        lambda _who, _scene: InitCreateUserOrLoginAppleArgs(
+            code=OauthCode("a-code"),
+            ready_url=_URL,
+            user_timezone=Timezone("Europe/London"),
+            apple_user_json=None,
         ),
         then=InputValidationError,
     ),

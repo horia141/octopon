@@ -117,8 +117,8 @@ export default function ResetPassword() {
         >
           {authProvider === OctoponAuthProvider.LOCAL_GOOGLE_APPLE && (
             <Typography>
-              If you signed up with Google, you have no password to reset. Sign
-              in with Google instead.
+              If you signed up with Google or Apple, you have no password to
+              reset. Sign in with that instead.
             </Typography>
           )}
 
