@@ -35,6 +35,7 @@ includes = [
   "src/core/package.mise.toml",
   "src/desktop/package.mise.toml",
   "src/landing/package.mise.toml",
+  "src/mobile/package.mise.toml",
   "src/shell/package.mise.toml",
   "src/webapi/clear-abandoned-users-do-all/package.mise.toml",
   "src/webapi/gc-do-all/package.mise.toml",

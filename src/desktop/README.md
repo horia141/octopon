@@ -17,6 +17,7 @@ The first time, this downloads Electron.
   signing in. Other links open in the browser.
 - The web UI can ask nothing of it. It only knows what it is in, as the app opens its page `/frontdoor`
   first.
+- `assets/icon.png` is its icon, until there is a logo.
 - `Config.project` has its settings. They are put into the app when it is built, and so is the address
   of the web UI, which is `HOSTED_GLOBAL_WEBUI_URL`.
 

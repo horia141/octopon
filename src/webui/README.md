@@ -23,5 +23,5 @@ calls the [web API](../webapi/srv/README.md) for it, with the
   gets notifications on which device is in `account.tsx` and `account/devices/$deviceId.tsx`, and
   only with `NOTIFICATIONS=push`.
 - `/healthz` says that the process is up.
-- `/frontdoor` is where the [desktop](../desktop/README.md) and mobile apps come in. They say there what
+- `/frontdoor` is where the [desktop](../desktop/README.md) and [mobile](../mobile/README.md) apps come in. They say there what
   they are, and a cookie keeps it until they close. `frontdoor.server.ts` in the core reads it.

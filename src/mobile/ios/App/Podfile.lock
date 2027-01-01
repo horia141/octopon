@@ -1,0 +1,40 @@
+PODS:
+  - Capacitor (8.7.2):
+    - CapacitorCordova
+  - CapacitorCordova (8.7.2)
+  - CapacitorDevice (8.0.4):
+    - Capacitor
+  - CapacitorKeyboard (8.0.7):
+    - Capacitor
+  - CapacitorSplashScreen (8.0.3):
+    - Capacitor
+
+DEPENDENCIES:
+  - "Capacitor (from `../../../../node_modules/@capacitor/ios`)"
+  - "CapacitorCordova (from `../../../../node_modules/@capacitor/ios`)"
+  - "CapacitorDevice (from `../../../../node_modules/@capacitor/device`)"
+  - "CapacitorKeyboard (from `../../../../node_modules/@capacitor/keyboard`)"
+  - "CapacitorSplashScreen (from `../../../../node_modules/@capacitor/splash-screen`)"
+
+EXTERNAL SOURCES:
+  Capacitor:
+    :path: "../../../../node_modules/@capacitor/ios"
+  CapacitorCordova:
+    :path: "../../../../node_modules/@capacitor/ios"
+  CapacitorDevice:
+    :path: "../../../../node_modules/@capacitor/device"
+  CapacitorKeyboard:
+    :path: "../../../../node_modules/@capacitor/keyboard"
+  CapacitorSplashScreen:
+    :path: "../../../../node_modules/@capacitor/splash-screen"
+
+SPEC CHECKSUMS:
+  Capacitor: 1bfea96dc31c4ae8add25c1837d3256a63bd851c
+  CapacitorCordova: 2fb63c8d99489b99c7ffd547d8ed2274a3ea47e1
+  CapacitorDevice: 0f3df18c5063bc33a862a5babee17cf3a944b1a3
+  CapacitorKeyboard: 086453e67426fb2d32af78ca45258a4bd5a50ad2
+  CapacitorSplashScreen: 7459c1524e2509cb35d3f4a88bf74fb2c0791717
+
+PODFILE CHECKSUM: 26fdd6bd6370bd9548d112ff628d74802f6edbb0
+
+COCOAPODS: 1.17.0

@@ -13,9 +13,7 @@ if (!app.isPackaged) {
   if (process.env.USER_DATA_FOLDER) {
     app.setPath("userData", process.env.USER_DATA_FOLDER);
   }
-  app.dock?.setIcon(
-    path.join(import.meta.dirname, "../../../shell/assets/icon.png"),
-  );
+  app.dock?.setIcon(path.join(import.meta.dirname, "../../assets/icon.png"));
 }
 
 app.on("window-all-closed", () => app.quit());

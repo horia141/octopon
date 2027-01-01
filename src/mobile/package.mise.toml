@@ -1,0 +1,39 @@
+# The tasks of the mobile app. `check` runs its `lint`, and `lint:fix` its `fix`, as for every package.
+
+["package:src:mobile:lint:tsc"]
+hide = true
+run = "pnpm exec tsc --project src/mobile"
+
+["package:src:mobile:lint:prettier"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/mobile/*.ts' 'src/mobile/*.tsx' 'src/mobile/*.mts' 'src/mobile/*.json' -- pnpm exec prettier --check --log-level=warn"
+
+["package:src:mobile:lint:eslint"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/mobile/*.ts' 'src/mobile/*.tsx' 'src/mobile/*.mts' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:mobile:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/mobile/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:mobile:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/mobile/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:src:mobile:lint"]
+description = "Check src/mobile"
+depends = ["package:src:mobile:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:src:mobile:fix"]
+description = "Fix what can be fixed automatically in src/mobile"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/mobile/*.ts' 'src/mobile/*.tsx' 'src/mobile/*.mts' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/mobile/*.ts' 'src/mobile/*.tsx' 'src/mobile/*.mts' 'src/mobile/*.json' -- pnpm exec prettier --write --log-level=warn",
+  "bash tasks/_resources/check/lint/over.sh 'src/mobile/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/mobile/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+["package:src:mobile:test"]
+description = "Run the unit tests of src/mobile"
+run = "pnpm --dir src/mobile exec vitest run"

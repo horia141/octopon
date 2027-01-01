@@ -148,7 +148,7 @@ components:
     connections: []
 
   desktop:
-    status: built
+    status: changing
     change: "0006"
     type: desktop-app
     path: src/desktop
@@ -165,7 +165,7 @@ components:
         how: asks Apple where it gets notifications
 
   mobile:
-    status: planned
+    status: changing
     change: "0006"
     type: mobile-app
     path: src/mobile
