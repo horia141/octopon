@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. An exception to [0001/elastic-license](../../0001.spec-and-changes/adrs/elastic-license.md).
+Accepted (2027-01-01). An exception to [0001/elastic-license](../../0001.spec-and-changes/adrs/elastic-license.md).
 
 ## Context
 

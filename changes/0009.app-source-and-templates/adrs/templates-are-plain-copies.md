@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. Continues what the Anvil decided about its templates.
+Accepted (2027-01-01). Continues what the Anvil decided about its templates.
 
 ## Context
 
