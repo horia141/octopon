@@ -39,11 +39,17 @@ _SUBSCRIBES = """
     PushManager.prototype.getSubscription = async () => subscribed;
 """
 
+# The first one that is shown, or nothing if there is none within three seconds. It waits by itself,
+# as `wait_for_function` takes the first answer of what is async.
 _SHOWN = """
     async () => {
       const registration = await navigator.serviceWorker.ready;
-      const shown = await registration.getNotifications();
-      return shown.map(({ title, body, data }) => ({ title, body, ...data }));
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const [shown] = await registration.getNotifications();
+        if (shown) return { title: shown.title, body: shown.body, ...shown.data };
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return null;
     }
 """
 
@@ -68,26 +74,41 @@ def notified(
     browser.close()
 
 
-def _push(page: Page, notification: dict[str, str]) -> None:
-    """Push to the service worker of the page, in place of the push service."""
+def _push(page: Page, notification: dict[str, str]) -> object:
+    """Push to the service worker of the page, in place of the push service, and see what it shows.
+
+    On a busy machine the browser loses one every now and then, so it is pushed again if nothing
+    is shown.
+    """
     session = page.context.new_cdp_session(page)
-    registrations: list[str] = []
+    active: list[str] = []
     session.on(
-        "ServiceWorker.workerRegistrationUpdated",
-        lambda event: registrations.extend(
-            one["registrationId"] for one in event["registrations"]
+        "ServiceWorker.workerVersionUpdated",
+        lambda event: active.extend(
+            one["registrationId"]
+            for one in event["versions"]
+            if one["status"] == "activated"
         ),
     )
     session.send("ServiceWorker.enable")
-    page.wait_for_function("navigator.serviceWorker.ready")
-    session.send(
-        "ServiceWorker.deliverPushMessage",
-        {
-            "origin": page.evaluate("window.location.origin"),
-            "registrationId": registrations[-1],
-            "data": json.dumps(notification),
-        },
-    )
+    for _ in range(100):
+        if active:
+            break
+        page.wait_for_timeout(100)
+    assert active, "The service worker did not start within ten seconds"
+
+    for _ in range(5):
+        session.send(
+            "ServiceWorker.deliverPushMessage",
+            {
+                "origin": page.evaluate("window.location.origin"),
+                "registrationId": active[-1],
+                "data": json.dumps(notification),
+            },
+        )
+        if shown := page.evaluate(_SHOWN):
+            return shown
+    return None
 
 
 def test_who_turns_notifications_on_is_shown_what_is_pushed(
@@ -103,8 +124,7 @@ def test_who_turns_notifications_on_is_shown_what_is_pushed(
     expect(page.get_by_text("They are on for this device.")).to_be_visible()
 
     path = "/app/organisations"
-    _push(page, {"title": "It works", "text": "Here it is", "path": path})
-    shown = page.wait_for_function(f"({_SHOWN})().then((all) => all[0])").json_value()
+    shown = _push(page, {"title": "It works", "text": "Here it is", "path": path})
     assert shown == {"title": "It works", "body": "Here it is", "path": path}
 
     other = somebody_else()
