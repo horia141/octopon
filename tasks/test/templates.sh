@@ -13,12 +13,14 @@ trap 'rm -rf "$folder"' EXIT
 python tasks/_resources/test/make_apps.py "$folder" "${usage_template:-}" \
   --name "Ada's \"Big\" App 🚀 {{slug}} \\ <b>*for* [everybody]</b> who has a rather long name"
 
-# An app has only its own tools and settings, and none of ours.
+# An app has only its own tools and settings, and none of ours. CI has ours on the path of everything.
+path="$(tr ':' '\n' <<<"$PATH" | grep -v "^$PWD/" | paste -sd: -)"
 in_app() {
   (
     cd "$app"
-    unset UV_LOCKED UV_PROJECT_ENVIRONMENT UV_PYTHON_PREFERENCE VIRTUAL_ENV
-    PATH="${__MISE_ORIG_PATH:-$PATH}" MISE_TRUSTED_CONFIG_PATHS="$folder" mise run "$@"
+    # What mise notes down for itself also leads back to ours.
+    unset "${!__MISE_@}" UV_LOCKED UV_PROJECT_ENVIRONMENT UV_PYTHON_PREFERENCE VIRTUAL_ENV
+    PATH="$path" MISE_TRUSTED_CONFIG_PATHS="$folder" mise run "$@"
   )
 }
 
