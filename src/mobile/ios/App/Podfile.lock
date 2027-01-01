@@ -86,18 +86,18 @@ EXTERNAL SOURCES:
     :path: "../../../../node_modules/@capgo/capacitor-social-login"
 
 SPEC CHECKSUMS:
-  AppAuth: 3a08d0739dfbebc98104f5baa69d23201122bfd9
+  AppAuth: ef4da5a3fc2e10b90c09a0a94a9baeaedc0341d5
   AppCheckCore: be8fce5469f68d7f6a29aa94b25f097409ff7fdc
-  Capacitor: 1bfea96dc31c4ae8add25c1837d3256a63bd851c
+  Capacitor: 756f613756c20a647389107138cfcfa797224cb0
   CapacitorCordova: 2fb63c8d99489b99c7ffd547d8ed2274a3ea47e1
-  CapacitorDevice: 0f3df18c5063bc33a862a5babee17cf3a944b1a3
-  CapacitorKeyboard: 086453e67426fb2d32af78ca45258a4bd5a50ad2
-  CapacitorPushNotifications: f4e3d7764e2a350cff4acb7f2b7d0eed72f30dd8
-  CapacitorSplashScreen: 7459c1524e2509cb35d3f4a88bf74fb2c0791717
-  CapgoCapacitorSocialLogin: 4ab0426e3775525baefbdd6446124bf7fdb82c30
-  GoogleSignIn: 6833f07f101074e6d9f58b1ae0daad4b25ed0339
+  CapacitorDevice: d61571a82f6011fd4bdf7bf66002c929c78fd186
+  CapacitorKeyboard: e8842aa9a4af901f1b8a685e7f6abac029fb5e4c
+  CapacitorPushNotifications: ca46cab259f9e92e1f7caa863929b64e3c333641
+  CapacitorSplashScreen: 61d597b5e1adf3674dd0951ef7236d47e166a380
+  CapgoCapacitorSocialLogin: 40bf94e7e4eb0470210a4ca0b3183962ae74bc9e
+  GoogleSignIn: c7f09cfbc85a1abf69187be091997c317cc33b77
   GoogleUtilities: 7dc09b3fa9ecb5c2298b952313d14628b61b9da3
-  GTMAppAuth: 9566e1a3451fd6967b58188fa15286fb6ae7914f
+  GTMAppAuth: 217a876b249c3c585a54fd6f73e6b58c4f5c4238
   GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
