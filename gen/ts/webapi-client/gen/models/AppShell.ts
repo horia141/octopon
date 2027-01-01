@@ -7,5 +7,7 @@
  */
 export enum AppShell {
     BROWSER = 'browser',
+    DESKTOP_ELECTRON = 'desktop-electron',
+    MOBILE_CAPACITOR = 'mobile-capacitor',
     API = 'api',
 }

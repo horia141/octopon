@@ -237,7 +237,7 @@ export async function signInWithCode(
     const organisationId =
       inviteId !== null && is_new && user.verified
         ? await joinAfterSigningUp(
-            getApiClientWithToken(request, auth_token_ext),
+            await getApiClientWithToken(request, auth_token_ext),
             inviteId,
           )
         : null;

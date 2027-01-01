@@ -89,7 +89,9 @@ module.exports = {
       extends: ["eslint:recommended", "prettier"],
     },
     typescript("src/core"),
+    typescript("src/desktop"),
     typescript("src/landing"),
+    typescript("src/shell"),
     typescript("src/webui"),
     {
       files: ["**/*.toml"],

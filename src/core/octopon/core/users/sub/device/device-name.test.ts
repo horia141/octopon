@@ -37,15 +37,39 @@ describe("the name that a device starts with", () => {
     ["AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15", "Safari"],
     ["", "Browser"],
   ])("goes by the browser of %s", (userAgent, browser) => {
-    expect(defaultDeviceName(AppPlatform.DESKTOP_WINDOWS, userAgent)).toBe(
+    const frontDoor = {
+      appShell: AppShell.BROWSER,
+      appPlatform: AppPlatform.DESKTOP_WINDOWS,
+    };
+
+    expect(defaultDeviceName(frontDoor, userAgent, "The Product")).toBe(
       `${browser} on Windows`,
     );
+  });
+
+  it.each([
+    [
+      AppShell.DESKTOP_ELECTRON,
+      AppPlatform.DESKTOP_MACOS,
+      "The Product on Mac",
+    ],
+    [AppShell.MOBILE_CAPACITOR, AppPlatform.TABLET_IOS, "The Product on iPad"],
+  ])("is that of the product in %s", (appShell, appPlatform, name) => {
+    expect(
+      defaultDeviceName({ appShell, appPlatform }, CHROMIUM, "The Product"),
+    ).toBe(name);
   });
 });
 
 describe("what a device is", () => {
   it.each([
     [AppShell.BROWSER, AppPlatform.DESKTOP_LINUX, "Browser on Linux"],
+    [
+      AppShell.DESKTOP_ELECTRON,
+      AppPlatform.DESKTOP_MACOS,
+      "Desktop app on Mac",
+    ],
+    [AppShell.MOBILE_CAPACITOR, AppPlatform.MOBILE_IOS, "Mobile app on iPhone"],
     [AppShell.API, AppPlatform.API, "Unknown"],
   ])("is told for %s", (app_shell, app_platform, kind) => {
     expect(deviceKind({ app_shell, app_platform })).toBe(kind);

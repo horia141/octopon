@@ -2,7 +2,9 @@
 packages:
   - "gen/ts/webapi-client"
   - "src/core"
+  - "src/desktop"
   - "src/landing"
+  - "src/shell"
   - "src/webui"
 
 nodeLinker: hoisted

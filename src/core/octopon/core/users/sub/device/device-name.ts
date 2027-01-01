@@ -1,5 +1,7 @@
 import { AppPlatform, AppShell } from "@octopon/webapi-client";
 
+import type { FrontDoorInfo } from "#/core/frontdoor.server";
+
 // Most browsers say they are also Chrome and Safari, so those come last. The
 // ones on iPhones and iPads go by names of their own.
 const BROWSERS: [RegExp, string][] = [
@@ -33,14 +35,19 @@ export function platformName(platform: AppPlatform): string {
   }
 }
 
-/** What a device is called until the user names it, as in "Chrome on Windows". */
+/**
+ * What a device is called until the user names it, as in "Chrome on Windows". The
+ * desktop and mobile apps go by the name of the product.
+ */
 export function defaultDeviceName(
-  platform: AppPlatform,
+  frontDoor: Pick<FrontDoorInfo, "appShell" | "appPlatform">,
   userAgent: string,
+  publicName: string,
 ): string {
   const browser =
     BROWSERS.find(([says]) => says.test(userAgent))?.[1] ?? "Browser";
-  return `${browser} on ${platformName(platform)}`;
+  const what = frontDoor.appShell === AppShell.BROWSER ? browser : publicName;
+  return `${what} on ${platformName(frontDoor.appPlatform)}`;
 }
 
 /** What a device is, whatever the user calls it, as in "Browser on Windows". */
@@ -52,6 +59,10 @@ export function deviceKind(device: {
   switch (device.app_shell) {
     case AppShell.BROWSER:
       return `Browser on ${on}`;
+    case AppShell.DESKTOP_ELECTRON:
+      return `Desktop app on ${on}`;
+    case AppShell.MOBILE_CAPACITOR:
+      return `Mobile app on ${on}`;
     case AppShell.API:
       return on;
   }

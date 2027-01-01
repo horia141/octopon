@@ -12,7 +12,7 @@ import {
   serverToClientGlobalProperties,
 } from "@octopon/core/config-client";
 import { GLOBAL_PROPERTIES } from "@octopon/core/config-server";
-import { inferFrontDoorInfo } from "@octopon/core/frontdoor.server";
+import { loadFrontDoorInfo } from "@octopon/core/frontdoor.server";
 import { getGuestApiClient } from "@octopon/core/infra/api-clients.server";
 import { ApplyColorSchemeScript } from "@octopon/core/infra/component/apply-color-scheme-script";
 import { makeRootErrorBoundary } from "@octopon/core/infra/component/error-boundary";
@@ -81,10 +81,7 @@ export async function loader({ request, url }: LoaderFunctionArgs) {
   return data(
     {
       globalProperties: serverToClientGlobalProperties(GLOBAL_PROPERTIES),
-      frontDoor: inferFrontDoorInfo(
-        GLOBAL_PROPERTIES.version,
-        request.headers.get("User-Agent"),
-      ),
+      frontDoor: await loadFrontDoorInfo(GLOBAL_PROPERTIES.version, request),
       colorScheme,
       osColorScheme: readOsColorScheme(request.headers.get("Cookie")),
       useExpandedRail,

@@ -27,9 +27,9 @@ export function DeviceList({
   return (
     <>
       <Typography>
-        The browsers that you use {publicName} on. One stays here when you sign
-        out on it, and cannot be signed out from here. It leaves by itself once
-        you have not used it for 90 days.
+        The browsers and apps that you use {publicName} in. One stays here when
+        you sign out on it, and cannot be signed out from here. It leaves by
+        itself once you have not used it for 90 days.
       </Typography>
       {devices.length === 0 && (
         <Typography>

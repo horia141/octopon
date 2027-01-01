@@ -5,6 +5,7 @@ import { index, layout, prefix, route } from "@react-router/dev/routes";
 export default [
   index("routes/index.tsx"),
   route("healthz", "routes/healthz.tsx"),
+  route("frontdoor", "routes/frontdoor.tsx"),
   ...prefix("app", [
     layout("routes/app/signed-in.tsx", [
       index("routes/app/index.tsx"),

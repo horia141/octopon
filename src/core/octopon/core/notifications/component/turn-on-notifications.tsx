@@ -7,6 +7,7 @@ import type {
   NoErrorNoData,
   SomeErrorNoData,
 } from "#/core/infra/action-result";
+import { FrontDoorInfoContext } from "#/core/infra/frontdoor-info-context";
 import { DEVICE_NOTIFICATIONS_PATH } from "#/core/infra/routes";
 import { TopLevelInfoContext } from "#/core/infra/top-level-context";
 import {
@@ -29,11 +30,28 @@ interface TurningOnNotifications {
   turnOn: () => Promise<void>;
 }
 
+function whyNotOf(
+  support: PushSupport,
+  publicName: string,
+): string | undefined {
+  switch (support) {
+    case PushSupport.READY:
+      return undefined;
+    case PushSupport.BLOCKED:
+      return `Notifications from ${publicName} are blocked in this browser. Allow them for this site in the browser's settings, then come back here.`;
+    case PushSupport.NONE:
+      return `${publicName} can't show notifications in this browser. It can in most of those on computers and on Android.`;
+    case PushSupport.NOT_IN_APP:
+      return `This app can't show notifications. ${publicName} can in most browsers on computers and on Android.`;
+  }
+}
+
 /** Turns notifications on for the device that the page is open on. */
 export function useTurnOnNotifications(
   publicKey: string,
 ): TurningOnNotifications {
   const { publicName } = useContext(GlobalPropertiesContext);
+  const { appShell } = useContext(FrontDoorInfoContext);
   const { user } = useContext(TopLevelInfoContext);
   const fetcher = useFetcher<NoErrorNoData | SomeErrorNoData>();
   // Only the browser can tell, so the server draws nothing of this.
@@ -42,19 +60,19 @@ export function useTurnOnNotifications(
   const [problem, setProblem] = useState<string>();
 
   useEffect(() => {
-    const check = () => setSupport(pushSupport());
+    const check = () => setSupport(pushSupport(appShell));
     check();
     // Again when they are back, as they may have been to the settings meanwhile.
     document.addEventListener("visibilitychange", check);
     return () => document.removeEventListener("visibilitychange", check);
-  }, []);
+  }, [appShell]);
 
   async function turnOn() {
     setSubscribing(true);
     setProblem(undefined);
     const subscribed = await subscribeToPush(publicKey);
     setSubscribing(false);
-    setSupport(pushSupport());
+    setSupport(pushSupport(appShell));
 
     switch (subscribed.outcome) {
       case "subscribed":
@@ -85,12 +103,7 @@ export function useTurnOnNotifications(
   return {
     canTurnOn:
       support === undefined ? undefined : support === PushSupport.READY,
-    whyNot:
-      support === PushSupport.BLOCKED
-        ? `Notifications from ${publicName} are blocked in this browser. Allow them for this site in the browser's settings, then come back here.`
-        : support === PushSupport.NONE
-          ? `${publicName} can't show notifications in this browser. It can in most of those on computers and on Android.`
-          : undefined,
+    whyNot: support && whyNotOf(support, publicName),
     problem: problem ?? refused,
     busy: subscribing || fetcher.state !== "idle",
     turnOn,

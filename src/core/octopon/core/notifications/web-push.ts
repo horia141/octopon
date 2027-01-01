@@ -1,5 +1,7 @@
 // What the browser does for a notification to reach it. Only for a page that runs in one.
 
+import { AppShell } from "@octopon/webapi-client";
+
 const SERVICE_WORKER_PATH = "/service-worker.js";
 
 /** Whether a browser can get notifications from us, and if not, why. */
@@ -8,6 +10,8 @@ export enum PushSupport {
   // The user said no, which only they can take back, in the browser.
   BLOCKED = "blocked",
   NONE = "none",
+  // The desktop and mobile apps, which the push services of browsers don't reach.
+  NOT_IN_APP = "not-in-app",
 }
 
 /** What came of asking to get them. */
@@ -18,7 +22,10 @@ export type PushSubscribed =
   | { outcome: "not-allowed" }
   | { outcome: "failed" };
 
-export function pushSupport(): PushSupport {
+export function pushSupport(appShell: AppShell): PushSupport {
+  if (appShell !== AppShell.BROWSER) {
+    return PushSupport.NOT_IN_APP;
+  }
   if (
     !("serviceWorker" in navigator) ||
     !("PushManager" in window) ||
@@ -58,9 +65,11 @@ export async function subscribeToPush(
 }
 
 /** Where this browser gets our notifications now, if it does. It asks nothing. */
-export async function currentPushAddress(): Promise<string | undefined> {
+export async function currentPushAddress(
+  appShell: AppShell,
+): Promise<string | undefined> {
   if (
-    pushSupport() !== PushSupport.READY ||
+    pushSupport(appShell) !== PushSupport.READY ||
     Notification.permission !== "granted"
   ) {
     return undefined;

@@ -61,6 +61,14 @@ def test_it_keeps_a_name_that_the_user_picked() -> None:
     assert device.has_chosen_name
 
 
+@pytest.mark.parametrize(
+    "app_shell", [AppShell.DESKTOP_ELECTRON, AppShell.MOBILE_CAPACITOR]
+)
+def test_our_own_apps_are_devices_too(app_shell: AppShell) -> None:
+    """Next to the browsers on the same machine."""
+    assert _new(app_shell).app_shell == app_shell
+
+
 def test_what_calls_the_api_is_not_a_device() -> None:
     """Nobody sits at it."""
     with pytest.raises(InputValidationError, match="api is not a device"):

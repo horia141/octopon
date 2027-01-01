@@ -1,0 +1,6 @@
+# What only the desktop app needs. It is put into the app when that is built.
+# Where the app comes from: mac-web, or mac-store for the App Store
+DISTRIBUTION=mac-web
+# How big the window is when it opens
+INITIAL_WINDOW_WIDTH=1400
+INITIAL_WINDOW_HEIGHT=900

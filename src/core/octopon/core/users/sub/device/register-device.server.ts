@@ -6,7 +6,7 @@ import type {
 
 import { dayOf } from "#/core/common/timestamp";
 import { GLOBAL_PROPERTIES } from "#/core/config-server";
-import { inferFrontDoorInfo } from "#/core/frontdoor.server";
+import { loadFrontDoorInfo } from "#/core/frontdoor.server";
 import {
   loadDeviceCookie,
   saveDeviceCookie,
@@ -32,11 +32,17 @@ export async function registerDevice(
       return null;
     }
 
-    const userAgent = request.headers.get("User-Agent");
-    const frontDoor = inferFrontDoorInfo(GLOBAL_PROPERTIES.version, userAgent);
+    const frontDoor = await loadFrontDoorInfo(
+      GLOBAL_PROPERTIES.version,
+      request,
+    );
     const args: RegisterDeviceArgs = {
       device_id: cookie.id,
-      default_name: defaultDeviceName(frontDoor.appPlatform, userAgent ?? ""),
+      default_name: defaultDeviceName(
+        frontDoor,
+        request.headers.get("User-Agent") ?? "",
+        GLOBAL_PROPERTIES.publicName,
+      ),
       app_shell: frontDoor.appShell,
       app_platform: frontDoor.appPlatform,
       app_distribution: frontDoor.appDistribution,

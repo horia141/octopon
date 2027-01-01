@@ -17,7 +17,7 @@ export const getGuestApiClient = vi.fn(
 );
 
 export const getApiClientWithToken = vi.fn(
-  (): ApiClient => apiClient as unknown as ApiClient,
+  async (): Promise<ApiClient> => apiClient as unknown as ApiClient,
 );
 
 export const getLoggedInApiClient = vi.fn(

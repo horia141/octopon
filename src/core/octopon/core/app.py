@@ -82,6 +82,8 @@ class AppShell(EnumValue):
     """A shell that wraps a given app."""
 
     BROWSER = "browser"
+    DESKTOP_ELECTRON = "desktop-electron"
+    MOBILE_CAPACITOR = "mobile-capacitor"
     API = "api"
 
 
@@ -104,6 +106,10 @@ class AppDistribution(EnumValue):
     """The distribution channel of the app."""
 
     WEB = "web"
+    MAC_WEB = "mac-web"
+    MAC_STORE = "mac-store"
+    APP_STORE = "app-store"
+    GOOGLE_PLAY_STORE = "google-play-store"
     API = "api"
 
 

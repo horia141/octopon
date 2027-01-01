@@ -1,0 +1,39 @@
+# The tasks of the pages that the desktop and mobile apps share. `check` runs its `lint`, and `lint:fix` its `fix`, as for every package.
+
+["package:src:shell:lint:tsc"]
+hide = true
+run = "pnpm exec tsc --project src/shell"
+
+["package:src:shell:lint:prettier"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/shell/*.ts' 'src/shell/*.tsx' 'src/shell/*.mts' 'src/shell/*.json' -- pnpm exec prettier --check --log-level=warn"
+
+["package:src:shell:lint:eslint"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/shell/*.ts' 'src/shell/*.tsx' 'src/shell/*.mts' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:shell:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/shell/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:shell:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/shell/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:src:shell:lint"]
+description = "Check src/shell"
+depends = ["package:src:shell:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:src:shell:fix"]
+description = "Fix what can be fixed automatically in src/shell"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/shell/*.ts' 'src/shell/*.tsx' 'src/shell/*.mts' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/shell/*.ts' 'src/shell/*.tsx' 'src/shell/*.mts' 'src/shell/*.json' -- pnpm exec prettier --write --log-level=warn",
+  "bash tasks/_resources/check/lint/over.sh 'src/shell/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/shell/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+["package:src:shell:test"]
+description = "Run the unit tests of src/shell"
+run = "pnpm --dir src/shell exec vitest run"
