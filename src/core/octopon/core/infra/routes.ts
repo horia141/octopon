@@ -67,8 +67,8 @@ export function organisationAbout(refId: string): string {
 }
 
 /** What an organisation says about itself, such as its name. */
-export function organisationProperties(refId: string): string {
-  return `${organisationAbout(refId)}/properties`;
+export function organisationGeneral(refId: string): string {
+  return `${organisationAbout(refId)}/general`;
 }
 
 /** Who is in an organisation, and who is invited. */

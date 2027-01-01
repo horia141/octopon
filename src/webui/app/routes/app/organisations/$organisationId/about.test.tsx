@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 
 import OrganisationAbout from "~/routes/app/organisations/$organisationId/about";
 
-it("leads to the properties and to the members", async () => {
+it("leads to what is general and to the members", async () => {
   const SignedIn = signedInPage();
   const Site = createRoutesStub([
     {
@@ -22,9 +22,10 @@ it("leads to the properties and to the members", async () => {
   ]);
   render(<Site initialEntries={["/app/organisations/12/about"]} />);
 
-  expect(
-    await screen.findByRole("link", { name: "Properties" }),
-  ).toHaveAttribute("href", "/app/organisations/12/about/properties");
+  expect(await screen.findByRole("link", { name: "General" })).toHaveAttribute(
+    "href",
+    "/app/organisations/12/about/general",
+  );
   expect(screen.getByRole("link", { name: "Members" })).toHaveAttribute(
     "href",
     "/app/organisations/12/about/members",

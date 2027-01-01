@@ -37,8 +37,8 @@ export default [
           route("about", "routes/app/organisations/$organisationId/about.tsx", [
             index("routes/app/organisations/$organisationId/about/index.tsx"),
             route(
-              "properties",
-              "routes/app/organisations/$organisationId/about/properties.tsx",
+              "general",
+              "routes/app/organisations/$organisationId/about/general.tsx",
             ),
             route(
               "members",

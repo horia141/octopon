@@ -1,17 +1,17 @@
 # A page for the organisation
 
 An organisation gets a page of its own, put together as the admin pages of Thrive are: a narrow column
-with the places there are, and each opens beside it. So its name can be seen and changed, which
-[the plan](../plan.md) had for later.
+with the places there are, and each is a branch that opens beside it. So its name can be seen and
+changed, which [the plan](../plan.md) had for later.
 
 ## The page
 
 | Place | What it has | Who |
 | --- | --- | --- |
-| Properties | The name, and the day the organisation was created | Every member sees them. Owners change the name |
+| General | The name, and the day the organisation was created | Every member sees them. Owners change the name |
 | Members | What the page Members has now: the members, and for owners the invites under them | As now |
 
-- Organisation takes the place of Members in the menu, under Apps. It opens on Properties.
+- Organisation takes the place of Members in the menu, under Apps. It opens on General.
 - Members and invites stay together, as users and invites do in Thrive. A member, an invite and
   inviting somebody open beside them, as now.
 - The new name shows at once in the menu, and in the list of organisations.

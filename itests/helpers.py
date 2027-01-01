@@ -108,7 +108,7 @@ def create_organisation(page: Page, name: str = "Analytical Engines") -> None:
 
 
 def open_organisation(page: Page) -> None:
-    """From the menu. It opens on the properties."""
+    """From the menu. It opens on what is general about it."""
     page.get_by_role("navigation", name="Main").get_by_role(
         "link", name="Organisation"
     ).click()

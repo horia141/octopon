@@ -4,12 +4,12 @@ import { expect, it } from "vitest";
 
 import { loader } from "~/routes/app/organisations/$organisationId/about/index";
 
-it("opens on the properties", () => {
+it("opens on what is general", () => {
   expect(
     locationOf(
       loader(
         loaderArgs("/app/organisations/12/about", { organisationId: "12" }),
       ),
     ),
-  ).toBe("/app/organisations/12/about/properties");
+  ).toBe("/app/organisations/12/about/general");
 });

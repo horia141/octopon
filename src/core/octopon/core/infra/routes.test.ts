@@ -12,7 +12,7 @@ import {
   organisationAbout,
   organisationHome,
   organisationMembers,
-  organisationProperties,
+  organisationGeneral,
 } from "#/core/infra/routes";
 
 describe("the parts of an address", () => {
@@ -52,11 +52,11 @@ describe("the organisation of an address", () => {
     expect(organisationHome("12")).toBe("/app/organisations/12/apps");
   });
 
-  it("has its properties and its members in a place next to them", () => {
+  it("has a place next to them for what is general and for its members", () => {
     const about = organisationAbout("12");
 
     expect(about).toBe("/app/organisations/12/about");
-    expect(organisationProperties("12")).toBe(`${about}/properties`);
+    expect(organisationGeneral("12")).toBe(`${about}/general`);
     expect(organisationMembers("12")).toBe(`${about}/members`);
     expect(extractTrunkFromPath(`${organisationMembers("12")}/31`)).toBe(about);
   });

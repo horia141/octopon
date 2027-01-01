@@ -14,14 +14,14 @@ import { OrganisationRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import * as page from "~/routes/app/organisations/$organisationId/about/properties";
+import * as page from "~/routes/app/organisations/$organisationId/about/general";
 
 vi.mock(
   "@octopon/core/infra/api-clients.server",
   () => import("@octopon/core/testing/fake-api-clients-server"),
 );
 
-const PATH = "/app/organisations/12/about/properties";
+const PATH = "/app/organisations/12/about/general";
 const PARAMS = { organisationId: "12" };
 const ORGANISATION = {
   ref_id: "12",
@@ -109,6 +109,6 @@ describe("the properties of an organisation, shown", () => {
 
   itExplainsLoadErrors(page, {
     path: PATH,
-    error: "Something went wrong with opening the properties.",
+    error: "Something went wrong with opening the organisation.",
   });
 });

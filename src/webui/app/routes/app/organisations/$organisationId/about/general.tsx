@@ -1,7 +1,7 @@
 import { dayOf } from "@octopon/core/common/timestamp";
 import { noErrorNoData } from "@octopon/core/infra/action-result";
 import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
-import { makeLeafErrorBoundary } from "@octopon/core/infra/component/error-boundary";
+import { makeBranchErrorBoundary } from "@octopon/core/infra/component/error-boundary";
 import { GlobalError } from "@octopon/core/infra/component/errors";
 import {
   InlineTextRow,
@@ -17,7 +17,7 @@ import {
 } from "@octopon/core/infra/errors.server";
 import {
   organisationAbout,
-  organisationProperties,
+  organisationGeneral,
   RefIdSchema,
 } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
@@ -32,15 +32,15 @@ import { parseForm } from "zodix";
 const ParamsSchema = z.object({ organisationId: RefIdSchema });
 
 // The row that saves itself.
-const PropertiesFormSchema = z.object({
+const GeneralFormSchema = z.object({
   intent: z.literal("row"),
   row: z.literal("name"),
   name: z.string(),
 });
 
 export const handle = {
-  displayType: DisplayType.LEAF,
-  label: "Properties",
+  displayType: DisplayType.BRANCH,
+  label: "General",
 };
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
@@ -61,7 +61,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 
   try {
     const { organisationId } = ParamsSchema.parse(params);
-    const { name } = await parseForm(request, PropertiesFormSchema);
+    const { name } = await parseForm(request, GeneralFormSchema);
     await apiClient.useCase.updateOrganisation({
       organisation_ref_id: organisationId,
       name: { should_change: true, value: name },
@@ -75,7 +75,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 export const shouldRevalidate = standardShouldRevalidate;
 
 /** What an organisation says about itself, which its owners can change. */
-export default function OrganisationProperties() {
+export default function OrganisationGeneral() {
   const { organisation, role } = useLoaderData<typeof loader>();
   const { user } = useContext(TopLevelInfoContext);
   const actionData = useActionData<typeof action>();
@@ -84,9 +84,7 @@ export default function OrganisationProperties() {
 
   return (
     <EntityPanel
-      kind="leaf"
-      key={organisation.ref_id}
-      fakeKey={`organisations/${organisation.ref_id}/about/properties`}
+      kind="branch"
       showPosition={false}
       returnLocation={organisationAbout(organisation.ref_id)}
       inputsEnabled={inputsEnabled}
@@ -96,7 +94,7 @@ export default function OrganisationProperties() {
       <SectionCard title={organisation.name}>
         {role === OrganisationRole.OWNER ? (
           <InlineTextRow
-            action={organisationProperties(organisation.ref_id)}
+            action={organisationGeneral(organisation.ref_id)}
             row="name"
             field="name"
             label="Name"
@@ -122,7 +120,7 @@ export default function OrganisationProperties() {
   );
 }
 
-export const ErrorBoundary = makeLeafErrorBoundary(
+export const ErrorBoundary = makeBranchErrorBoundary(
   ({ organisationId }) => organisationAbout(organisationId as string),
-  { error: () => "Something went wrong with opening the properties." },
+  { error: () => "Something went wrong with opening the organisation." },
 );

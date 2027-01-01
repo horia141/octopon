@@ -7,7 +7,7 @@ import { NestedOutlet } from "@octopon/core/infra/component/layout/nested-outlet
 import { DisplayType } from "@octopon/core/infra/component/use-nested-entities";
 import {
   organisationMembers,
-  organisationProperties,
+  organisationGeneral,
 } from "@octopon/core/infra/routes";
 import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
 import { useParams } from "react-router";
@@ -26,9 +26,9 @@ export default function OrganisationAbout() {
   return (
     <EntityPanel kind="trunk" selectionFollowsPage={true}>
       <div>
-        <EntityCard entityId="organisation-properties">
-          <EntityLink to={organisationProperties(organisationId)}>
-            Properties
+        <EntityCard entityId="organisation-general">
+          <EntityLink to={organisationGeneral(organisationId)}>
+            General
           </EntityLink>
         </EntityCard>
         <EntityCard entityId="organisation-members">
