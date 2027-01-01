@@ -44,3 +44,9 @@ class PostgresAuthGoogleRepository(
                 f"Nobody signs in with the Google account {subject_id}"
             )
         return self._row_to_entity(result)
+
+    async def find_all_auth(self) -> list[AuthGoogle]:
+        """Find those of every user whose account is open."""
+        query_stmt = select(self._table).where(self._table.c.archived.is_(False))
+        results = await self._connection.execute(query_stmt)
+        return [self._row_to_entity(row) for row in results]

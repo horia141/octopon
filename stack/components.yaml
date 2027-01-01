@@ -17,8 +17,7 @@ components:
     connections: []
 
   core:
-    status: changing
-    change: "0004"
+    status: built
     type: library
     path: src/core
     description: >-
@@ -45,8 +44,7 @@ components:
         how: asks who somebody is, where that is on
 
   webapi:
-    status: changing
-    change: "0004"
+    status: built
     type: server
     path: src/webapi/srv
     description: The one server process, which serves the use cases of the core.
@@ -58,8 +56,7 @@ components:
         how: runs its use cases
 
   webapi-clear-abandoned-users:
-    status: changing
-    change: "0004"
+    status: built
     type: job
     path: src/webapi/clear-abandoned-users-do-all
     description: >-
@@ -71,8 +68,7 @@ components:
         how: runs its use case
 
   webapi-sync-google-user-data:
-    status: planned
-    change: "0004"
+    status: built
     type: job
     path: src/webapi/sync-google-user-data-do-all
     description: >-
@@ -85,8 +81,7 @@ components:
         how: runs its use case
 
   webapi-sync-apple-user-data:
-    status: planned
-    change: "0004"
+    status: built
     type: job
     path: src/webapi/sync-apple-user-data-do-all
     description: >-
@@ -109,8 +104,7 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: changing
-    change: "0004"
+    status: built
     type: web-app
     path: src/webui
     description: The app that people use in the browser.

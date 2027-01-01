@@ -22,10 +22,15 @@ from octopon.core.users.sub.email_verification.use_case.verify import (
     VerifyEmailVerificationAttemptArgs,
     VerifyEmailVerificationAttemptUseCase,
 )
+from octopon.core.users.testing.apple import apple_user_info
 from octopon.core.users.testing.google import google_user_info
 from octopon.core.users.use_case.clear_abandoned_users import (
     ClearAbandonedUsersArgs,
     ClearAbandonedUsersUseCase,
+)
+from octopon.core.users.use_case.close_account import (
+    CloseAccountArgs,
+    CloseAccountUseCase,
 )
 
 _VERIFYING = make_global_properties(
@@ -183,3 +188,57 @@ def _after_the_next_unit_of_work(
         await happens()
 
     monkeypatch.setattr(engine, "get_unit_of_work", get_unit_of_work)
+
+
+async def _closed_while_apple_was_down(world: World) -> EntityId:
+    bob = await world.sign_up_with_apple(apple_user_info())
+    world.apple.is_down = True
+    await world.execute(CloseAccountUseCase, CloseAccountArgs(), as_user=bob)
+    assert world.apple.revoked == []
+    return bob
+
+
+async def test_what_apple_did_not_take_back_is_tried_again_until_it_does(
+    make_world: MakeWorld,
+) -> None:
+    """After that there is nothing left to give. The account stays closed."""
+    async with make_world(global_properties=WITH_GOOGLE_APPLE) as world:
+        bob = await _closed_while_apple_was_down(world)
+
+        world.time.advance(days=1)
+        await _clear(world)
+        assert world.apple.revoked == []
+
+        world.apple.is_down = False
+        for _ in range(2):
+            world.time.advance(days=1)
+            await _clear(world)
+        assert world.apple.revoked == ["refresh-1"]
+        assert bob in await _users(world)
+
+
+async def test_not_for_more_than_30_days(make_world: MakeWorld) -> None:
+    """If it did not work by then, it is not going to."""
+    async with make_world(global_properties=WITH_GOOGLE_APPLE) as world:
+        await _closed_while_apple_was_down(world)
+        world.apple.is_down = False
+
+        world.time.advance(days=30)
+        await _clear(world)
+        assert world.apple.revoked == []
+
+        world.time.advance(minutes=-1)
+        await _clear(world)
+        assert world.apple.revoked == ["refresh-1"]
+
+
+async def test_who_did_not_close_their_account_keeps_what_they_have(
+    make_world: MakeWorld,
+) -> None:
+    """At Apple too."""
+    async with make_world(global_properties=WITH_GOOGLE_APPLE) as world:
+        await world.sign_up_with_apple(apple_user_info())
+
+        await _clear(world)
+
+        assert world.apple.revoked == []

@@ -89,3 +89,28 @@ def test_a_user_can_become_an_admin() -> None:
 
     assert admin.role == UserRole.ADMIN
     assert admin.name == user.name
+
+
+def test_google_has_a_say_in_their_address_only_if_it_knows_that_it_is_theirs() -> None:
+    """Otherwise they could take over an invite of somebody else. The name is theirs to choose."""
+    ctx = make_domain_context()
+    user = User.new_user(
+        ctx,
+        email_address=EmailAddress("ada@example.com"),
+        name=UserName("Ada"),
+        timezone=Timezone("Europe/London"),
+        role=UserRole.STANDARD,
+        verified=False,
+        auth_sign_up_method=UserAuthMethod.GOOGLE,
+    )
+    name, address = UserName("Ada King"), EmailAddress("king@example.com")
+
+    unsure = user.sync_google_profile(ctx, name, address, verified=False)
+    assert unsure.name == name
+    assert unsure.email_address == user.email_address
+    assert not unsure.verified
+
+    sure = user.sync_google_profile(ctx, name, address, verified=True)
+    assert sure.name == name
+    assert sure.email_address == address
+    assert sure.verified

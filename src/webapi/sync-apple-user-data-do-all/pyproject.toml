@@ -1,0 +1,22 @@
+[project]
+name = "octopon-webapi-sync-apple-user-data-do-all"
+version = "0.1.0"
+description = "The program that checks that Apple still knows those who sign in with it"
+requires-python = ">=3.13,<4"
+readme = "README.md"
+license = "Elastic-2.0"
+dependencies = ["octopon-core", "jupiter-framework", "rich>=15.0.0,<16"]
+
+[project.urls]
+Repository = "https://github.com/horia141/octopon"
+
+[tool.uv.sources]
+octopon-core = { workspace = true }
+jupiter-framework = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+include = ["octopon"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -28,6 +28,13 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         *("WEBAPI_CRON_EXECUTION_MODE", "POSTGRES_DB_URL"),
         *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH"),
+        *(
+            "APPLE_TEAM_ID",
+            "APPLE_KEY_ID",
+            "APPLE_SERVICES_ID",
+            "APPLE_PRIVATE_KEY",
+            "APPLE_REFRESH_TOKEN_ENCRYPTION_KEY",
+        ),
     ):
         os.environ.pop(name, None)
 
@@ -40,6 +47,8 @@ def test_the_properties_are_what_the_config_says() -> None:
     assert properties.postgres_db_url.startswith("postgresql+asyncpg://octopon:")
     assert properties.alembic_ini_path.is_file()
     assert (properties.alembic_migrations_path / "versions").is_dir()
+    # The real keys are not in git.
+    assert properties.apple_refresh_token_encryption_key == "FAKEFAKE"
 
 
 @pytest.mark.usefixtures("_clean_environment")
@@ -62,6 +71,11 @@ async def test_the_program_does_its_work_once_and_stops(
         postgres_db_url="postgresql+asyncpg://a",
         alembic_ini_path=Path("/migrations/alembic.ini"),
         alembic_migrations_path=Path("/migrations"),
+        apple_team_id="FAKEFAKE",
+        apple_key_id="FAKEFAKE",
+        apple_services_id="FAKEFAKE",
+        apple_private_key="FAKEFAKE",
+        apple_refresh_token_encryption_key="FAKEFAKE",
     )
     form = OctoponWebApiCronForm.build_from_module_root(
         world.ports,

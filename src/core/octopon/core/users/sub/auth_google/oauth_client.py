@@ -2,13 +2,14 @@
 
 import asyncio
 import logging
-from typing import Final
+from typing import Final, cast
 from urllib.parse import urlencode
 
 import httpx
 import jwt
 from jupiter.framework.errors import InputValidationError
 from octopon.core.common.system_url import SystemUrl
+from octopon.core.users.oauth.access_revoked import OauthAccessRevokedError
 from octopon.core.users.oauth.auth_code import OauthCode
 from octopon.core.users.oauth.redirect_state import OauthRedirectState
 from octopon.core.users.oauth.refresh_token_encrypted import OauthRefreshTokenEncrypted
@@ -17,6 +18,7 @@ from octopon.core.users.sub.auth_google.user_info import GoogleUserInfo
 # What Google says about itself at https://accounts.google.com/.well-known/openid-configuration.
 _AUTHORISATION_URL: Final[str] = "https://accounts.google.com/o/oauth2/v2/auth"
 _TOKEN_URL: Final[str] = "https://oauth2.googleapis.com/token"  # nosec B105
+_USER_INFO_URL: Final[str] = "https://openidconnect.googleapis.com/v1/userinfo"
 _KEYS_URL: Final[str] = "https://www.googleapis.com/oauth2/v3/certs"
 _ISSUERS: Final[list[str]] = ["https://accounts.google.com", "accounts.google.com"]
 # How far the clock of this machine may be from that of Google.
@@ -30,6 +32,7 @@ class GoogleOauthClient:
 
     Somebody goes to the page that `start_sign_in` gives, says yes there, and comes back with a
     code. `get_user_info` exchanges that for who they are.
+    `get_user_info_again` asks later on, with what came along.
     """
 
     _client_id: Final[str]
@@ -90,44 +93,79 @@ class GoogleOauthClient:
         The address has to be the one that they came back to, which Google checks.
         """
         try:
-            async with httpx.AsyncClient(
-                timeout=30.0, transport=self._transport
-            ) as client:
-                response = await client.post(
-                    _TOKEN_URL,
-                    data={
-                        "client_id": self._client_id,
-                        "client_secret": self._client_secret,
-                        "code": code.code_raw,
-                        "grant_type": "authorization_code",
-                        "redirect_uri": ready_url.the_url,
-                    },
-                )
-            if response.is_error:
-                # It says what is wrong with the code or the client, and has no secrets.
-                LOGGER.warning(
-                    "Google answered %s: %s", response.status_code, response.text
-                )
-            response.raise_for_status()
-            token = response.json()
+            token = await self._get_token(
+                {
+                    "code": code.code_raw,
+                    "grant_type": "authorization_code",
+                    "redirect_uri": ready_url.the_url,
+                }
+            )
             # The keys of Google are asked for with something that blocks.
             claims = await asyncio.to_thread(self._check_id_token, token["id_token"])
-            refresh_token = token.get("refresh_token")
-            return GoogleUserInfo.from_claims(
-                claims,
-                (
-                    OauthRefreshTokenEncrypted.from_plain(
-                        refresh_token, self._refresh_token_encryption_key
-                    )
-                    if refresh_token
-                    else None
-                ),
-            )
+            return GoogleUserInfo.from_claims(claims, self._refresh_token_of(token))
         except (httpx.HTTPError, jwt.PyJWTError, KeyError, ValueError) as err:
             LOGGER.exception("Could not find out who somebody is at Google")
             raise InputValidationError(
                 "Signing in with Google did not work. Please try again."
             ) from err
+
+    async def get_user_info_again(
+        self, refresh_token: OauthRefreshTokenEncrypted
+    ) -> GoogleUserInfo:
+        """Who somebody is by now, without them being here.
+
+        It fails with `OauthAccessRevokedError` if they do not want us to know any more. There is
+        only a refresh token in what it gives if the one that we have is to be replaced.
+        """
+        try:
+            token = await self._get_token(
+                {
+                    "grant_type": "refresh_token",
+                    "refresh_token": refresh_token.to_plain(
+                        self._refresh_token_encryption_key
+                    ),
+                }
+            )
+        except httpx.HTTPStatusError as err:
+            if OauthAccessRevokedError.is_said_by(err.response):
+                raise OauthAccessRevokedError(
+                    "Google does not take our token any more"
+                ) from err
+            raise
+        async with httpx.AsyncClient(timeout=30.0, transport=self._transport) as client:
+            response = await client.get(
+                _USER_INFO_URL,
+                headers={"Authorization": f"Bearer {token['access_token']}"},
+            )
+        response.raise_for_status()
+        return GoogleUserInfo.from_claims(
+            response.json(), self._refresh_token_of(token)
+        )
+
+    async def _get_token(self, data: dict[str, str]) -> dict[str, str]:
+        async with httpx.AsyncClient(timeout=30.0, transport=self._transport) as client:
+            response = await client.post(
+                _TOKEN_URL,
+                data=data
+                | {"client_id": self._client_id, "client_secret": self._client_secret},
+            )
+        if response.is_error:
+            # It says what is wrong with the code or the client, and has no secrets.
+            LOGGER.warning(
+                "Google answered %s: %s", response.status_code, response.text
+            )
+        response.raise_for_status()
+        return cast(dict[str, str], response.json())
+
+    def _refresh_token_of(
+        self, token: dict[str, str]
+    ) -> OauthRefreshTokenEncrypted | None:
+        plain = token.get("refresh_token")
+        if not plain:
+            return None
+        return OauthRefreshTokenEncrypted.from_plain(
+            plain, self._refresh_token_encryption_key
+        )
 
     def _check_id_token(self, id_token: str) -> dict[str, object]:
         """What Google says in a token, once we know that it is from Google and for us."""
