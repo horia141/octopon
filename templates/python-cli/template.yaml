@@ -1,0 +1,7 @@
+---
+name: python-cli
+title: Command line program
+purpose: Scripts and tools used from a terminal, in Python
+contents: A command with typer and rich, which has no more than --help and --version. With a linter, types and tests
+version: 0.3.0
+checksum: f4b85fe29a1849bdc6487d161a3442a32c8d4c58bb3e03f90ac9cb216e8cfe5d

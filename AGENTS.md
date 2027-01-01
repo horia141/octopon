@@ -12,6 +12,7 @@ built the way projects built with it are to be, starting with how it is describe
 | [`design`](design/README.md) | What everything that people see has in common |
 | [`legal`](legal/README.md) | The license, privacy policy and the like |
 | [`changes`](changes/README.md) | Each piece of work: what was asked, what was approved, and the decisions made, as ADRs in `changes/*/adrs` |
+| [`templates`](templates/README.md) | What an app that somebody makes starts with. Its license is another one |
 | `src` | The code, with a folder for each package |
 | `gen` | The code that is generated: the TypeScript client of the web API. Never edit it |
 | [`itests`](itests/README.md) | The browser tests, which use ThoughtForge as a person would |
@@ -72,10 +73,11 @@ has the steps. The ones that matter most:
 | `mise run lint:fix` | Fixes what can be fixed automatically |
 | `mise run test` | Runs the unit tests, with coverage. `--lang python` or `--lang ts` runs one side |
 | `mise run test:int` | Runs the browser tests, on an instance that it makes and deletes again. `--instance <name>` tests one that is up |
+| `mise run test:templates` | Makes an app from each template, and runs its install, check, test and builds. It downloads their packages |
 
 - `check` and `test` have to pass before a task is done, and so does `test:int` after a change to a
-  site, the server or how they are started. CI runs all three on every pull request and on `main`,
-  only on Linux. `.github/actions/setup` has what its jobs start with.
+  site, the server or how they are started. `test:templates` has to pass after a change to one. CI runs
+  the first three on every pull request and on `main`, and that one if it could have broken, only on Linux. `.github/actions/setup` has what its jobs start with.
 - A check that is about the repository as a whole, and not one source file, goes in
   `tasks/_resources/check/conventions`. Those there now hold the changes to their statuses and
   checksums, and the elements of the spec, design and stack to the changes they name.

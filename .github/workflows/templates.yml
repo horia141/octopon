@@ -1,0 +1,33 @@
+---
+name: Templates
+
+# It downloads the packages of each, so only when something could have broken one.
+"on":
+  pull_request:
+    paths: &paths
+      - templates/**
+      - src/core/octopon/core/apps/sub/source/**
+      - src/core/octopon/core/apps/sub/template/**
+      - tasks/_resources/test/make_apps.py
+      - tasks/test/templates.sh
+      - .github/workflows/templates.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  template-test:
+    name: Template test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: mise run test:templates

@@ -1,0 +1,12 @@
+# The tools, each at a fixed version, and where the tasks are.
+[tools]
+python = "3.13.18"
+uv = "0.11.32"
+
+[env]
+# uv makes `.venv` with the Python from above, and what it installs is on the path of every task.
+UV_PYTHON_PREFERENCE = "only-system"
+_.path = [".venv/bin"]
+
+[task_config]
+includes = ["tasks", "root.mise.toml"]

@@ -1,0 +1,16 @@
+---
+# For each component: its status, type, path, description, tech and connections.
+components:
+  "{{slug}}":
+    status: built
+    type: cli-script
+    path: src/{{package}}
+    description: The command `{{slug}}`.
+    tech:
+      language: python
+      commands: typer
+      terminal-output: rich
+    connections: []
+
+# What the components use, but is not part of the program.
+external: {}

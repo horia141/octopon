@@ -6,7 +6,8 @@ import pytest
 from repository import ROOT, repo_files
 
 _PYTHON = [
-    path.removesuffix("/pyproject.toml") for path in repo_files("**/pyproject.toml")
+    path.removesuffix("/pyproject.toml")
+    for path in repo_files("src/**/pyproject.toml", "itests/pyproject.toml")
 ]
 _TYPESCRIPT = [
     path.removesuffix("/package.json")
