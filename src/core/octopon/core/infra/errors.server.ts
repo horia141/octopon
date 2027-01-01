@@ -25,9 +25,11 @@ export function handleLoaderApiError(error: unknown): never {
   if (error instanceof ApiError) {
     // An unparseable id reads the same as a missing entity to the user, and so
     // does a place that isn't there for them: the web API answers 406 for what
-    // is off for this instance or this user's role.
+    // is off for this instance or this user's role. For a user who is not there
+    // it answers 410.
     if (
       error.status === StatusCodes.NOT_FOUND ||
+      error.status === StatusCodes.GONE ||
       error.status === StatusCodes.UNPROCESSABLE_ENTITY ||
       error.status === StatusCodes.NOT_ACCEPTABLE
     ) {

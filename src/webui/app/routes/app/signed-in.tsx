@@ -1,4 +1,5 @@
 import AccountCircleIcon from "@mui/icons-material/AccountCircleOutlined";
+import AdminIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 import AppsIcon from "@mui/icons-material/AppsOutlined";
 import PeopleIcon from "@mui/icons-material/PeopleOutlined";
 import { Box, useMediaQuery, useTheme } from "@mui/material";
@@ -24,6 +25,7 @@ import { useExpandedRail } from "@octopon/core/infra/component/use-expanded-rail
 import { handleLoaderApiError } from "@octopon/core/infra/errors.server";
 import {
   ACCOUNT_PATH,
+  ADMIN_PATH,
   organisationHome,
   organisationMembers,
 } from "@octopon/core/infra/routes";
@@ -34,6 +36,7 @@ import {
 } from "@octopon/core/infra/top-level-context";
 import { useCurrentOrganisation } from "@octopon/core/users/sub/organisation/current-organisation";
 import { loadLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
+import { UserRole } from "@octopon/webapi-client";
 import { useMemo, useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirectDocument, useLoaderData, useLocation } from "react-router";
@@ -59,6 +62,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         name: user.name,
         email_address: user.email_address,
         timezone: user.timezone,
+        role: user.role,
       },
       organisations: entries.map(({ organisation, role }) => ({
         ref_id: organisation.ref_id,
@@ -77,7 +81,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export const shouldRevalidate = standardShouldRevalidate;
 
 /** Where somebody can go from here, and what they can make. */
-function shellMenuOf(organisation: OwnOrganisation | null): ShellMenu {
+function shellMenuOf(
+  role: UserRole,
+  organisation: OwnOrganisation | null,
+): ShellMenu {
   return {
     entries:
       organisation === null
@@ -96,6 +103,9 @@ function shellMenuOf(organisation: OwnOrganisation | null): ShellMenu {
           ],
     ownEntries: [
       { label: "Account", to: ACCOUNT_PATH, icon: AccountCircleIcon },
+      ...(role === UserRole.ADMIN
+        ? [{ label: "Admin", to: ADMIN_PATH, icon: AdminIcon }]
+        : []),
     ],
     newEntries: [
       ...(organisation === null
@@ -126,7 +136,10 @@ export default function SignedIn() {
     () => ({ user, organisations, organisation }),
     [user, organisations, organisation],
   );
-  const shellMenu = useMemo(() => shellMenuOf(organisation), [organisation]);
+  const shellMenu = useMemo(
+    () => shellMenuOf(user.role, organisation),
+    [user.role, organisation],
+  );
 
   // On a small screen there is one column at a time, with its own top bar and a
   // drawer in place of the rail.

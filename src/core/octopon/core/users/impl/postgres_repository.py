@@ -1,5 +1,6 @@
 """The users, in Postgres."""
 
+from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.realm.realm import RealmCodecRegistry
 from jupiter.framework.storage.archived_filter import archived_filter
 from jupiter.framework.storage.postgres.repository import (
@@ -12,7 +13,7 @@ from octopon.core.users.root import (
     UserNotFoundError,
     UserRepository,
 )
-from sqlalchemy import MetaData, func, select
+from sqlalchemy import MetaData, func, select, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 
@@ -47,3 +48,23 @@ class PostgresUserRepository(PostgresRootEntityRepository[User], UserRepository)
         if result is None:
             raise UserNotFoundError(f"User with email {email_address} does not exist")
         return self._row_to_entity(result)
+
+    async def load_to_change(self, ref_id: EntityId) -> User:
+        """Load a user, and have others who want to change them wait until this is done."""
+        # The weaker of the two locks, as others may still refer to the user meanwhile.
+        await self._connection.execute(
+            select(self._table.c.ref_id)
+            .where(self._table.c.ref_id == ref_id.as_int())
+            .with_for_update(key_share=True)
+        )
+        return await self.load_by_id(ref_id)
+
+    async def has_any(self) -> bool:
+        """Whether anybody ever signed up, also if their account is closed by now."""
+        query_stmt = select(self._table.c.ref_id).limit(1)
+        if (await self._connection.execute(query_stmt)).first() is not None:
+            return True
+        await self._connection.execute(
+            text('LOCK TABLE "user" IN SHARE ROW EXCLUSIVE MODE')
+        )
+        return (await self._connection.execute(query_stmt)).first() is not None

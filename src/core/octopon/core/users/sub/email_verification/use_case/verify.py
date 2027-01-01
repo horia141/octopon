@@ -12,7 +12,11 @@ from octopon.core.config import (
     OctoponGuestMutationContext,
     OctoponGuestMutationUseCase,
 )
-from octopon.core.users.root import User, UserEmailAlreadyVerifiedError
+from octopon.core.users.root import (
+    User,
+    UserEmailAlreadyVerifiedError,
+    UserRepository,
+)
 from octopon.core.users.service.load_session_user import LoadSessionUserService
 from octopon.core.users.sub.email_verification.root import (
     EmailVerificationAttempt,
@@ -90,6 +94,7 @@ class VerifyEmailVerificationAttemptUseCase(
             await uow.get_for(EmailVerificationAttempt).save(updated_attempt)
 
             if updated_attempt.solved:
+                user = await uow.get(UserRepository).load_to_change(user.ref_id)
                 user = user.mark_verified(ctx=context.domain_context)
                 await uow.get_for(User).save(user)
 

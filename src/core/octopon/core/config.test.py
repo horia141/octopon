@@ -74,6 +74,7 @@ from octopon.core.testing.config import (
 )
 from octopon.core.testing.world import MakeWorld, World
 from octopon.core.universe import Universe
+from octopon.core.users.role import UserRole
 from octopon.core.users.root import UserEmailNotVerifiedError, UserNotFoundError
 from octopon.core.users.sub.organisation.root import (
     Organisation,
@@ -540,7 +541,7 @@ async def _record_of(world: World, kind: Any, who: str) -> MutationInvocationRec
 
 
 async def test_the_logs_know_who_is_logged_in(world: World) -> None:
-    """By their id alone. A role cannot be asked of them, as they only have one somewhere."""
+    """By their id alone. A role in an organisation cannot be asked of them."""
     user = await world.user()
     for context in (
         OctoponLoggedInMutationContext(Mock(), Mock(), user),
@@ -552,10 +553,20 @@ async def test_the_logs_know_who_is_logged_in(world: World) -> None:
             context.allows([OrganisationRole.MEMBER])
 
 
+async def test_only_an_admin_can_do_what_is_for_admins(world: World) -> None:
+    """Whoever else asks is told what it needs."""
+    for user, unmet in (
+        (await world.user(), UserRole.ADMIN),
+        (await world.admin(), None),
+    ):
+        context = OctoponLoggedInReadonlyContext(Mock(), user)
+        assert context.allows([UserRole.ADMIN]) == unmet
+
+
 async def test_the_logs_know_which_organisation_something_is_done_in(
     world: World,
 ) -> None:
-    """By its id alone. Only a role can be asked of its member."""
+    """By its id alone. Only roles can be asked of its member."""
     user = await world.user()
     ref_id = await world.create_organisation()
     async with world.uow() as uow:

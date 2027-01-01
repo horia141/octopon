@@ -81,6 +81,15 @@ def sign_up_and_go_on(page: Page, name: str) -> str:
     return address
 
 
+def sign_in(page: Page, address: str) -> None:
+    """Sign in as somebody who signed up here."""
+    page.goto("/app/lifecycle/login/local/login")
+    fill(page, email_address=address, password=PASSWORD)
+    page.get_by_role("button", name="Sign in").click()
+    expect(page.get_by_role("button", name="Account")).to_be_visible()
+    wait_for_hydration(page)
+
+
 def expect_apps(page: Page) -> None:
     """The apps of an organisation, which has none yet."""
     expect(page).to_have_url(re.compile(r"/app/organisations/\d+/apps$"))

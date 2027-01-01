@@ -1,4 +1,5 @@
 import PersonIcon from "@mui/icons-material/PersonOutlined";
+import { UserRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
@@ -16,6 +17,7 @@ it("says who is signed in, and signs them out", async () => {
           name: "Ada",
           email_address: "ada@example.com",
           timezone: "Europe/London",
+          role: UserRole.STANDARD,
         },
         organisations: [],
         organisation: null,

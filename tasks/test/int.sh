@@ -39,6 +39,8 @@ if [[ -z "${usage_instance:-}" ]]; then
   # With the codes on, as there is more to go wrong with them.
   usage_instance="$instance" usage_email_verification_strategy=verify bash tasks/run/srv.sh </dev/null &
   server=$!
+  # So the first who signs up is its admin.
+  export ITEST_IS_NEW=true
   trap remove_our_instance EXIT
   # It writes this address last, once everything answers. If something does not, it says so and quits.
   while [[ ! -f "$RUN_ROOT/$instance/redis.url" ]]; do

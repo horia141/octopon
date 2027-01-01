@@ -8,7 +8,8 @@ Nothing of ours is replaced. Only what is outside of ThoughtForge is, and time, 
 test moves it (`world.time`). Each world has a database of its own. It is a copy of one with every
 migration, which takes much less time than to migrate one.
 
-Somebody has signed up already, Ada, and a use case is run by her unless the test says who by with
+Two people have signed up already. Grace was the first, so she is the admin of the instance
+(`world.admin()`). The other is Ada, and a use case is run by her unless the test says who by with
 `as_user`. That is somebody else who signed up (`world.sign_up`), or nobody (`AS_GUEST`).
 
 No email leaves it. What would have been sent is in `world.email_sender`.
@@ -81,7 +82,8 @@ from octopon.core.testing.config import (
 )
 from octopon.core.testing.recording_email_sender import RecordingEmailSender
 from octopon.core.users.name import UserName
-from octopon.core.users.root import User
+from octopon.core.users.role import UserRole
+from octopon.core.users.root import User, UserRepository
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
 from octopon.core.users.sub.email_verification.use_case.verify import (
     VerifyEmailVerificationAttemptArgs,
@@ -106,6 +108,7 @@ from octopon.core.users.use_case.init_create_user_local import (
 )
 
 DEFAULT_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("ada@example.com")
+ADMIN_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("grace@example.com")
 DEFAULT_PASSWORD: Final[str] = "a-Strong-password-1"
 
 _AUTH_TOKEN_SECRET: Final[str] = "a secret that is long enough for a test"
@@ -193,7 +196,8 @@ class World:
     ) -> AsyncIterator["World"]:
         """A world with a database of its own, which is gone when the test is done.
 
-        With `bare` nobody has signed up yet. Whoever does first becomes its user.
+        With `bare` nobody has signed up yet. Whoever does first becomes its user, and
+        its admin.
 
         Pass `realms` for use cases that a test defines itself. Those of the core do not know
         what they take and give.
@@ -225,6 +229,7 @@ class World:
                 database_check=None,
                 realms=realm_codec_registry(),
             ) as world:
+                await world.sign_up(ADMIN_EMAIL_ADDRESS, name="Grace")
                 await world.sign_up(DEFAULT_EMAIL_ADDRESS)
 
         migrated = await postgres_server.template("octopon_bare", _migrate)
@@ -268,7 +273,9 @@ class World:
                     )
                 ),
                 realms=realms,
-                user_ref_id=users[0].ref_id if users else None,
+                user_ref_id=next(
+                    (it.ref_id for it in users if it.role == UserRole.STANDARD), None
+                ),
             )
         finally:
             await connection.dispose()
@@ -284,6 +291,13 @@ class World:
         """The user that use cases run as, as they are now."""
         async with self.uow() as uow:
             return await uow.get_for(User).load_by_id(self.user_ref_id)
+
+    async def admin(self) -> User:
+        """The admin of the instance, who is not in any organisation."""
+        async with self.uow() as uow:
+            return await uow.get(UserRepository).load_by_email_address(
+                ADMIN_EMAIL_ADDRESS
+            )
 
     async def sign_up(
         self,

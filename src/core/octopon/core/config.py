@@ -61,6 +61,7 @@ from octopon.core.env import Env
 from octopon.core.health.database_check import DatabaseCheck
 from octopon.core.instance import Instance
 from octopon.core.universe import Universe
+from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserEmailNotVerifiedError
 from octopon.core.users.sub.email_verification.email_sender import EmailSender
 from octopon.core.users.sub.organisation.root import (
@@ -258,19 +259,24 @@ _InOrganisationT = TypeVar("_InOrganisationT", bound=CrownEntity)
 
 def _first_unmet(
     only_for: list[EnumValue | list[EnumValue]] | None,
-    role: OrganisationRole | None = None,
+    user: User,
+    organisation_role: OrganisationRole | None = None,
 ) -> EnumValue | None:
     """The first thing a use case needs of who is logged in that is not there.
 
     A list in `only_for` is a group of them, all of which are needed too. There is
-    a role only in an organisation. So a use case that asks for one, and is not
-    about an organisation, is an error, and not one that all may use.
+    a role in an organisation only for what is about one. So a use case that asks for
+    it, and is not, is an error, and not one that all may use.
     """
     for filter_val in only_for or []:
         for needed in filter_val if isinstance(filter_val, list) else [filter_val]:
-            if role is None or not isinstance(needed, OrganisationRole):
+            if isinstance(needed, UserRole):
+                met = user.role == needed
+            elif isinstance(needed, OrganisationRole) and organisation_role is not None:
+                met = organisation_role.is_enough_for(needed)
+            else:
                 raise Exception(f"Invalid filter type: {type(needed)}")
-            if not role.is_enough_for(needed):
+            if not met:
                 return needed
     return None
 
@@ -343,7 +349,7 @@ class OctoponLoggedInMutationContext(LoggedInMutationContext):
         self, only_for: list[EnumValue | list[EnumValue]] | None
     ) -> EnumValue | None:
         """The first of what the use case needs that the user lacks."""
-        return _first_unmet(only_for)
+        return _first_unmet(only_for, self.user)
 
 
 @dataclass(frozen=True)
@@ -379,7 +385,7 @@ class OctoponLoggedInReadonlyContext(LoggedInReadonlyContext):
         self, only_for: list[EnumValue | list[EnumValue]] | None
     ) -> EnumValue | None:
         """The first of what the use case needs that the user lacks."""
-        return _first_unmet(only_for)
+        return _first_unmet(only_for, self.user)
 
 
 @dataclass(frozen=True)
@@ -404,7 +410,7 @@ class OctoponOrganisationMutationContext(OctoponLoggedInMutationContext):
         self, only_for: list[EnumValue | list[EnumValue]] | None
     ) -> EnumValue | None:
         """The first of what the use case needs that the member lacks."""
-        return _first_unmet(only_for, self.membership.role)
+        return _first_unmet(only_for, self.user, self.membership.role)
 
 
 @dataclass(frozen=True)
@@ -429,7 +435,7 @@ class OctoponOrganisationReadonlyContext(OctoponLoggedInReadonlyContext):
         self, only_for: list[EnumValue | list[EnumValue]] | None
     ) -> EnumValue | None:
         """The first of what the use case needs that the member lacks."""
-        return _first_unmet(only_for, self.membership.role)
+        return _first_unmet(only_for, self.user, self.membership.role)
 
 
 class OctoponGuestMutationUseCase(

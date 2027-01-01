@@ -10,7 +10,7 @@ import {
   recordPosts,
 } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
-import { ColorScheme } from "@octopon/webapi-client";
+import { ColorScheme, UserRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -32,6 +32,7 @@ const ACCOUNT = {
     name: "Ada",
     email_address: "ada@example.com",
     timezone: "Europe/London",
+    role: UserRole.STANDARD as UserRole,
   },
   web_ui_settings: {
     color_scheme: ColorScheme.SYSTEM,
@@ -243,6 +244,17 @@ describe("the account, shown", () => {
     });
 
     expect(await screen.findByText(/the only owner in Looms/u)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Close the account…" }),
+    ).toBeNull();
+  });
+
+  it("does not offer it to an admin either", async () => {
+    show({ user: { ...ACCOUNT.user, role: UserRole.ADMIN } });
+
+    expect(
+      await screen.findByText(/an admin cannot close their account/u),
+    ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Close the account…" }),
     ).toBeNull();

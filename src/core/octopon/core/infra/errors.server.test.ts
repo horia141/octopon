@@ -55,6 +55,14 @@ describe("handleLoaderApiError", () => {
     expect(thrown.status).toBe(404);
   });
 
+  it("reads a user whose account is closed as not found", () => {
+    const thrown = thrownBy(() =>
+      handleLoaderApiError(apiError(410)),
+    ) as Response;
+
+    expect(thrown.status).toBe(404);
+  });
+
   it("makes any other failure of the web API a server error", () => {
     const thrown = thrownBy(() =>
       handleLoaderApiError(apiError(500)),

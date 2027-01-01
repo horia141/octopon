@@ -2,6 +2,7 @@
 // that the page is in, whose header has the buttons of its first card.
 //
 //   renderRoute(page, { path, loaderData, wrapper: signedInPage() });
+import { UserRole } from "@octopon/webapi-client";
 import type { ComponentType, ReactNode } from "react";
 
 import {
@@ -19,6 +20,7 @@ const ADA: TopLevelInfo = {
     name: "Ada",
     email_address: "ada@example.com",
     timezone: "Europe/London",
+    role: UserRole.STANDARD,
   },
   organisations: [],
   organisation: null,
