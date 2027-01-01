@@ -30,6 +30,7 @@ from jupiter.framework.storage.postgres.storage_engine import (
 )
 from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import PerRequestTimeProvider
+from octopon.core.apps.sub.source.impl.git import GitAppSource
 from octopon.core.backend_blend import (
     OctoponNotificationsBackend,
     OctoponWebApiEmailSender,
@@ -173,11 +174,16 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
     else:
         notification_sender = NoOpNotificationSender()
 
+    app_source = GitAppSource(
+        service_properties.app_sources_path, author=global_properties.public_name
+    )
+
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
         email_sender=email_sender,
         notification_sender=notification_sender,
+        app_source=app_source,
         google_oauth_client=google_oauth_client,
         apple_oauth_client=apple_oauth_client,
     )
@@ -209,6 +215,8 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
             if only_migrate:
                 LOGGER.info("The database has every migration")
                 return
+
+            runner.run(app_source.prepare())
 
             rich_print("=" * 80)
             rich_print(f"Starting {global_properties.public_name} WebAPI:")
@@ -248,6 +256,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
                 "  Notification Channels: "
                 f"{', '.join(it.value for it in notification_sender.channels) or 'none'}"
             )
+            rich_print(f"  App Source: {app_source.__class__.__name__}")
             rich_print(
                 f"  Google OAuth Client: {google_oauth_client.__class__.__name__}"
             )

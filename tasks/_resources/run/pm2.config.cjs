@@ -156,6 +156,7 @@ module.exports = {
         NOTIFICATIONS: env.NOTIFICATIONS,
         HOSTED_GLOBAL_WEBUI_URL: env.HOSTED_GLOBAL_WEBUI_URL,
         POSTGRES_DB_URL,
+        APP_SOURCES_PATH: `${env.RUN_FOLDER}/appsources`,
       },
     }),
     container("postgres", {
