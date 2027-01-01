@@ -1,0 +1,23 @@
+{
+  "name": "@octopon/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "The mobile app of ThoughtForge",
+  "license": "Elastic-2.0",
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/device": "^8.0.3",
+    "@capacitor/ios": "^8.7.2",
+    "@capacitor/keyboard": "^8.0.6",
+    "@capacitor/splash-screen": "^8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@octopon/shell": "workspace:*",
+    "@octopon/webapi-client": "workspace:*",
+    "vite": "^8.3.2"
+  }
+}

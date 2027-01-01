@@ -6,6 +6,22 @@ gen/ts/webapi-client/dist/
 src/*/.react-router/
 src/*/build/
 src/*/dist/
+# What the mobile app is built into, and what Capacitor makes each time it is
+src/mobile/android/.gradle/
+src/mobile/android/build/
+src/mobile/android/app/build/
+src/mobile/android/app/src/main/assets/
+src/mobile/android/app/src/main/res/xml/config.xml
+src/mobile/android/capacitor-cordova-android-plugins/
+src/mobile/android/local.properties
+src/mobile/ios/App/App/capacitor.config.json
+src/mobile/ios/App/App/config.xml
+src/mobile/ios/App/App/public/
+src/mobile/ios/App/Pods/
+src/mobile/ios/App/build/
+src/mobile/ios/DerivedData/
+src/mobile/ios/capacitor-cordova-ios-plugins/
+xcuserdata/
 
 # Keys and passwords
 secrets/

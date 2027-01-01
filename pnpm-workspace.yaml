@@ -4,6 +4,7 @@ packages:
   - "src/core"
   - "src/desktop"
   - "src/landing"
+  - "src/mobile"
   - "src/shell"
   - "src/webui"
 

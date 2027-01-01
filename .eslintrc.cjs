@@ -91,6 +91,7 @@ module.exports = {
     typescript("src/core"),
     typescript("src/desktop"),
     typescript("src/landing"),
+    typescript("src/mobile"),
     typescript("src/shell"),
     typescript("src/webui"),
     {
