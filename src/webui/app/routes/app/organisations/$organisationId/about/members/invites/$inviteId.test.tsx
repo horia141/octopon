@@ -19,7 +19,7 @@ import {
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import * as page from "~/routes/app/organisations/$organisationId/members/invites/$inviteId";
+import * as page from "~/routes/app/organisations/$organisationId/about/members/invites/$inviteId";
 
 vi.mock(
   "@octopon/core/infra/api-clients.server",
@@ -29,7 +29,7 @@ vi.mock("~/logic/config.server", () => ({
   SERVICE_PROPERTIES: { webUiUrl: "https://app.example.com" },
 }));
 
-const PATH = "/app/organisations/12/members/invites/7";
+const PATH = "/app/organisations/12/about/members/invites/7";
 const PARAMS = { organisationId: "12", inviteId: "7" };
 const ABOUT = { organisation_ref_id: "12", ref_id: "7" };
 const LINK = "https://app.example.com/app/lifecycle/invite/i-7";

@@ -4,7 +4,7 @@ import {
   EntityCard,
   EntityLink,
 } from "@octopon/core/infra/component/entity-card";
-import { makeTrunkErrorBoundary } from "@octopon/core/infra/component/error-boundary";
+import { makeBranchErrorBoundary } from "@octopon/core/infra/component/error-boundary";
 import { EntityPanel } from "@octopon/core/infra/component/layout/entity-panel";
 import { NestedOutlet } from "@octopon/core/infra/component/layout/nested-outlet";
 import {
@@ -13,8 +13,11 @@ import {
 } from "@octopon/core/infra/component/section-actions";
 import { DisplayType } from "@octopon/core/infra/component/use-nested-entities";
 import { handleLoaderApiError } from "@octopon/core/infra/errors.server";
-import { RefIdSchema, organisationMembers } from "@octopon/core/infra/routes";
-import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
+import {
+  RefIdSchema,
+  organisationAbout,
+  organisationMembers,
+} from "@octopon/core/infra/routes";
 import { TopLevelInfoContext } from "@octopon/core/infra/top-level-context";
 import { inviteStatusName } from "@octopon/core/users/sub/organisation/sub/invite/status-name";
 import { organisationRoleName } from "@octopon/core/users/sub/organisation/sub/membership/role-name";
@@ -27,9 +30,8 @@ import { z } from "zod";
 const ParamsSchema = z.object({ organisationId: RefIdSchema });
 
 export const handle = {
-  displayType: DisplayType.TRUNK,
+  displayType: DisplayType.BRANCH,
   label: "Members",
-  strata: { size: "M" } satisfies StrataHandle,
 };
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
@@ -64,7 +66,9 @@ export default function Members() {
 
   return (
     <EntityPanel
-      kind="trunk"
+      kind="branch"
+      showPosition={false}
+      returnLocation={organisationAbout(organisationId)}
       count={members.length}
       actions={
         invites === null ? undefined : (
@@ -148,6 +152,7 @@ export default function Members() {
   );
 }
 
-export const ErrorBoundary = makeTrunkErrorBoundary("Members", {
-  error: () => "Something went wrong with finding the members.",
-});
+export const ErrorBoundary = makeBranchErrorBoundary(
+  ({ organisationId }) => organisationAbout(organisationId as string),
+  { error: () => "Something went wrong with finding the members." },
+);

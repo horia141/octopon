@@ -10,11 +10,13 @@ from jupiter.framework.entity import (
     RootEntity,
     create_entity_action,
     entity,
+    update_entity_action,
 )
 from jupiter.framework.storage.repository import (
     EntityNotFoundError,
     RootEntityRepository,
 )
+from jupiter.framework.update_action import UpdateAction
 from octopon.core.users.sub.organisation.name import OrganisationName
 from octopon.core.users.sub.organisation.sub.invite.root import Invite
 from octopon.core.users.sub.organisation.sub.membership.root import Membership
@@ -35,6 +37,13 @@ class Organisation(RootEntity):
     def new_organisation(ctx: DomainContext, name: OrganisationName) -> "Organisation":
         """Create a new organisation."""
         return Organisation._create(ctx, name=name)
+
+    @update_entity_action
+    def update(
+        self, ctx: DomainContext, name: UpdateAction[OrganisationName]
+    ) -> "Organisation":
+        """Change what it says about itself."""
+        return self._new_version(ctx, name=name.or_else(self.name))
 
 
 class OrganisationNotFoundError(EntityNotFoundError):

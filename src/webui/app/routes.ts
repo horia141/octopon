@@ -34,24 +34,31 @@ export default [
               "routes/app/organisations/$organisationId/apps/$appId.tsx",
             ),
           ]),
-          route(
-            "members",
-            "routes/app/organisations/$organisationId/members.tsx",
-            [
-              route(
-                "invite",
-                "routes/app/organisations/$organisationId/members/invite.tsx",
-              ),
-              route(
-                "invites/:inviteId",
-                "routes/app/organisations/$organisationId/members/invites/$inviteId.tsx",
-              ),
-              route(
-                ":memberId",
-                "routes/app/organisations/$organisationId/members/$memberId.tsx",
-              ),
-            ],
-          ),
+          route("about", "routes/app/organisations/$organisationId/about.tsx", [
+            index("routes/app/organisations/$organisationId/about/index.tsx"),
+            route(
+              "properties",
+              "routes/app/organisations/$organisationId/about/properties.tsx",
+            ),
+            route(
+              "members",
+              "routes/app/organisations/$organisationId/about/members.tsx",
+              [
+                route(
+                  "invite",
+                  "routes/app/organisations/$organisationId/about/members/invite.tsx",
+                ),
+                route(
+                  "invites/:inviteId",
+                  "routes/app/organisations/$organisationId/about/members/invites/$inviteId.tsx",
+                ),
+                route(
+                  ":memberId",
+                  "routes/app/organisations/$organisationId/about/members/$memberId.tsx",
+                ),
+              ],
+            ),
+          ]),
         ],
       ),
     ]),

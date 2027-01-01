@@ -9,8 +9,10 @@ import {
   extractBranchFromPath,
   extractOrganisationFromPath,
   extractTrunkFromPath,
+  organisationAbout,
   organisationHome,
   organisationMembers,
+  organisationProperties,
 } from "#/core/infra/routes";
 
 describe("the parts of an address", () => {
@@ -50,8 +52,13 @@ describe("the organisation of an address", () => {
     expect(organisationHome("12")).toBe("/app/organisations/12/apps");
   });
 
-  it("has its members next to them", () => {
-    expect(organisationMembers("12")).toBe("/app/organisations/12/members");
+  it("has its properties and its members in a place next to them", () => {
+    const about = organisationAbout("12");
+
+    expect(about).toBe("/app/organisations/12/about");
+    expect(organisationProperties("12")).toBe(`${about}/properties`);
+    expect(organisationMembers("12")).toBe(`${about}/members`);
+    expect(extractTrunkFromPath(`${organisationMembers("12")}/31`)).toBe(about);
   });
 });
 

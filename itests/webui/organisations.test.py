@@ -7,6 +7,7 @@ from playwright.sync_api import Locator, Page, expect
 from itests.helpers import (
     create_organisation,
     expect_apps,
+    open_organisation,
     sign_up_and_go_on,
     wait_for_hydration,
 )
@@ -51,6 +52,21 @@ def test_somebody_creates_organisations_and_switches_between_them(page: Page) ->
     page.get_by_role("menuitem", name="All organisations").click()
     page.get_by_role("link", name="Looms").click()
     _expect_apps_of(page, "Looms")
+
+
+def test_an_owner_changes_the_name_and_the_menu_has_it_at_once(page: Page) -> None:
+    """Without loading the page again. It is saved when the field is left."""
+    sign_up_and_go_on(page, "Erin")
+    create_organisation(page, "Looms")
+    open_organisation(page)
+
+    name = page.get_by_role("textbox", name="Name", exact=True)
+    name.fill("Difference Engines")
+    page.keyboard.press("Enter")
+    expect(_switcher(page, "Difference Engines")).to_be_visible()
+
+    page.reload()
+    expect(name).to_have_value("Difference Engines")
 
 
 def test_an_organisation_does_not_exist_for_anybody_else(

@@ -214,6 +214,10 @@ from octopon.core.users.sub.organisation.use_case.load import (
     LoadOrganisationArgs,
     LoadOrganisationUseCase,
 )
+from octopon.core.users.sub.organisation.use_case.update import (
+    UpdateOrganisationArgs,
+    UpdateOrganisationUseCase,
+)
 from octopon.core.users.sub.web_ui_settings.color_scheme import ColorScheme
 from octopon.core.users.sub.web_ui_settings.use_case.load import (
     LoadWebUiSettingsArgs,
@@ -554,6 +558,13 @@ ACCESS: Final[
         A_MEMBER,
         lambda _who, scene: LoadOrganisationArgs(
             organisation_ref_id=scene.organisation
+        ),
+    ),
+    UpdateOrganisationUseCase: Access(
+        AN_OWNER,
+        lambda _who, scene: UpdateOrganisationArgs(
+            organisation_ref_id=scene.organisation,
+            name=UpdateAction.change_to(OrganisationName("Renamed")),
         ),
     ),
     # Members.

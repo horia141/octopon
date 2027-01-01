@@ -208,9 +208,9 @@ describe("what is around a page", () => {
       "href",
       "/app/organisations/12/apps",
     );
-    expect(screen.getByRole("link", { name: "Members" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Organisation" })).toHaveAttribute(
       "href",
-      "/app/organisations/12/members",
+      "/app/organisations/12/about",
     );
   });
 

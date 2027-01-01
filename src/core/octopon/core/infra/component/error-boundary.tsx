@@ -140,6 +140,27 @@ export function makeTrunkErrorBoundary(title: string, labelsFor: ErrorLabels) {
   return ErrorBoundary;
 }
 
+/** What shows instead of a list that was opened from the first column of a place. */
+export function makeBranchErrorBoundary(
+  returnLocation: (params: Params) => string,
+  labelsFor: ErrorLabels,
+) {
+  function ErrorBoundary() {
+    return (
+      <EntityPanel
+        kind="branch"
+        key="error"
+        inputsEnabled={true}
+        returnLocation={returnLocation(useParams())}
+      >
+        <ErrorAlert labelsFor={labelsFor} />
+      </EntityPanel>
+    );
+  }
+
+  return ErrorBoundary;
+}
+
 /** What shows instead of what was opened from a list, which stays beside it. */
 export function makeLeafErrorBoundary(
   returnLocation: string | ((params: Params) => string),
