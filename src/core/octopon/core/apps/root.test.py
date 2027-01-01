@@ -8,6 +8,7 @@ from octopon.core.apps.description import AppDescription
 from octopon.core.apps.name import AppName
 from octopon.core.apps.root import App
 from octopon.core.apps.status import AppStatus
+from octopon.core.apps.sub.source.app_source import SourceNotFoundError
 from octopon.core.apps.sub.template.name import AppTemplateName
 from octopon.core.apps.sub.template.version import AppTemplateVersion
 from octopon.core.archival_reason import OctoponArchivalReason
@@ -32,12 +33,14 @@ def test_an_app_is_ready_once_it_has_its_source() -> None:
     app = _app()
     assert app.status == AppStatus.CREATING
     assert app.source_key != _app().source_key
+    with pytest.raises(SourceNotFoundError, match="not ready"):
+        _ = app.ready_source_key
 
     ready = app.start_from(_CTX, AppTemplateVersion("1.1.0")).mark_ready(_CTX)
 
     assert ready.status == AppStatus.READY
     assert ready.template_version == AppTemplateVersion("1.1.0")
-    assert ready.source_key == app.source_key
+    assert ready.ready_source_key == app.source_key
 
 
 def test_only_what_should_change_does() -> None:

@@ -1,7 +1,7 @@
 import { GlobalStyles } from "@mui/material";
 import type { PropsWithChildren } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useMatches, useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import { isEditableFieldTarget } from "#/core/infra/component/layout/is-editable-field-target";
 import { isTypingTarget } from "#/core/infra/component/layout/is-typing-target";
@@ -55,6 +55,7 @@ import { strataPhoneLayoutFor } from "#/core/infra/strata/strata-phone-layout-fo
 import { strataResizeDirection } from "#/core/infra/strata/strata-resize-key";
 import { strataScrollKeyAction } from "#/core/infra/strata/strata-scroll-key";
 import type { StrataSplitSpec } from "#/core/infra/strata/strata-split-spec";
+import { useOpenMatches } from "#/core/infra/strata/use-open-matches";
 import { useStrataPath } from "#/core/infra/strata/use-strata-path";
 
 // A section split out into a column of its own is kept in the URL as
@@ -90,7 +91,7 @@ interface StrataColumnsProviderProps {
 export function StrataColumnsProvider(
   props: PropsWithChildren<StrataColumnsProviderProps>,
 ) {
-  const matches = useMatches();
+  const matches = useOpenMatches();
   const { pathname } = useLocation();
   const path = useStrataPath();
   const [searchParams] = useSearchParams();

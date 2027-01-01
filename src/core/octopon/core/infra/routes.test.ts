@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   ACCOUNT_PATH,
+  appFile,
+  appFolder,
+  appPath,
   devicePath,
+  extractFileFromPath,
+  extractFolderFromPath,
+  folderOf,
   isAppPath,
   isSignedInPath,
   RefIdSchema,
@@ -98,5 +104,38 @@ describe("the pages of the app", () => {
     ["/healthz", false],
   ])("have %s among them: %s", (path, isOne) => {
     expect(isAppPath(path)).toBe(isOne);
+  });
+});
+
+describe("the addresses in an app", () => {
+  const files = "/app/organisations/12/apps/7/files";
+
+  it("have the folder or the file", () => {
+    expect(appPath("12", "7")).toBe("/app/organisations/12/apps/7");
+    expect(appFolder("12", "7", "")).toBe(files);
+    expect(appFolder("12", "7", "src/core")).toBe(`${files}/folder/src/core`);
+    expect(appFile("12", "7", "src/a.py")).toBe(`${files}/file/src/a.py`);
+  });
+
+  it.each([
+    "src",
+    "src/core",
+    "a folder/100% #1?",
+    "src/%2F",
+    "files/folder/x",
+    "ünï/[a]",
+  ])("say that the folder is %s", (folder) => {
+    expect(extractFolderFromPath(appFolder("12", "7", folder))).toBe(folder);
+    const file = appFile("12", "7", `${folder}/a.py`);
+    expect(extractFolderFromPath(file)).toBe(folder);
+    expect(extractFileFromPath(file)).toBe(`${folder}/a.py`);
+  });
+
+  it("say that it is the top one", () => {
+    expect(extractFolderFromPath(files)).toBe("");
+    expect(extractFolderFromPath(appFile("12", "7", "README.md"))).toBe("");
+    expect(extractFolderFromPath(appPath("12", "7"))).toBe("");
+    expect(extractFileFromPath(files)).toBe("");
+    expect(folderOf("src/core/a.py")).toBe("src/core");
   });
 });

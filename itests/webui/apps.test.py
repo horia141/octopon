@@ -1,4 +1,4 @@
-"""Tests for the apps of an organisation, and who gets to see them."""
+"""Tests for the apps of an organisation, what they are made of, and who gets to see them."""
 
 import re
 import uuid
@@ -54,7 +54,7 @@ def _show(page: Page, which: str) -> None:
 
 def _pick_from_menu(page: Page, entry: str) -> None:
     """From the menu of the app, and not that of the list beside it."""
-    page.locator("#leaf-panel").get_by_role("button", name="Menu").click()
+    page.locator("#branch-panel").get_by_role("button", name="Menu").click()
     page.get_by_role("menuitem", name=entry).click()
 
 
@@ -81,11 +81,38 @@ def test_only_who_is_in_the_organisation_sees_its_app(
     # The app of others is not in their organisation either.
     for address in (
         app,
+        f"{app}/files",
+        f"{app}/files/file/README.md",
         re.sub(r"/apps$", f"/apps/{app.split('/')[-1]}", stranger.url),
     ):
         stranger.goto(address)
         expect(stranger.get_by_text("There is no such")).to_be_visible()
         expect(stranger.get_by_text("Groceries")).to_be_hidden()
+
+
+def test_a_member_looks_through_the_files(page: Page) -> None:
+    """Folders open in the same column, and a file beside it, each at its own address."""
+    sign_up_and_go_on(page, "Iris")
+    create_organisation(page)
+    _create_app(page, "Groceries")
+
+    page.get_by_role("link", name="Files").click()
+    page.get_by_role("link", name="Folder src").click()
+    expect(page.get_by_role("link", name="README.md")).to_be_hidden()
+    page.get_by_role("navigation", name="Folder").get_by_role(
+        "link", name="Top"
+    ).click()
+    page.get_by_role("link", name="File README.md").click()
+    text = page.get_by_role("region", name="Text")
+    expect(text).to_contain_text("# Groceries")
+
+    # As another member gets it who was sent the address.
+    page.reload()
+    wait_for_hydration(page)
+    expect(text).to_contain_text("# Groceries")
+    expect(page.get_by_role("link", name="Folder src")).to_be_visible()
+    page.goto(re.sub(r"README\.md$", "nothing%20%231.md", page.url))
+    expect(page.get_by_text("There is no such file")).to_be_visible()
 
 
 def test_an_app_is_renamed_archived_restored_and_deleted(page: Page) -> None:
