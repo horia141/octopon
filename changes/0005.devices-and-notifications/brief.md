@@ -10,3 +10,11 @@ Later that day, with [0004](../0004.google-and-apple/prd.md) built and Thrive ha
 
 > I think we can do the devices and notifications flows from thrive just so we have this thing
 > covered
+
+The first draft had one kind of notification, that somebody joined with an invite. Asked to approve it,
+the owner said on 1 January 2027:
+
+> Yes, let's start with devices.
+>
+> Notifications are ok to just be about agent builder and further changes. We just need the infra for
+> now.

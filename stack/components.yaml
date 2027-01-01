@@ -17,13 +17,14 @@ components:
     connections: []
 
   core:
-    status: built
+    status: changing
+    change: "0005"
     type: library
     path: src/core
     description: >-
       The product itself, with its use cases, entities and migrations. The module users has
-      accounts and organisations, and the module apps has apps. Also the TypeScript that the
-      sites share, with the design system.
+      accounts, devices and organisations, the module apps has apps, and the module notifications
+      sends to devices. Also the TypeScript that the sites share, with the design system.
     tech:
       language: python
       language-for-sites: typescript
@@ -42,6 +43,8 @@ components:
         how: asks who somebody is, where that is on
       - to: apple
         how: asks who somebody is, where that is on
+      - to: push-services
+        how: sends notifications through them, where that is on
 
   webapi:
     status: built
@@ -92,6 +95,18 @@ components:
       - to: core
         how: runs its use case
 
+  webapi-gc:
+    status: planned
+    change: "0005"
+    type: job
+    path: src/webapi/gc-do-all
+    description: Deletes what nobody needs any more, and stops. It is started once a day.
+    tech:
+      language: python
+    connections:
+      - to: core
+        how: runs its use case
+
   webapi-client:
     status: built
     type: library
@@ -104,10 +119,13 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: built
+    status: changing
+    change: "0005"
     type: web-app
     path: src/webui
-    description: The app that people use in the browser.
+    description: >-
+      The app that people use in the browser. Its service worker shows notifications and opens a
+      page on a click, and does nothing else.
     tech:
       language: typescript
       framework: react-router
@@ -162,3 +180,9 @@ external:
   apple:
     type: sign-in
     description: Says who somebody is, on instances that have it.
+
+  push-services:
+    type: notifications
+    description: >-
+      Those of Google, Mozilla, Apple and Microsoft, which bring a notification to a browser, on
+      instances that have it.
