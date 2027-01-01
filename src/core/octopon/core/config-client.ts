@@ -2,6 +2,7 @@ import {
   Env,
   type Instance,
   OctoponAuthProvider,
+  OctoponNotificationsBackend,
   type Universe,
 } from "@octopon/webapi-client";
 import { createContext } from "react";
@@ -17,6 +18,7 @@ export interface GlobalPropertiesClient {
   instance: Instance;
   version: string;
   authProvider: OctoponAuthProvider;
+  notificationsBackend: OctoponNotificationsBackend;
 }
 
 export const GlobalPropertiesContext = createContext<GlobalPropertiesClient>({
@@ -27,6 +29,7 @@ export const GlobalPropertiesContext = createContext<GlobalPropertiesClient>({
   instance: "dev",
   version: "FAKE-FAKE",
   authProvider: OctoponAuthProvider.LOCAL,
+  notificationsBackend: OctoponNotificationsBackend.NOOP,
 });
 
 // Names each one, so that what is added for the server is not sent to browsers.
@@ -41,5 +44,6 @@ export function serverToClientGlobalProperties(
     instance: globalPropertiesServer.instance,
     version: globalPropertiesServer.version,
     authProvider: globalPropertiesServer.authProvider,
+    notificationsBackend: globalPropertiesServer.notificationsBackend,
   };
 }

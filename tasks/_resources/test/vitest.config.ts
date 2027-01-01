@@ -15,7 +15,7 @@ export default defineConfig({
       reportsDirectory: path.join(ROOT, ".build-cache/test/coverage/ts"),
       reporter: ["text", "html"],
       reportOnFailure: true,
-      include: ["src/**/*.{ts,tsx}"],
+      include: ["src/**/*.{ts,tsx}", "src/webui/public/**/*.js"],
       exclude: [
         "**/*.test.*",
         "**/*.config.*",

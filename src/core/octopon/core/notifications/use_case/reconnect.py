@@ -37,7 +37,7 @@ class ReconnectNotificationsUseCase(
 
     The page asks for this by itself, after the user signs in again or when the push
     service moved the device. So it turns nothing on: for a device the user never turned
-    notifications on for, it does nothing.
+    notifications on for, it only ends those of whoever was there before.
     """
 
     async def _perform_transactional_mutation(
@@ -54,9 +54,9 @@ class ReconnectNotificationsUseCase(
         )
         if device is None:
             return
+        # Their session may have run out, and then they never signed out.
+        await TakeOverAddressService().do_it(ctx, uow, device.ref_id, args.push_address)
         repository = uow.get(DeviceNotificationSettingsRepository)
         settings = await repository.load_by_key_optional(device.ref_id)
-        if settings is None:
-            return
-        await TakeOverAddressService().do_it(ctx, uow, device.ref_id, args.push_address)
-        await repository.save(settings.connect(ctx, args.push_address))
+        if settings is not None:
+            await repository.save(settings.connect(ctx, args.push_address))

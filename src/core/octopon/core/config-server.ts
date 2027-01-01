@@ -4,6 +4,7 @@ import type {
   Env,
   Instance,
   OctoponAuthProvider,
+  OctoponNotificationsBackend,
   Universe,
 } from "@octopon/webapi-client";
 import { config } from "dotenv";
@@ -17,6 +18,7 @@ export interface GlobalPropertiesServer {
   instance: Instance;
   version: string;
   authProvider: OctoponAuthProvider;
+  notificationsBackend: OctoponNotificationsBackend;
   /** Where Apple sends people back to, and Google too unless the web UI is a local one. */
   hostedGlobalWebUiUrl: string;
 }
@@ -33,6 +35,8 @@ function loadGlobalPropertiesOnServer(): GlobalPropertiesServer {
     instance: process.env.INSTANCE as Instance,
     version: process.env.VERSION as string,
     authProvider: process.env.AUTH_PROVIDER as OctoponAuthProvider,
+    notificationsBackend: process.env
+      .NOTIFICATIONS as OctoponNotificationsBackend,
     hostedGlobalWebUiUrl: process.env.HOSTED_GLOBAL_WEBUI_URL as string,
   };
 }

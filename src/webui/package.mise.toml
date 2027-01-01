@@ -12,6 +12,14 @@ run = "bash tasks/_resources/check/lint/over.sh 'src/webui/*.ts' 'src/webui/*.ts
 hide = true
 run = "bash tasks/_resources/check/lint/over.sh 'src/webui/*.ts' 'src/webui/*.tsx' 'src/webui/*.mts' -- pnpm exec eslint --max-warnings=0"
 
+# The service worker, which the browser gets as it is.
+["package:src:webui:lint:javascript"]
+hide = true
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/webui/*.js' -- pnpm exec prettier --check --log-level=warn",
+  "bash tasks/_resources/check/lint/over.sh 'src/webui/*.js' -- pnpm exec eslint --max-warnings=0",
+]
+
 ["package:src:webui:lint:toml"]
 hide = true
 run = "bash tasks/_resources/check/lint/over.sh 'src/webui/*.toml' -- pnpm exec eslint --max-warnings=0"
@@ -30,6 +38,8 @@ description = "Fix what can be fixed automatically in src/webui"
 run = [
   "bash tasks/_resources/check/lint/over.sh 'src/webui/*.ts' 'src/webui/*.tsx' 'src/webui/*.mts' -- pnpm exec eslint --fix",
   "bash tasks/_resources/check/lint/over.sh 'src/webui/*.ts' 'src/webui/*.tsx' 'src/webui/*.mts' 'src/webui/*.json' -- pnpm exec prettier --write --log-level=warn",
+  "bash tasks/_resources/check/lint/over.sh 'src/webui/*.js' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/webui/*.js' -- pnpm exec prettier --write --log-level=warn",
   "bash tasks/_resources/check/lint/over.sh 'src/webui/*.toml' -- pnpm exec eslint --fix",
   "bash tasks/_resources/check/lint/over.sh 'src/webui/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
 ]

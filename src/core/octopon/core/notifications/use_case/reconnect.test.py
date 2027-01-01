@@ -30,7 +30,9 @@ async def _reconnect(
     )
 
 
-async def test_who_logs_in_again_gets_their_nudges_back(notifying_world: World) -> None:
+async def test_who_signs_in_again_gets_their_notifications_back(
+    notifying_world: World,
+) -> None:
     """Even when somebody else had the browser in the meantime."""
     grace = (await notifying_world.admin()).ref_id
     device = await turn_on(notifying_world)
@@ -59,15 +61,23 @@ async def test_it_turns_nothing_on(notifying_world: World) -> None:
     assert await settings_of(notifying_world, device) is None
 
 
-async def test_who_never_turned_them_on_takes_no_address(
+async def test_who_never_turned_them_on_gets_none_of_somebody_else(
     notifying_world: World,
 ) -> None:
-    """They would leave the one who did with nothing."""
+    """The session of the other one ran out. They are still on, for when they are back."""
     grace = (await notifying_world.admin()).ref_id
     device = await turn_on(notifying_world)
-    await register(notifying_world, as_user=grace)
+    hers = await register(notifying_world, as_user=grace)
 
     await _reconnect(notifying_world, as_user=grace)
+
+    settings = await settings_of(notifying_world, device)
+    assert settings is not None
+    assert settings.is_on
+    assert settings.push_address is None
+    assert await settings_of(notifying_world, hers) is None
+
+    await _reconnect(notifying_world)
 
     settings = await settings_of(notifying_world, device)
     assert settings is not None

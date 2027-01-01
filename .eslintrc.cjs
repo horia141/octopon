@@ -81,6 +81,13 @@ module.exports = {
       },
       settings: { react: { version: "detect" } },
     },
+    {
+      // The service worker and its test, which the browser and vitest take as they are.
+      files: ["src/webui/public/**/*.js"],
+      env: { es2022: true, serviceworker: true },
+      parserOptions: { ecmaVersion: 2022, sourceType: "module" },
+      extends: ["eslint:recommended", "prettier"],
+    },
     typescript("src/core"),
     typescript("src/landing"),
     typescript("src/webui"),

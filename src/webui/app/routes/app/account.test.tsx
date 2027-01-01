@@ -1,5 +1,13 @@
 import { SIGN_IN_PROBLEM_NAME } from "@octopon/core/infra/names";
 import {
+  loadNotifications,
+  type Notifications,
+} from "@octopon/core/notifications/notifications.server";
+import {
+  PUBLIC_KEY,
+  stubBrowserPush,
+} from "@octopon/core/notifications/testing/browser-push";
+import {
   makeApiError,
   validationErrorBody,
 } from "@octopon/core/testing/api-error";
@@ -30,6 +38,9 @@ vi.mock("~/sessions", async (importOriginal) => {
 vi.mock("@octopon/core/users/sub/device/device-cookie.server", () => ({
   loadDeviceCookie: vi.fn(async () => ({})),
 }));
+vi.mock("@octopon/core/notifications/notifications.server", () => ({
+  loadNotifications: vi.fn(async () => null),
+}));
 vi.mock("~/logic/config.server", () => ({
   SERVICE_PROPERTIES: {
     sessionCookieSecure: true,
@@ -46,6 +57,8 @@ vi.mock("~/routes/app/lifecycle/logout.server", () => ({
 
 const PATH = "/app/account";
 const KEEP = { should_change: false };
+/** That of an instance that has them, where no device has them on. */
+const NOTIFICATIONS: Notifications = { devices: [], publicKey: PUBLIC_KEY };
 const ACCOUNT = {
   user: {
     ref_id: "1",
@@ -62,20 +75,28 @@ const ACCOUNT = {
   },
   devices: [aDevice()],
   currentDeviceId: aDevice().device_id as string | undefined,
+  notifications: null as Notifications | null,
   organisations_that_go: [] as { name: string }[],
   organisations_without_owner: [] as { name: string }[],
   connectProblem: null as string | null,
 };
 
 describe("opening the account", () => {
-  function serverHasIt() {
-    const { web_ui_settings, devices, currentDeviceId, ...user } = ACCOUNT;
+  function serverHasIt(account = ACCOUNT) {
+    const {
+      web_ui_settings,
+      devices,
+      currentDeviceId,
+      notifications,
+      ...user
+    } = account;
     apiClient.useCase.loadUser.mockResolvedValue(user as never);
     apiClient.useCase.loadWebUiSettings.mockResolvedValue({
       web_ui_settings,
     } as never);
     apiClient.useCase.findDevices.mockResolvedValue({ devices });
     vi.mocked(loadDeviceCookie).mockResolvedValueOnce({ id: currentDeviceId });
+    vi.mocked(loadNotifications).mockResolvedValueOnce(notifications);
   }
 
   it("loads who they are and how things look for them", async () => {
@@ -85,6 +106,14 @@ describe("opening the account", () => {
       data: ACCOUNT,
     });
     expect(commitSession).not.toHaveBeenCalled();
+  });
+
+  it("loads on which devices they get notifications", async () => {
+    serverHasIt({ ...ACCOUNT, notifications: NOTIFICATIONS });
+
+    expect(await page.loader(loaderArgs(PATH))).toMatchObject({
+      data: { notifications: NOTIFICATIONS },
+    });
   });
 
   it("says once why something could not be connected", async () => {
@@ -237,6 +266,35 @@ describe("the account, shown", () => {
     expect(
       screen.getByRole("link", { name: /The phone/u }),
     ).not.toHaveTextContent("This device");
+  });
+
+  it("has nothing about notifications on an instance without them", async () => {
+    show();
+
+    await screen.findByText("Devices");
+    expect(screen.queryByText(/notifications/iu)).toBeNull();
+  });
+
+  it("offers to turn notifications on for this device", async () => {
+    stubBrowserPush();
+    show({ notifications: NOTIFICATIONS });
+
+    expect(
+      await screen.findByRole("button", { name: /Turn on notifications/u }),
+    ).toBeEnabled();
+    expect(screen.queryByText("Notifications on")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("says that they are on for this device", async () => {
+    const on = { device_ref_id: "1", is_on: true, is_connected: true };
+    show({ notifications: { ...NOTIFICATIONS, devices: [on] } });
+
+    expect(
+      await screen.findByText("They are on for this device."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Notifications on")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Turn on/u })).toBeNull();
   });
 
   it("has the address to read, and saves a name when it is left", async () => {

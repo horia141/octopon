@@ -75,7 +75,7 @@ def test_everything_in_a_folder_of_packages_is_checked() -> None:
             *(
                 f"{top}/*.{kind}"
                 for top in ("src", "gen", _ITESTS)
-                for kind in ("py", "ts", "tsx", "mts", "toml", "md")
+                for kind in ("py", "ts", "tsx", "mts", "js", "toml", "md")
             )
         )
         if not path.startswith(tuple(f"{package}/" for package in _PACKAGES))

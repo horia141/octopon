@@ -18,4 +18,8 @@ calls the [web API](../webapi/srv/README.md) for it, with the
   such as the one to sign in, have it in their address as `?invite=`, and go on with it.
 - The pages for people who are signed in are inside of `app/routes/app/signed-in.tsx`, which has the
   menu. Those of an organisation are in `app/routes/app/organisations/$organisationId`.
+- `public/service-worker.js` shows the notifications that the browser gets when no page is open, and
+  opens one on a click. The browser takes it as it is, so it is plain JavaScript with no imports. Who
+  gets notifications on which device is in `account.tsx` and `account/devices/$deviceId.tsx`, and
+  only with `NOTIFICATIONS=push`.
 - `/healthz` says that the process is up.

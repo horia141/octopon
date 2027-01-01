@@ -20,6 +20,9 @@ export function devicePath(refId: string): string {
 /** What a page that stays open tells that its device is still used. */
 export const DEVICE_SEEN_PATH = "/app/devices/seen";
 
+/** What a page tells where its device gets notifications. */
+export const DEVICE_NOTIFICATIONS_PATH = "/app/devices/notifications";
+
 /** Where the admins of the instance look after its users. */
 export const ADMIN_PATH = "/app/admin";
 

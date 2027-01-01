@@ -5,8 +5,8 @@ from pathlib import PurePosixPath
 
 from repository import ROOT, repo_files
 
-_TEST = re.compile(r"\.test\.(py|tsx?)$")
-_SUFFIX = re.compile(r"(\.test)?\.(py|tsx?)$")
+_TEST = re.compile(r"\.test\.(py|tsx?|js)$")
+_SUFFIX = re.compile(r"(\.test)?\.(py|tsx?|js)$")
 
 # What has no logic of its own to test, or is what tests are built on.
 _WITHOUT_TEST = (
@@ -43,7 +43,7 @@ def _needs_test(path: str) -> bool:
     return not _WIRING.search(text)
 
 
-_FILES = repo_files("src/*.py", "src/*.ts", "src/*.tsx")
+_FILES = repo_files("src/*.py", "src/*.ts", "src/*.tsx", "src/*.js")
 _TESTS = [path for path in _FILES if _TEST.search(path)]
 _SOURCES = [path for path in _FILES if not _TEST.search(path)]
 

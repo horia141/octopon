@@ -36,9 +36,12 @@ remove_our_instance() {
 }
 
 if [[ -z "${usage_instance:-}" ]]; then
-  # With the codes, and Google and Apple on, as there is more to go wrong with them.
+  # A key that is only for this.
+  key="$(bash tasks/generate-web-push-key.sh)"
+  # With the codes, Google and Apple, and notifications on, as there is more to go wrong with them.
+  export "${key?}"
   usage_instance="$instance" usage_email_verification_strategy=verify \
-    usage_auth_provider=local-google-apple bash tasks/run/srv.sh </dev/null &
+    usage_auth_provider=local-google-apple usage_notifications=push bash tasks/run/srv.sh </dev/null &
   server=$!
   # So the first who signs up is its admin.
   export ITEST_IS_NEW=true
@@ -56,6 +59,8 @@ ITEST_EMAIL_VERIFICATION_STRATEGY="$(cat "$RUN_ROOT/$instance/email-verification
 export ITEST_EMAIL_VERIFICATION_STRATEGY
 ITEST_AUTH_PROVIDER="$(cat "$RUN_ROOT/$instance/auth-provider")"
 export ITEST_AUTH_PROVIDER
+ITEST_NOTIFICATIONS="$(cat "$RUN_ROOT/$instance/notifications")"
+export ITEST_NOTIFICATIONS
 
 options=("--output=$results/pages")
 if [[ "${usage_headed:-false}" == "true" ]]; then options+=(--headed); fi

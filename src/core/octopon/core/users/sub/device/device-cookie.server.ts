@@ -10,6 +10,9 @@ const DEVICE_COOKIE_SCHEMA = z.object({
   id: z.string().optional(),
   // What was last registered, to tell when there is something new to say.
   registered: z.string().optional(),
+  // A mark of where the server was last told to push to (`pushAddressMark`), for a
+  // device that gets notifications.
+  pushed: z.string().optional(),
 });
 
 /** What we remember about a device, on the device. */

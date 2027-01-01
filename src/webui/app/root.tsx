@@ -26,6 +26,7 @@ import { FrontDoorInfoContext } from "@octopon/core/infra/frontdoor-info-context
 import { readOsColorScheme } from "@octopon/core/infra/os-color-scheme";
 import { refuseCrossSiteActions } from "@octopon/core/infra/refuse-cross-site-actions";
 import { isAppPath, isSignedInPath } from "@octopon/core/infra/routes";
+import { NotificationOpener } from "@octopon/core/notifications/component/notification-opener";
 import { ensureDeviceCookie } from "@octopon/core/users/sub/device/device-cookie.server";
 import { ColorScheme } from "@octopon/webapi-client";
 import { SnackbarProvider } from "notistack";
@@ -183,7 +184,12 @@ export function Layout(props: { children: ReactNode }) {
 }
 
 export default function Root() {
-  return <Outlet />;
+  return (
+    <>
+      <NotificationOpener />
+      <Outlet />
+    </>
+  );
 }
 
 export const ErrorBoundary = makeRootErrorBoundary({

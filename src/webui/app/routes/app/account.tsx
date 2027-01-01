@@ -43,6 +43,9 @@ import { SIGN_IN_PROBLEM_NAME } from "@octopon/core/infra/names";
 import { ACCOUNT_PATH, PASSWORD_PATH } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
+import { isNotified } from "@octopon/core/notifications/component/device-notifications";
+import { TurnOnNotifications } from "@octopon/core/notifications/component/turn-on-notifications";
+import { loadNotifications } from "@octopon/core/notifications/notifications.server";
 import { authMethodName } from "@octopon/core/users/auth-method";
 import { DeviceList } from "@octopon/core/users/sub/device/component/device-list";
 import { loadDeviceCookie } from "@octopon/core/users/sub/device/device-cookie.server";
@@ -108,13 +111,19 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const apiClient = await getLoggedInApiClient(request);
 
   try {
-    const [user, { web_ui_settings }, { devices }, { id: currentDeviceId }] =
-      await Promise.all([
-        apiClient.useCase.loadUser({}),
-        apiClient.useCase.loadWebUiSettings({}),
-        apiClient.useCase.findDevices({}),
-        loadDeviceCookie(request),
-      ]);
+    const [
+      user,
+      { web_ui_settings },
+      { devices },
+      { id: currentDeviceId },
+      notifications,
+    ] = await Promise.all([
+      apiClient.useCase.loadUser({}),
+      apiClient.useCase.loadWebUiSettings({}),
+      apiClient.useCase.findDevices({}),
+      loadDeviceCookie(request),
+      loadNotifications(apiClient),
+    ]);
 
     // What they come back from Google or Apple with, if connecting that did not
     // work. It is shown once.
@@ -122,7 +131,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const connectProblem: string | null =
       session.get(SIGN_IN_PROBLEM_NAME) ?? null;
     return data(
-      { ...user, web_ui_settings, devices, currentDeviceId, connectProblem },
+      {
+        ...user,
+        web_ui_settings,
+        devices,
+        currentDeviceId,
+        notifications,
+        connectProblem,
+      },
       connectProblem === null
         ? {}
         : { headers: { "Set-Cookie": await commitSession(session) } },
@@ -274,11 +290,12 @@ export default function Account() {
     web_ui_settings,
     devices,
     currentDeviceId,
+    notifications,
     organisations_that_go,
     organisations_without_owner,
     connectProblem,
   } = useLoaderData<typeof loader>();
-  const { authProvider } = useContext(GlobalPropertiesContext);
+  const { authProvider, publicName } = useContext(GlobalPropertiesContext);
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const inputsEnabled = navigation.state === "idle";
@@ -295,6 +312,10 @@ export default function Account() {
       authProvider === OctoponAuthProvider.LOCAL_GOOGLE_APPLE ||
       auth_methods.includes(it),
   );
+  const notifiedRefIds = (notifications?.devices ?? [])
+    .filter(isNotified)
+    .map(({ device_ref_id }) => device_ref_id);
+  const currentDevice = devices.find((it) => it.device_id === currentDeviceId);
   const [asksToClose, setAsksToClose] = useState(false);
 
   const timezone = useInlineRow({
@@ -379,8 +400,29 @@ export default function Account() {
       </SectionCard>
 
       <SectionCard title="Devices" lends={false}>
-        <DeviceList devices={devices} currentDeviceId={currentDeviceId} />
+        <DeviceList
+          devices={devices}
+          currentDeviceId={currentDeviceId}
+          notifiedRefIds={notifiedRefIds}
+        />
       </SectionCard>
+
+      {notifications !== null && (
+        <SectionCard title="Notifications" lends={false}>
+          <Typography>
+            {publicName} can reach you on your devices when it is not open. Each
+            of them is on or off, which you can change on its own page.
+          </Typography>
+          {currentDevice && notifiedRefIds.includes(currentDevice.ref_id) ? (
+            <Typography>They are on for this device.</Typography>
+          ) : (
+            <TurnOnNotifications
+              publicKey={notifications.publicKey}
+              inputsEnabled={inputsEnabled}
+            />
+          )}
+        </SectionCard>
+      )}
 
       <SectionCard title="Appearance" lends={false}>
         <InlineRowField id="color-scheme" label="Colors" row={colorScheme}>
