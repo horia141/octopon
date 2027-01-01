@@ -11,11 +11,15 @@ VERSION=0.1.0
 # What people sign in with: local, which is only a password, or local-google-apple. The second needs
 # the keys in Config.project of the server
 AUTH_PROVIDER=local
-# Where our hosted web UI is, which Google and Apple send people back to. There is none yet. Google
+# Where our hosted web UI is, which Google and Apple send people back to, and which we tell push
+# services as where to find who sends notifications. There is none yet. Google
 # sends them to a local one by itself, and Apple needs a tunnel to it: see the README of the server
 HOSTED_GLOBAL_WEBUI_URL=https://thoughtforge.invalid
 # Whether whoever signs up has to enter a code that is sent to their address: none or verify
 EMAIL_VERIFICATION_STRATEGY=none
+# Whether people can be sent notifications on their devices: noop, which is never, or push, which needs
+# the key in Config.project of the server
+NOTIFICATIONS=noop
 # The images that a local instance runs. The programs do not use these.
 POSTGRES_VERSION=18.7
 REDIS_VERSION=8.12.2

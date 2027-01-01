@@ -11,7 +11,10 @@ work="$(mktemp -d .build-cache/apigen/XXXXXX)"
 trap 'rm -rf "$work"' EXIT
 
 # These win over the config, so that everybody gets the same client.
-UNIVERSE=dev ENV=local INSTANCE=apigen \
+# What only some instances have is in it too, and so everything is on. The key is only for this.
+WEB_PUSH_PRIVATE_KEY="$(bash tasks/generate-web-push-key.sh | cut -d= -f2)"
+export WEB_PUSH_PRIVATE_KEY
+UNIVERSE=dev ENV=local INSTANCE=apigen NOTIFICATIONS=push \
   python -m octopon.webapi.main --only-describe "$work/openapi.json"
 
 pnpm exec openapi \

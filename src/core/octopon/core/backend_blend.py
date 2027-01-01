@@ -25,3 +25,11 @@ class OctoponWebApiEmailSender(EnumValue):
 
     NOOP = "noop"
     RESEND = "resend"
+
+
+@enum_value
+class OctoponNotificationsBackend(EnumValue):
+    """Whether users can be reached on their devices."""
+
+    NOOP = "noop"
+    PUSH = "push"

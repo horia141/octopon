@@ -66,7 +66,10 @@ from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
 from octopon.core.apps.name import AppName
 from octopon.core.apps.use_case.archive import ArchiveAppArgs, ArchiveAppUseCase
 from octopon.core.apps.use_case.create import CreateAppArgs, CreateAppUseCase
-from octopon.core.backend_blend import OctoponAuthProvider
+from octopon.core.backend_blend import (
+    OctoponAuthProvider,
+    OctoponNotificationsBackend,
+)
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.system_url import SystemUrl
 from octopon.core.common.timezone import Timezone
@@ -85,6 +88,9 @@ from octopon.core.testing.config import (
     make_postgres_connection,
 )
 from octopon.core.testing.recording_email_sender import RecordingEmailSender
+from octopon.core.testing.recording_notification_sender import (
+    RecordingNotificationSender,
+)
 from octopon.core.users.name import UserName
 from octopon.core.users.oauth.auth_code import OauthCode
 from octopon.core.users.role import UserRole
@@ -128,6 +134,9 @@ DEFAULT_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("ada@example.com")
 ADMIN_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("grace@example.com")
 WITH_GOOGLE_APPLE: Final[OctoponGlobalProperties] = make_global_properties(
     auth_provider=OctoponAuthProvider.LOCAL_GOOGLE_APPLE
+)
+WITH_NOTIFICATIONS: Final[OctoponGlobalProperties] = make_global_properties(
+    notifications_backend=OctoponNotificationsBackend.PUSH
 )
 DEFAULT_PASSWORD: Final[str] = "a-Strong-password-1"
 
@@ -176,6 +185,7 @@ class World:
     global_properties: Final[OctoponGlobalProperties]
     ports: Final[OctoponPorts]
     email_sender: Final[RecordingEmailSender]
+    notification_sender: Final[RecordingNotificationSender]
     google: Final[FakeGoogleOauthClient]
     apple: Final[FakeAppleOauthClient]
     invocation_recorder: Final[MutationInvocationRecorder]
@@ -190,6 +200,7 @@ class World:
         global_properties: OctoponGlobalProperties,
         ports: OctoponPorts,
         email_sender: RecordingEmailSender,
+        notification_sender: RecordingNotificationSender,
         google: FakeGoogleOauthClient,
         apple: FakeAppleOauthClient,
         invocation_recorder: MutationInvocationRecorder,
@@ -201,6 +212,7 @@ class World:
         self.global_properties = global_properties
         self.ports = ports
         self.email_sender = email_sender
+        self.notification_sender = notification_sender
         self.google = google
         self.apple = apple
         self.invocation_recorder = invocation_recorder
@@ -281,6 +293,7 @@ class World:
             realms, connection, octopon.core
         )
         email_sender = RecordingEmailSender()
+        notification_sender = RecordingNotificationSender()
         google = FakeGoogleOauthClient()
         apple = FakeAppleOauthClient()
         try:
@@ -293,10 +306,12 @@ class World:
                     domain_storage_engine=storage_engine,
                     database_check=database_check or PostgresDatabaseCheck(connection),
                     email_sender=email_sender,
+                    notification_sender=notification_sender,
                     google_oauth_client=google,
                     apple_oauth_client=apple,
                 ),
                 email_sender=email_sender,
+                notification_sender=notification_sender,
                 google=google,
                 apple=apple,
                 invocation_recorder=UniquelyStampedMutationInvocationRecorder(

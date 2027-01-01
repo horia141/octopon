@@ -30,9 +30,16 @@ from jupiter.framework.storage.postgres.storage_engine import (
 )
 from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import PerRequestTimeProvider
-from octopon.core.backend_blend import OctoponWebApiEmailSender
+from octopon.core.backend_blend import (
+    OctoponNotificationsBackend,
+    OctoponWebApiEmailSender,
+)
 from octopon.core.config import OctoponPorts, build_global_properties
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
+from octopon.core.notifications.impl.noop import NoOpNotificationSender
+from octopon.core.notifications.impl.web_push import WebPushNotificationSender
+from octopon.core.notifications.impl.web_push_key import WebPushKey
+from octopon.core.notifications.notification_sender import NotificationSender
 from octopon.core.users.sub.auth_apple.oauth_client import AppleOauthClient
 from octopon.core.users.sub.auth_google.oauth_client import GoogleOauthClient
 from octopon.core.users.sub.email_verification.email_sender import EmailSender
@@ -120,10 +127,21 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
         ),
     )
 
+    notification_sender: NotificationSender
+    if global_properties.notifications_backend == OctoponNotificationsBackend.PUSH:
+        notification_sender = WebPushNotificationSender(
+            WebPushKey.from_base64url(service_properties.web_push_private_key),
+            service_properties.web_push_contact_url,
+            request_time_provider,
+        )
+    else:
+        notification_sender = NoOpNotificationSender()
+
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
         email_sender=email_sender,
+        notification_sender=notification_sender,
         google_oauth_client=google_oauth_client,
         apple_oauth_client=apple_oauth_client,
     )
@@ -167,6 +185,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
                 "  Email Verification Strategy: "
                 f"{global_properties.email_verification_strategy}"
             )
+            rich_print(f"  Notifications: {global_properties.notifications_backend}")
             rich_print("-" * 80)
             rich_print("Component Classes:")
             rich_print(f"  Telemetry: {telemetry.__class__.__name__}")
@@ -186,6 +205,9 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
             )
             rich_print(f"  Database Check: {database_check.__class__.__name__}")
             rich_print(f"  Email Sender: {email_sender.__class__.__name__}")
+            rich_print(
+                f"  Notification Sender: {notification_sender.__class__.__name__}"
+            )
             rich_print(
                 f"  Google OAuth Client: {google_oauth_client.__class__.__name__}"
             )

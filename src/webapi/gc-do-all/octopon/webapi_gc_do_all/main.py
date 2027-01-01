@@ -25,6 +25,7 @@ from jupiter.framework.time_provider import CronRunTimeProvider
 from octopon.core.config import OctoponPorts, build_global_properties
 from octopon.core.gc.use_case.do_all import GCDoAllUseCase
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
+from octopon.core.notifications.impl.noop import NoOpNotificationSender
 from octopon.core.users.sub.email_verification.impl.noop import NoOpEmailSender
 from octopon.webapi_gc_do_all.config import (
     OctoponExceptionHandler,
@@ -76,11 +77,13 @@ async def main() -> None:
 
     # Nobody is told of it.
     email_sender = NoOpEmailSender(env=global_properties.env)
+    notification_sender = NoOpNotificationSender()
 
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
         email_sender=email_sender,
+        notification_sender=notification_sender,
     )
 
     cron_app_form = OctoponWebApiCronForm.build_from_module_root(
@@ -115,6 +118,7 @@ async def main() -> None:
     rich_print(f"  Domain Storage Engine: {domain_storage_engine.__class__.__name__}")
     rich_print(f"  Database Check: {database_check.__class__.__name__}")
     rich_print(f"  Email Sender: {email_sender.__class__.__name__}")
+    rich_print(f"  Notification Sender: {notification_sender.__class__.__name__}")
     rich_print("=" * 80)
 
     try:

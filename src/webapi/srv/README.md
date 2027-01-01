@@ -38,3 +38,8 @@ of its own, such as `/health-check`. Outside of production and staging it descri
   [clears abandoned sign-ups](../clear-abandoned-users-do-all/README.md), need the same keys, each in
   a `Config.project.secret` of its own.
 - `/healthz` says that the process is up. `/health-check` says whether the database works, too.
+- With `NOTIFICATIONS=push`, people can be sent notifications on their devices. They go through the
+  push service of their browser, each signed with a key of ours. `mise run generate-web-push-key`
+  makes one, for `Config.project.secret`, and it needs no account anywhere. Without one the server
+  does not start. Keep it: with another, everybody has to turn notifications on again. With `noop`
+  the use cases about notifications are not there.

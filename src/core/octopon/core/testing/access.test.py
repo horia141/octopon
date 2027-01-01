@@ -55,43 +55,48 @@ def test_the_table_has_every_use_case() -> None:
     ids=lambda it: getattr(it, "__name__", ""),
 )
 async def test_only_who_may_use_it_can(
-    world: World,
+    notifying_world: World,
     use_case_type: type[UseCase[Any, Any, Any, Any, Any, Any, Any]],
     access: Access,
 ) -> None:
     """The others get the answer that they get for what is not there, or not theirs."""
-    bob = await world.sign_up(EmailAddress("bob@example.com"))
-    carol = await world.sign_up(EmailAddress("carol@example.com"))
-    dan = await world.sign_up(EmailAddress("dan@example.com"))
-    organisation = await world.create_organisation()
-    await world.add_member(organisation, bob)
-    await world.create_organisation(owner=dan)
-    gina = await world.sign_up(EmailAddress("gina@example.com"))
+    bob = await notifying_world.sign_up(EmailAddress("bob@example.com"))
+    carol = await notifying_world.sign_up(EmailAddress("carol@example.com"))
+    dan = await notifying_world.sign_up(EmailAddress("dan@example.com"))
+    organisation = await notifying_world.create_organisation()
+    await notifying_world.add_member(organisation, bob)
+    await notifying_world.create_organisation(owner=dan)
+    gina = await notifying_world.sign_up(EmailAddress("gina@example.com"))
     scene = Scene(
         organisation=organisation,
-        member=await world.add_member(
-            organisation, await world.sign_up(EmailAddress("erin@example.com"))
+        member=await notifying_world.add_member(
+            organisation,
+            await notifying_world.sign_up(EmailAddress("erin@example.com")),
         ),
         another_user=gina,
-        device=(await register(world, as_user=gina)).ref_id,
-        invite=await world.invite(organisation, EmailAddress("fay@example.com")),
-        app=await world.create_app(organisation),
-        archived_app=await world.create_app(organisation, archived=True),
+        device=(await register(notifying_world, as_user=gina)).ref_id,
+        invite=await notifying_world.invite(
+            organisation, EmailAddress("fay@example.com")
+        ),
+        app=await notifying_world.create_app(organisation),
+        archived_app=await notifying_world.create_app(organisation, archived=True),
     )
     everybody: dict[Who, EntityId | AsGuest] = {
         Who.GUEST: AS_GUEST,
         Who.USER: carol,
         Who.OWNER_OF_ANOTHER: dan,
         Who.MEMBER: bob,
-        Who.OWNER: world.user_ref_id,
-        Who.ADMIN: (await world.admin()).ref_id,
+        Who.OWNER: notifying_world.user_ref_id,
+        Who.ADMIN: (await notifying_world.admin()).ref_id,
     }
     assert set(everybody) == set(Who)
 
     let_in = set()
     for who, as_user in everybody.items():
         try:
-            await world.execute(use_case_type, access.args(who, scene), as_user=as_user)
+            await notifying_world.execute(
+                use_case_type, access.args(who, scene), as_user=as_user
+            )
         except _REFUSED:
             continue
         except Exception as error:

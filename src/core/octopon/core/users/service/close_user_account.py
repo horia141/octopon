@@ -9,6 +9,7 @@ from octopon.core.archival_reason import OctoponArchivalReason
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserRepository
 from octopon.core.users.sub.device.root import Device
+from octopon.core.users.sub.device.service.remove import RemoveDeviceService
 from octopon.core.users.sub.organisation.root import (
     Organisation,
     OrganisationRepository,
@@ -73,7 +74,7 @@ class CloseUserAccountService:
         ):
             await uow.get_for(Membership).remove(ctx, membership.ref_id)
         for device in await uow.get_for(Device).find_all(parent_ref_id=user.ref_id):
-            await uow.get_for(Device).remove(ctx, device.ref_id)
+            await RemoveDeviceService().do_it(ctx, uow, device)
         await generic_full_archiver(ctx, uow, User, user.ref_id, reason)
 
     async def look_ahead(
