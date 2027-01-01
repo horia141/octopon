@@ -25,7 +25,7 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(os, "environ", os.environ.copy())
     for name in (
         *("WEBAPI_CRON_EXECUTION_MODE", "POSTGRES_DB_URL"),
-        *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH"),
+        *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH", "APP_SOURCES_PATH"),
     ):
         os.environ.pop(name, None)
 
@@ -38,16 +38,23 @@ def test_the_properties_are_what_the_config_says() -> None:
     assert properties.postgres_db_url.startswith("postgresql+asyncpg://octopon:")
     assert properties.alembic_ini_path.is_file()
     assert (properties.alembic_migrations_path / "versions").is_dir()
+    # Where run:srv puts it, for the instance dev.
+    assert properties.app_sources_path == (
+        properties.alembic_migrations_path.resolve().parents[2]
+        / ".build-cache/run/dev/appsources"
+    )
 
 
 @pytest.mark.usefixtures("_clean_environment")
-def test_the_migrations_can_be_somewhere_else() -> None:
+def test_the_folders_can_be_somewhere_else() -> None:
     """As in an image, where a full path says where."""
     os.environ["ALEMBIC_INI_PATH"] = "/migrations/alembic.ini"
     os.environ["ALEMBIC_MIGRATIONS_PATH"] = "/migrations"
+    os.environ["APP_SOURCES_PATH"] = "/appsources"
     properties = build_web_api_properties()
     assert properties.alembic_ini_path == Path("/migrations/alembic.ini")
     assert properties.alembic_migrations_path == Path("/migrations")
+    assert properties.app_sources_path == Path("/appsources")
 
 
 async def test_the_program_does_its_work_once_and_stops(
@@ -60,6 +67,7 @@ async def test_the_program_does_its_work_once_and_stops(
         postgres_db_url="postgresql+asyncpg://a",
         alembic_ini_path=Path("/migrations/alembic.ini"),
         alembic_migrations_path=Path("/migrations"),
+        app_sources_path=Path("/appsources"),
     )
     form = OctoponWebApiCronForm.build_from_module_root(
         world.ports,

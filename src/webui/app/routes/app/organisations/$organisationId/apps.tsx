@@ -1,4 +1,4 @@
-import { Typography } from "@mui/material";
+import { Chip, Typography } from "@mui/material";
 import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
 import {
   EntityCard,
@@ -18,6 +18,7 @@ import { handleLoaderApiError } from "@octopon/core/infra/errors.server";
 import { RefIdSchema, organisationHome } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
+import { AppStatus } from "@octopon/webapi-client";
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 import { z } from "zod";
@@ -105,6 +106,13 @@ export default function Apps() {
                 >
                   {app.description}
                 </Typography>
+              )}
+              {app.status === AppStatus.CREATING && (
+                <Chip
+                  size="small"
+                  label="Not ready"
+                  sx={{ marginLeft: "auto" }}
+                />
               )}
             </EntityLink>
           </EntityCard>

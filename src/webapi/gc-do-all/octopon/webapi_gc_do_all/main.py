@@ -22,6 +22,7 @@ from jupiter.framework.storage.postgres.storage_engine import (
 )
 from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import CronRunTimeProvider
+from octopon.core.apps.sub.source.impl.git import GitAppSource
 from octopon.core.config import OctoponPorts, build_global_properties
 from octopon.core.gc.use_case.do_all import GCDoAllUseCase
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
@@ -79,11 +80,17 @@ async def main() -> None:
     email_sender = NoOpEmailSender(env=global_properties.env)
     notification_sender = NoOpNotificationSender()
 
+    app_source = GitAppSource(
+        service_properties.app_sources_path, author=global_properties.public_name
+    )
+    await app_source.prepare()
+
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
         email_sender=email_sender,
         notification_sender=notification_sender,
+        app_source=app_source,
     )
 
     cron_app_form = OctoponWebApiCronForm.build_from_module_root(
@@ -119,6 +126,7 @@ async def main() -> None:
     rich_print(f"  Database Check: {database_check.__class__.__name__}")
     rich_print(f"  Email Sender: {email_sender.__class__.__name__}")
     rich_print(f"  Notification Sender: {notification_sender.__class__.__name__}")
+    rich_print(f"  App Source: {app_source.__class__.__name__}")
     rich_print("=" * 80)
 
     try:

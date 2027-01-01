@@ -40,6 +40,10 @@ class AppSource(ABC):
         """
 
     @abstractmethod
+    async def exists(self, key: AppSourceKey) -> bool:
+        """Whether the source of an app is there, which it is only once it is complete."""
+
+    @abstractmethod
     async def remove(self, key: AppSourceKey) -> None:
         """Delete the source of an app, and what is left of it if it was never finished."""
 

@@ -1,4 +1,4 @@
-import { Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { noErrorNoData } from "@octopon/core/infra/action-result";
 import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
 import { ConfirmDialog } from "@octopon/core/infra/component/confirm-dialog";
@@ -9,6 +9,7 @@ import {
   needsText,
 } from "@octopon/core/infra/component/inline-text-row";
 import { EntityPanel } from "@octopon/core/infra/component/layout/entity-panel";
+import { ReadOnlyField } from "@octopon/core/infra/component/read-only-field";
 import {
   ActionSingle,
   SectionActions,
@@ -23,7 +24,7 @@ import { RefIdSchema, organisationHome } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import type { StrataLabelInput } from "@octopon/core/infra/strata/strata-label";
 import { TopLevelInfoContext } from "@octopon/core/infra/top-level-context";
-import { OrganisationRole } from "@octopon/webapi-client";
+import { AppStatus, OrganisationRole } from "@octopon/webapi-client";
 import type { LoadAppResult } from "@octopon/webapi-client";
 import { useContext, useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
@@ -55,7 +56,7 @@ const AppFormSchema = z.union([
     row: z.literal("description"),
     description: z.string().trim(),
   }),
-  z.object({ intent: z.enum(["archive", "restore", "remove"]) }),
+  z.object({ intent: z.enum(["finish", "archive", "restore", "remove"]) }),
 ]);
 
 export const handle = {
@@ -69,11 +70,20 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
   try {
     const { organisationId, appId } = ParamsSchema.parse(params);
-    const { app } = await apiClient.useCase.loadApp({
-      organisation_ref_id: organisationId,
-      ref_id: appId,
-    });
-    return { organisationId, app };
+    const [{ app }, { templates }] = await Promise.all([
+      apiClient.useCase.loadApp({
+        organisation_ref_id: organisationId,
+        ref_id: appId,
+      }),
+      apiClient.useCase.findAppTemplates({}),
+    ]);
+    const template = templates.find((it) => it.name === app.template);
+    return {
+      organisationId,
+      app,
+      // What people know it by.
+      templateTitle: template?.title ?? app.template,
+    };
   } catch (error) {
     handleLoaderApiError(error);
   }
@@ -103,6 +113,10 @@ export async function action({ request, params }: ActionFunctionArgs) {
         });
         return noErrorNoData();
 
+      case "finish":
+        await apiClient.useCase.finishApp(about);
+        return noErrorNoData();
+
       case "archive":
         await apiClient.useCase.archiveApp(about);
         return redirect(apps);
@@ -126,7 +140,7 @@ export const shouldRevalidate = standardShouldRevalidate;
 
 /** An app, which every member can change. */
 export default function App() {
-  const { organisationId, app } = useLoaderData<typeof loader>();
+  const { organisationId, app, templateTitle } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submit = useSubmit();
@@ -134,6 +148,7 @@ export default function App() {
   const inputsEnabled = navigation.state === "idle";
   const [asksToDelete, setAsksToDelete] = useState(false);
 
+  const isReady = app.status === AppStatus.READY;
   const amOwner = organisation?.role === OrganisationRole.OWNER;
   const apps = organisationHome(organisationId);
   const here = `${apps}/${app.ref_id}`;
@@ -181,8 +196,8 @@ export default function App() {
           <SectionActions
             id="app"
             inputsEnabled={inputsEnabled}
-            actions={
-              app.archived
+            actions={[
+              ...(app.archived
                 ? [
                     ActionSingle({
                       text: "Restore",
@@ -190,14 +205,30 @@ export default function App() {
                       highlight: true,
                     }),
                   ]
-                : []
-            }
+                : []),
+              ...(isReady
+                ? []
+                : [
+                    ActionSingle({
+                      text: "Try again",
+                      value: "finish",
+                      highlight: !app.archived,
+                    }),
+                  ]),
+            ]}
           />
         }
       >
         {app.archived && (
           <Typography>
             This app is archived. To change it, restore it first.
+          </Typography>
+        )}
+        {!isReady && (
+          <Typography>
+            This app is not ready. Its files are still being made, or that went
+            wrong. You can try again, and we also do so by ourselves, every
+            hour.
           </Typography>
         )}
 
@@ -221,6 +252,14 @@ export default function App() {
           multiline
           maxLength={2000}
         />
+        {/* Its label is on its border, and those above are over theirs. */}
+        <Box sx={{ pt: 1 }}>
+          <ReadOnlyField
+            id="template"
+            label="Made from"
+            value={`${templateTitle}, version ${app.template_version}`}
+          />
+        </Box>
       </SectionCard>
 
       <Form method="post">

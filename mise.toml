@@ -40,6 +40,7 @@ includes = [
   "src/mobile/package.mise.toml",
   "src/shell/package.mise.toml",
   "src/webapi/clear-abandoned-users-do-all/package.mise.toml",
+  "src/webapi/finish-apps-do-all/package.mise.toml",
   "src/webapi/gc-do-all/package.mise.toml",
   "src/webapi/srv/package.mise.toml",
   "src/webapi/sync-apple-user-data-do-all/package.mise.toml",

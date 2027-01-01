@@ -3,6 +3,8 @@
 import logging
 
 import pytest
+from octopon.core.apps.public import RemoveLeftOverSourcesService
+from octopon.core.apps.sub.source.key import AppSourceKey
 from octopon.core.gc.use_case.do_all import GCDoAllArgs, GCDoAllUseCase
 from octopon.core.testing.world import World
 from octopon.core.users.public import RemoveUnseenDevicesService
@@ -47,3 +49,45 @@ async def test_one_user_that_fails_does_not_keep_the_others(
     assert len(await devices_of(world, as_user=grace)) == 1
     assert f"Could not clean up after the user {grace}" in caplog.text
     assert "Deleted 1 devices" in caplog.text
+
+
+async def _leave_one_over(world: World) -> AppSourceKey:
+    """The source of an app that is gone. Gives its key."""
+    key = AppSourceKey.new_key()
+    await world.ports.need_app_source().create(
+        key, [], message="Start", created_at=world.time.get_current_time()
+    )
+    return key
+
+
+async def test_sources_that_no_app_has_go(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """And those of apps stay."""
+    await world.create_app(await world.create_organisation())
+    (kept,) = await world.ports.need_app_source().find_all()
+    await _leave_one_over(world)
+
+    with caplog.at_level(logging.INFO):
+        await world.execute(GCDoAllUseCase, GCDoAllArgs())
+
+    assert await world.ports.need_app_source().find_all() == [kept]
+    assert "Deleted 1 sources" in caplog.text
+
+
+async def test_sources_that_stay_do_not_keep_the_rest(
+    world: World, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """It says why they did."""
+    await register(world)
+    world.time.advance(days=91)
+
+    async def fail(_self: RemoveLeftOverSourcesService) -> int:
+        raise Exception("the disk is gone")
+
+    monkeypatch.setattr(RemoveLeftOverSourcesService, "do_it", fail)
+    await world.execute(GCDoAllUseCase, GCDoAllArgs())
+
+    assert await devices_of(world) == []
+    assert "Could not clean up after the apps that are gone" in caplog.text
+    assert "the disk is gone" in caplog.text

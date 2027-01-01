@@ -104,7 +104,7 @@ components:
         how: runs its use case
 
   webapi-gc:
-    status: changing
+    status: built
     change: "0009"
     type: job
     path: src/webapi/gc-do-all
@@ -116,7 +116,7 @@ components:
         how: runs its use case
 
   webapi-finish-apps:
-    status: planned
+    status: built
     change: "0009"
     type: job
     path: src/webapi/finish-apps-do-all
@@ -231,7 +231,7 @@ components:
         how: uses it as a person would
 
   templates:
-    status: changing
+    status: built
     change: "0009"
     type: files
     path: templates

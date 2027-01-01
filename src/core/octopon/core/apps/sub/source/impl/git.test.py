@@ -156,6 +156,15 @@ async def test_an_app_can_start_with_nothing(source: GitAppSource) -> None:
     assert await source.list_folder(_KEY, SourcePath.top()) == []
 
 
+async def test_it_is_there_once_it_is_made(source: GitAppSource) -> None:
+    """And not after it is removed."""
+    assert not await source.exists(_KEY)
+    await _create(source, a_txt="A")
+    assert await source.exists(_KEY)
+    await source.remove(_KEY)
+    assert not await source.exists(_KEY)
+
+
 async def test_making_it_again_changes_nothing(source: GitAppSource) -> None:
     """So anybody can try again."""
     await _create(source, a_txt="a")

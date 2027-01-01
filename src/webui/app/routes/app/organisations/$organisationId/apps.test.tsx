@@ -20,8 +20,15 @@ const GROCERIES = {
   name: "Groceries",
   description: "What to buy",
   archived: false,
+  status: "ready",
 };
-const SHOP = { ref_id: "4", name: "Shop", description: null, archived: true };
+const SHOP = {
+  ref_id: "4",
+  name: "Shop",
+  description: null,
+  archived: true,
+  status: "ready",
+};
 
 describe("finding the apps of an organisation", () => {
   it("finds the archived ones too, for the filter", async () => {
@@ -73,6 +80,15 @@ describe("the apps of an organisation, shown", () => {
       `${PATH}/4?apps%5Bshow%5D=archived`,
     );
     expect(screen.queryByRole("link", { name: /Groceries/u })).toBeNull();
+  });
+
+  it("says which ones are not ready", async () => {
+    show([GROCERIES, { ...SHOP, archived: false, status: "creating" }]);
+
+    expect(
+      await screen.findByRole("link", { name: "Shop Not ready" }),
+    ).toBeVisible();
+    expect(screen.getAllByText("Not ready")).toHaveLength(1);
   });
 
   it("has a way to create one, also when there are none", async () => {

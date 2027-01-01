@@ -1,3 +1,4 @@
+import { SOME_TEMPLATES } from "@octopon/core/apps/sub/template/testing/template";
 import {
   makeApiError,
   validationErrorBody,
@@ -11,7 +12,7 @@ import {
   recordPosts,
 } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
-import { OrganisationRole } from "@octopon/webapi-client";
+import { AppStatus, OrganisationRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -31,21 +32,34 @@ const APP = {
   name: "Groceries",
   description: "What to buy",
   archived: false,
+  status: AppStatus.READY,
+  template: "python-cli",
+  template_version: "0.2.0",
 };
 
 describe("opening an app", () => {
-  it("loads it", async () => {
-    apiClient.useCase.loadApp.mockResolvedValue({ app: APP } as never);
+  it.each([
+    ["python-cli", "Command line program"],
+    // It is not one of ours any more.
+    ["gone", "gone"],
+  ])("loads it, with what people call %s", async (template, title) => {
+    const app = { ...APP, template };
+    apiClient.useCase.loadApp.mockResolvedValue({ app } as never);
+    apiClient.useCase.findAppTemplates.mockResolvedValue({
+      templates: SOME_TEMPLATES,
+    });
 
     expect(await page.loader(loaderArgs(PATH, PARAMS))).toEqual({
       organisationId: "12",
-      app: APP,
+      app,
+      templateTitle: title,
     });
     expect(apiClient.useCase.loadApp).toHaveBeenCalledWith(ABOUT);
   });
 
   it("finds nothing at the address of no app", async () => {
     apiClient.useCase.loadApp.mockRejectedValue(makeApiError(404));
+    apiClient.useCase.findAppTemplates.mockResolvedValue({ templates: [] });
 
     await expect(page.loader(loaderArgs(PATH, PARAMS))).rejects.toMatchObject({
       status: 404,
@@ -97,6 +111,17 @@ describe("changing an app", () => {
     expect(result).toMatchObject({ theType: "no-error-no-data" });
   });
 
+  it("tries again, and stays there", async () => {
+    apiClient.useCase.finishApp.mockResolvedValue(undefined as never);
+
+    const result = await page.action(
+      actionArgs(PATH, { intent: "finish" }, PARAMS),
+    );
+
+    expect(apiClient.useCase.finishApp).toHaveBeenCalledWith(ABOUT);
+    expect(result).toMatchObject({ theType: "no-error-no-data" });
+  });
+
   it.each([
     ["archive", "archiveApp", APPS],
     ["restore", "restoreApp", PATH],
@@ -127,11 +152,19 @@ describe("changing an app", () => {
 });
 
 describe("an app, shown", () => {
-  function show(archived: boolean, role: OrganisationRole) {
+  function show(
+    archived: boolean,
+    role: OrganisationRole,
+    status = AppStatus.READY,
+  ) {
     const posts = recordPosts();
     const rendered = renderRoute(page, {
       path: PATH,
-      loaderData: { organisationId: "12", app: { ...APP, archived } },
+      loaderData: {
+        organisationId: "12",
+        app: { ...APP, archived, status },
+        templateTitle: "Command line program",
+      },
       action: posts.action,
       wrapper: signedInPage({
         organisation: { ref_id: "12", name: "Looms", role },
@@ -150,6 +183,32 @@ describe("an app, shown", () => {
       .poll(() => posts.last())
       .toEqual({ intent: "row", row: "name", name: "Groceries!" });
   });
+
+  it("says what it was made from", async () => {
+    show(false, OrganisationRole.MEMBER);
+
+    expect(await screen.findByLabelText("Made from")).toHaveValue(
+      "Command line program, version 0.2.0",
+    );
+    expect(screen.queryByText(/not ready/u)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it.each([false, true])(
+    "tries again if it is not ready, archived: %s",
+    async (archived) => {
+      const { user, posts } = show(
+        archived,
+        OrganisationRole.MEMBER,
+        AppStatus.CREATING,
+      );
+
+      expect(await screen.findByText(/This app is not ready/u)).toBeVisible();
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+
+      await expect.poll(() => posts.last()).toMatchObject({ intent: "finish" });
+    },
+  );
 
   it("archives without asking, as that can be undone", async () => {
     const { user, posts } = show(false, OrganisationRole.MEMBER);

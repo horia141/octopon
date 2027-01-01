@@ -4,6 +4,7 @@ import logging
 
 from jupiter.framework.use_case import background_mutation_use_case
 from jupiter.framework.use_case_io import UseCaseArgsBase, use_case_args
+from octopon.core.apps.public import RemoveLeftOverSourcesService
 from octopon.core.config import (
     OctoponBackgroundMutationContext,
     OctoponBackgroundMutationUseCase,
@@ -20,12 +21,18 @@ class GCDoAllArgs(UseCaseArgsBase):
 
 @background_mutation_use_case("0 3 * * *")
 class GCDoAllUseCase(OctoponBackgroundMutationUseCase[GCDoAllArgs, None]):
-    """Delete what nobody needs any more, of every user. So far that is old devices."""
+    """Delete what nobody needs any more: old devices, and the sources of deleted apps."""
 
     async def _execute(
         self, context: OctoponBackgroundMutationContext, args: GCDoAllArgs
     ) -> None:
         """Execute the command's action."""
+        await self._remove_unseen_devices(context)
+        await self._remove_left_over_sources()
+
+    async def _remove_unseen_devices(
+        self, context: OctoponBackgroundMutationContext
+    ) -> None:
         async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
             users = await uow.get_for(User).find_all()
 
@@ -41,3 +48,12 @@ class GCDoAllUseCase(OctoponBackgroundMutationUseCase[GCDoAllArgs, None]):
             except Exception:
                 LOGGER.exception("Could not clean up after the user %s", user.ref_id)
         LOGGER.info("Deleted %d devices", removed)
+
+    async def _remove_left_over_sources(self) -> None:
+        LOGGER.info("Looking for the sources of apps that are gone")
+        try:
+            removed = await RemoveLeftOverSourcesService(self._ports).do_it()
+        except Exception:
+            LOGGER.exception("Could not clean up after the apps that are gone")
+        else:
+            LOGGER.info("Deleted %d sources", removed)

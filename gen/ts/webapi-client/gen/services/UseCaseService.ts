@@ -24,6 +24,8 @@ import type { CreateOrganisationResult } from '../models/CreateOrganisationResul
 import type { DisconnectNotificationsArgs } from '../models/DisconnectNotificationsArgs';
 import type { FindAppsArgs } from '../models/FindAppsArgs';
 import type { FindAppsResult } from '../models/FindAppsResult';
+import type { FindAppTemplatesArgs } from '../models/FindAppTemplatesArgs';
+import type { FindAppTemplatesResult } from '../models/FindAppTemplatesResult';
 import type { FindDevicesArgs } from '../models/FindDevicesArgs';
 import type { FindDevicesResult } from '../models/FindDevicesResult';
 import type { FindInvitesArgs } from '../models/FindInvitesArgs';
@@ -32,6 +34,7 @@ import type { FindMembersArgs } from '../models/FindMembersArgs';
 import type { FindMembersResult } from '../models/FindMembersResult';
 import type { FindOrganisationsArgs } from '../models/FindOrganisationsArgs';
 import type { FindOrganisationsResult } from '../models/FindOrganisationsResult';
+import type { FinishAppArgs } from '../models/FinishAppArgs';
 import type { InitCreateUserLocalArgs } from '../models/InitCreateUserLocalArgs';
 import type { InitCreateUserLocalResult } from '../models/InitCreateUserLocalResult';
 import type { InitCreateUserOrLoginAppleArgs } from '../models/InitCreateUserOrLoginAppleArgs';
@@ -96,6 +99,34 @@ import type { CancelablePromise } from '../core/CancelablePromise';
 import type { BaseHttpRequest } from '../core/BaseHttpRequest';
 export class UseCaseService {
     constructor(public readonly httpRequest: BaseHttpRequest) {}
+    /**
+     * Find the templates that an app can be made from.
+     * @param requestBody The input data
+     * @returns FindAppTemplatesResult Successful response
+     * @throws ApiError
+     */
+    public findAppTemplates(
+        requestBody?: FindAppTemplatesArgs,
+    ): CancelablePromise<FindAppTemplatesResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/find-app-templates',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
     /**
      * Put an app out of the way. It loses nothing, and can be restored.
      * @param requestBody The input data
@@ -181,6 +212,34 @@ export class UseCaseService {
         });
     }
     /**
+     * Try again to make the source of an app, if it is not ready.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public finishApp(
+        requestBody?: FinishAppArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/finish-app',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
      * Load an app, archived or not.
      * @param requestBody The input data
      * @returns LoadAppResult Successful response
@@ -209,7 +268,7 @@ export class UseCaseService {
         });
     }
     /**
-     * Delete an archived app, for good.
+     * Delete an archived app and its source, for good.
      * @param requestBody The input data
      * @returns any Successful response / Empty body
      * @throws ApiError
