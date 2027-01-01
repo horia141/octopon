@@ -30,3 +30,7 @@ APPLE_SERVICES_ID=FAKEFAKE
 APPLE_PRIVATE_KEY=FAKEFAKE
 # What we encrypt the refresh tokens of Apple with. It is made as that of Google is
 APPLE_REFRESH_TOKEN_ENCRYPTION_KEY=FAKEFAKE
+# What we sign notifications with. Only used with NOTIFICATIONS=push. A browser only takes those that
+# are signed with the key that it was turned on with, so everybody has to turn them on again after it
+# changes. To make one: mise run generate-web-push-key
+WEB_PUSH_PRIVATE_KEY=FAKEFAKE

@@ -26,6 +26,7 @@ import type { CreateInviteArgs } from '../models/CreateInviteArgs';
 import type { CreateInviteResult } from '../models/CreateInviteResult';
 import type { CreateOrganisationArgs } from '../models/CreateOrganisationArgs';
 import type { CreateOrganisationResult } from '../models/CreateOrganisationResult';
+import type { DisconnectNotificationsArgs } from '../models/DisconnectNotificationsArgs';
 import type { FindAppsArgs } from '../models/FindAppsArgs';
 import type { FindAppsResult } from '../models/FindAppsResult';
 import type { FindDevicesArgs } from '../models/FindDevicesArgs';
@@ -53,6 +54,8 @@ import type { LoadInviteArgs } from '../models/LoadInviteArgs';
 import type { LoadInviteResult } from '../models/LoadInviteResult';
 import type { LoadMemberArgs } from '../models/LoadMemberArgs';
 import type { LoadMemberResult } from '../models/LoadMemberResult';
+import type { LoadNotificationsArgs } from '../models/LoadNotificationsArgs';
+import type { LoadNotificationsResult } from '../models/LoadNotificationsResult';
 import type { LoadOrganisationArgs } from '../models/LoadOrganisationArgs';
 import type { LoadOrganisationResult } from '../models/LoadOrganisationResult';
 import type { LoadTopLevelInfoArgs } from '../models/LoadTopLevelInfoArgs';
@@ -66,6 +69,7 @@ import type { LoginLocalResult } from '../models/LoginLocalResult';
 import type { OpenInviteArgs } from '../models/OpenInviteArgs';
 import type { OpenInviteResult } from '../models/OpenInviteResult';
 import type { PromoteToAdminArgs } from '../models/PromoteToAdminArgs';
+import type { ReconnectNotificationsArgs } from '../models/ReconnectNotificationsArgs';
 import type { RegisterDeviceArgs } from '../models/RegisterDeviceArgs';
 import type { RegisterDeviceResult } from '../models/RegisterDeviceResult';
 import type { RemoveAppArgs } from '../models/RemoveAppArgs';
@@ -75,10 +79,14 @@ import type { ResetPasswordArgs } from '../models/ResetPasswordArgs';
 import type { ResetPasswordResult } from '../models/ResetPasswordResult';
 import type { RestoreAppArgs } from '../models/RestoreAppArgs';
 import type { RevokeInviteArgs } from '../models/RevokeInviteArgs';
+import type { SendTestNotificationArgs } from '../models/SendTestNotificationArgs';
+import type { SendTestNotificationResult } from '../models/SendTestNotificationResult';
 import type { StartAppleSignInArgs } from '../models/StartAppleSignInArgs';
 import type { StartAppleSignInResult } from '../models/StartAppleSignInResult';
 import type { StartGoogleSignInArgs } from '../models/StartGoogleSignInArgs';
 import type { StartGoogleSignInResult } from '../models/StartGoogleSignInResult';
+import type { SwitchDeviceNotificationsArgs } from '../models/SwitchDeviceNotificationsArgs';
+import type { TurnOnNotificationsArgs } from '../models/TurnOnNotificationsArgs';
 import type { UnlinkAuthMethodArgs } from '../models/UnlinkAuthMethodArgs';
 import type { UpdateAppArgs } from '../models/UpdateAppArgs';
 import type { UpdateUserArgs } from '../models/UpdateUserArgs';
@@ -269,6 +277,186 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/update-app',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Stop sending anything to the device that the user is on.
+     *
+     * For when they sign out. It stays on, for when they are back.
+     *
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public disconnectNotifications(
+        requestBody?: DisconnectNotificationsArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/disconnect-notifications',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load which devices of the user get notifications, and how to turn them on.
+     * @param requestBody The input data
+     * @returns LoadNotificationsResult Successful response
+     * @throws ApiError
+     */
+    public loadNotifications(
+        requestBody?: LoadNotificationsArgs,
+    ): CancelablePromise<LoadNotificationsResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-notifications',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Note where the device that the user is on gets its pushes now.
+     *
+     * The page asks for this by itself, after the user signs in again or when the push
+     * service moved the device. So it turns nothing on: for a device the user never turned
+     * notifications on for, it does nothing.
+     *
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public reconnectNotifications(
+        requestBody?: ReconnectNotificationsArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/reconnect-notifications',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Send a test notification to a device, to see that it gets there.
+     * @param requestBody The input data
+     * @returns SendTestNotificationResult Successful response
+     * @throws ApiError
+     */
+    public sendTestNotification(
+        requestBody?: SendTestNotificationArgs,
+    ): CancelablePromise<SendTestNotificationResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/send-test-notification',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Switch the notifications of any device of the user on or off.
+     *
+     * The first time they have to be turned on from the device itself, as it has to say
+     * where to send them.
+     *
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public switchDeviceNotifications(
+        requestBody?: SwitchDeviceNotificationsArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/switch-device-notifications',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Turn notifications on for the device that the user is on.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public turnOnNotifications(
+        requestBody?: TurnOnNotificationsArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/turn-on-notifications',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

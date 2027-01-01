@@ -3,6 +3,7 @@
 The pytest config loads it (`-p`), so no test imports it:
 
 * `world`: a `World`, in which Ada has signed up;
+* `notifying_world`: one where users can also be reached on their devices;
 * `make_world`: opens a `World` that is different in some way, as in
   `async with make_world(database_check=FakeDatabaseCheck(False)) as world`.
 
@@ -37,4 +38,13 @@ def make_world(postgres_server: PostgresServer) -> MakeWorld:
 async def world(make_world: MakeWorld) -> AsyncIterator[World]:
     """ThoughtForge, in which Ada has signed up."""
     async with make_world() as the_world:
+        yield the_world
+
+
+@pytest.fixture()
+async def notifying_world(make_world: MakeWorld) -> AsyncIterator[World]:
+    """ThoughtForge, in which Ada has signed up and can be sent notifications."""
+    from octopon.core.testing.world import WITH_NOTIFICATIONS
+
+    async with make_world(global_properties=WITH_NOTIFICATIONS) as the_world:
         yield the_world

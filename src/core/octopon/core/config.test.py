@@ -44,6 +44,7 @@ from octopon.core.app import (
 from octopon.core.backend_blend import (
     OctoponAuthProvider,
     OctoponEmailVerificationStrategy,
+    OctoponNotificationsBackend,
 )
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.config import (
@@ -121,6 +122,16 @@ def test_allows_what_is_for_the_app(core: AppCore, allowed: bool) -> None:
     assert app.allows(None, [AppCore.API]) == allowed
 
 
+@pytest.mark.parametrize("backend", OctoponNotificationsBackend)
+def test_allows_what_is_for_its_notifications(
+    backend: OctoponNotificationsBackend,
+) -> None:
+    """Which is only there if it sends any."""
+    properties = make_global_properties(notifications_backend=backend)
+    push = OctoponNotificationsBackend.PUSH
+    assert properties.allows([push], None) == (backend == push)
+
+
 def test_everything_an_app_is_can_be_asked_for() -> None:
     """Each has to be right."""
     app = make_component_properties()
@@ -165,13 +176,19 @@ def code(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(os, "environ", os.environ.copy())
     for name in (
         *("PUBLIC_NAME", "DESCRIPTION", "UNIVERSE", "ENV", "INSTANCE", "VERSION"),
-        *("AUTH_PROVIDER", "EMAIL_VERIFICATION_STRATEGY", "OWN", "KEY"),
+        *(
+            "AUTH_PROVIDER",
+            "EMAIL_VERIFICATION_STRATEGY",
+            "NOTIFICATIONS",
+            "OWN",
+            "KEY",
+        ),
     ):
         os.environ.pop(name, None)
     (tmp_path / "Config.global").write_text(
         'PUBLIC_NAME=ThoughtForge\nDESCRIPTION="A tool"\nUNIVERSE=dev\n'
         "ENV=local\nINSTANCE=TO-FILL\nVERSION=1.2.3\nAUTH_PROVIDER=local\n"
-        "EMAIL_VERIFICATION_STRATEGY=verify\n"
+        "EMAIL_VERIFICATION_STRATEGY=verify\nNOTIFICATIONS=push\n"
     )
     folder = tmp_path / "program/code"
     folder.mkdir(parents=True)
@@ -191,6 +208,7 @@ def test_the_global_properties_are_what_the_config_says(code: Path) -> None:
         version=AppVersion("1.2.3"),
         auth_provider=OctoponAuthProvider.LOCAL,
         email_verification_strategy=OctoponEmailVerificationStrategy.VERIFY,
+        notifications_backend=OctoponNotificationsBackend.PUSH,
     )
 
 

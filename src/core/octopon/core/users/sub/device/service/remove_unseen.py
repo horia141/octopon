@@ -6,6 +6,7 @@ from jupiter.framework.context import DomainContext
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from octopon.core.users.root import User
 from octopon.core.users.sub.device.root import Device
+from octopon.core.users.sub.device.service.remove import RemoveDeviceService
 
 # Whoever signs in stays so for a month at most, so nobody is signed in on a device
 # that was not seen for this long.
@@ -26,5 +27,5 @@ class RemoveUnseenDevicesService:
             if device.last_seen_on < oldest_to_keep
         ]
         for device in unseen:
-            await uow.get_for(Device).remove(ctx, device.ref_id)
+            await RemoveDeviceService().do_it(ctx, uow, device)
         return len(unseen)

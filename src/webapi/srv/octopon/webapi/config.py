@@ -36,6 +36,7 @@ from octopon.core.app import (
 )
 from octopon.core.backend_blend import (
     OctoponEmailVerificationStrategy,
+    OctoponNotificationsBackend,
     OctoponWebApiEmailSender,
 )
 from octopon.core.config import (
@@ -111,6 +112,9 @@ class OctoponWebApiProperties(ServiceProperties):
     apple_services_id: str
     apple_private_key: str
     apple_refresh_token_encryption_key: str
+    web_push_private_key: str
+    # Whom a push service can turn to about what we send.
+    web_push_contact_url: str
 
 
 def build_web_api_properties(
@@ -154,6 +158,9 @@ def build_web_api_properties(
         str, os.getenv("APPLE_REFRESH_TOKEN_ENCRYPTION_KEY")
     )
 
+    web_push_private_key = cast(str, os.getenv("WEB_PUSH_PRIVATE_KEY")).strip()
+    web_push_contact_url = cast(str, os.getenv("HOSTED_GLOBAL_WEBUI_URL"))
+
     # The fake key is in git, so with it anybody could sign in as anybody.
     if global_properties.env.is_live and auth_token_secret in ("", "FAKEFAKE"):
         raise Exception(
@@ -174,6 +181,15 @@ def build_web_api_properties(
         raise Exception(
             "WEBAPI_EMAIL_SENDER=resend is required when "
             f"EMAIL_VERIFICATION_STRATEGY=verify and ENV={global_properties.env}"
+        )
+
+    if (
+        global_properties.notifications_backend == OctoponNotificationsBackend.PUSH
+        and web_push_private_key in ("", "FAKEFAKE")
+    ):
+        raise Exception(
+            "A real WEB_PUSH_PRIVATE_KEY is required when NOTIFICATIONS=push. "
+            "To make one: mise run generate-web-push-key"
         )
 
     if not alembic_ini_path.is_absolute():
@@ -201,6 +217,8 @@ def build_web_api_properties(
         apple_services_id=apple_services_id,
         apple_private_key=apple_private_key,
         apple_refresh_token_encryption_key=apple_refresh_token_encryption_key,
+        web_push_private_key=web_push_private_key,
+        web_push_contact_url=web_push_contact_url,
     )
 
 

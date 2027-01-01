@@ -60,10 +60,12 @@ from octopon.core.app import (
 from octopon.core.backend_blend import (
     OctoponAuthProvider,
     OctoponEmailVerificationStrategy,
+    OctoponNotificationsBackend,
 )
 from octopon.core.env import Env
 from octopon.core.health.database_check import DatabaseCheck
 from octopon.core.instance import Instance
+from octopon.core.notifications.notification_sender import NotificationSender
 from octopon.core.universe import Universe
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserEmailNotVerifiedError
@@ -88,6 +90,7 @@ class OctoponPorts(DomainPorts):
     domain_storage_engine: DomainStorageEngine
     database_check: DatabaseCheck
     email_sender: EmailSender
+    notification_sender: NotificationSender
     # Not there in a program where nobody signs in.
     google_oauth_client: GoogleOauthClient | None = None
     apple_oauth_client: AppleOauthClient | None = None
@@ -125,6 +128,7 @@ class OctoponGlobalProperties(GlobalProperties):
     version: AppVersion
     auth_provider: OctoponAuthProvider
     email_verification_strategy: OctoponEmailVerificationStrategy
+    notifications_backend: OctoponNotificationsBackend
 
     def allows(
         self, only_for: list[EnumValue] | None, excluded: list[EnumValue] | None
@@ -136,6 +140,8 @@ class OctoponGlobalProperties(GlobalProperties):
         """What this deployment has of the kind of thing a filter names."""
         if isinstance(filter_val, Env):
             return self.env
+        if isinstance(filter_val, OctoponNotificationsBackend):
+            return self.notifications_backend
         raise Exception(f"Invalid filter type: {type(filter_val)}")
 
 
@@ -184,6 +190,9 @@ def build_global_properties() -> OctoponGlobalProperties:
     email_verification_strategy = OctoponEmailVerificationStrategy(
         cast(str, os.getenv("EMAIL_VERIFICATION_STRATEGY"))
     )
+    notifications_backend = OctoponNotificationsBackend(
+        cast(str, os.getenv("NOTIFICATIONS"))
+    )
 
     return OctoponGlobalProperties(
         public_name=public_name,
@@ -194,6 +203,7 @@ def build_global_properties() -> OctoponGlobalProperties:
         version=version,
         auth_provider=auth_provider,
         email_verification_strategy=email_verification_strategy,
+        notifications_backend=notifications_backend,
     )
 
 

@@ -18,6 +18,7 @@ from jupiter.framework.time_provider import PerRequestTimeProvider
 from octopon.core.app import AppCore, AppDistribution, AppPlatform, AppShell, AppVersion
 from octopon.core.backend_blend import (
     OctoponEmailVerificationStrategy,
+    OctoponNotificationsBackend,
     OctoponWebApiEmailSender,
 )
 from octopon.core.config import (
@@ -29,6 +30,9 @@ from octopon.core.config import (
 from octopon.core.env import Env
 from octopon.core.testing.config import FakeDatabaseCheck, make_global_properties
 from octopon.core.testing.recording_email_sender import RecordingEmailSender
+from octopon.core.testing.recording_notification_sender import (
+    RecordingNotificationSender,
+)
 from octopon.webapi.config import (
     ENV_HEADER,
     FRONTDOOR_HEADER,
@@ -66,6 +70,8 @@ _PROPERTIES = OctoponWebApiProperties(
     apple_services_id="id",
     apple_private_key="key",
     apple_refresh_token_encryption_key="key",
+    web_push_private_key="key",
+    web_push_contact_url="https://example.com",
 )
 
 
@@ -81,6 +87,7 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "GOOGLE_REFRESH_TOKEN_ENCRYPTION_KEY",
         *("APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICES_ID", "APPLE_PRIVATE_KEY"),
         "APPLE_REFRESH_TOKEN_ENCRYPTION_KEY",
+        *("WEB_PUSH_PRIVATE_KEY", "HOSTED_GLOBAL_WEBUI_URL"),
     ):
         os.environ.pop(name, None)
 
@@ -145,6 +152,26 @@ def test_a_code_has_to_get_to_whoever_needs_it() -> None:
     os.environ["WEBAPI_EMAIL_SENDER"] = "resend"
     os.environ["RESEND_API_KEY"] = "real"
     build_web_api_properties(live)
+
+
+@pytest.mark.usefixtures("_clean_environment")
+@pytest.mark.parametrize("fake", [" ", "FAKEFAKE"])
+def test_sends_notifications_only_with_a_real_key(
+    monkeypatch: pytest.MonkeyPatch, fake: str
+) -> None:
+    """Browsers are reached with it from then on, so it is not one that is in git."""
+    monkeypatch.setenv("HOSTED_GLOBAL_WEBUI_URL", "https://app.example.com")
+    push = make_global_properties(
+        notifications_backend=OctoponNotificationsBackend.PUSH
+    )
+    os.environ["WEB_PUSH_PRIVATE_KEY"] = fake
+    with pytest.raises(Exception, match="A real WEB_PUSH_PRIVATE_KEY is required"):
+        build_web_api_properties(push)
+    build_web_api_properties(make_global_properties())
+    os.environ["WEB_PUSH_PRIVATE_KEY"] = " real "
+    properties = build_web_api_properties(push)
+    assert properties.web_push_private_key == "real"
+    assert properties.web_push_contact_url == "https://app.example.com"
 
 
 def _request(headers: dict[str, str]) -> Request:
@@ -259,11 +286,18 @@ def test_a_handled_error_is_logged_only_in_development(
 
 
 def _app_form(
-    env: Env = Env.LOCAL, database_works: bool = True
+    env: Env = Env.LOCAL,
+    database_works: bool = True,
+    notifications: OctoponNotificationsBackend = OctoponNotificationsBackend.NOOP,
 ) -> OctoponWebApiAppForm:
     return OctoponWebApiAppForm.build_from_module_root(
-        OctoponPorts(Mock(), FakeDatabaseCheck(database_works), RecordingEmailSender()),
-        make_global_properties(env=env),
+        OctoponPorts(
+            Mock(),
+            FakeDatabaseCheck(database_works),
+            RecordingEmailSender(),
+            RecordingNotificationSender(),
+        ),
+        make_global_properties(env=env, notifications_backend=notifications),
         _PROPERTIES,
         PerRequestTimeProvider(),
         ModuleExplorerRealmCodecRegistry.build_from_module_root(octopon.core),
@@ -320,3 +354,15 @@ def test_does_not_describe_itself_to_others(env: Env) -> None:
     client = TestClient(_app_form(env).asgi_app())
     assert client.get("/openapi.json").status_code == 404
     assert client.get("/docs").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("notifications", "status"),
+    [(OctoponNotificationsBackend.NOOP, 404), (OctoponNotificationsBackend.PUSH, 401)],
+)
+def test_has_notifications_only_where_they_are_sent(
+    notifications: OctoponNotificationsBackend, status: int
+) -> None:
+    """Where they are, somebody has to be signed in."""
+    client = TestClient(_app_form(notifications=notifications).asgi_app())
+    assert client.post("/load-notifications", json={}).status_code == status

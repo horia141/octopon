@@ -30,6 +30,31 @@ from octopon.core.health.use_case.health_check import (
     HealthCheckArgs,
     HealthCheckUseCase,
 )
+from octopon.core.notifications.testing.builders import an_address
+from octopon.core.notifications.use_case.disconnect import (
+    DisconnectNotificationsArgs,
+    DisconnectNotificationsUseCase,
+)
+from octopon.core.notifications.use_case.load import (
+    LoadNotificationsArgs,
+    LoadNotificationsUseCase,
+)
+from octopon.core.notifications.use_case.reconnect import (
+    ReconnectNotificationsArgs,
+    ReconnectNotificationsUseCase,
+)
+from octopon.core.notifications.use_case.send_test import (
+    SendTestNotificationArgs,
+    SendTestNotificationUseCase,
+)
+from octopon.core.notifications.use_case.switch_device import (
+    SwitchDeviceNotificationsArgs,
+    SwitchDeviceNotificationsUseCase,
+)
+from octopon.core.notifications.use_case.turn_on import (
+    TurnOnNotificationsArgs,
+    TurnOnNotificationsUseCase,
+)
 from octopon.core.testing.world import DEFAULT_EMAIL_ADDRESS, DEFAULT_PASSWORD
 from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
@@ -94,7 +119,10 @@ from octopon.core.users.sub.auth_local.use_case.reset_password import (
     ResetPasswordUseCase,
 )
 from octopon.core.users.sub.device.name import DeviceName
-from octopon.core.users.sub.device.testing.builders import a_browser_registering
+from octopon.core.users.sub.device.testing.builders import (
+    A_BROWSER,
+    a_browser_registering,
+)
 from octopon.core.users.sub.device.use_case.find import (
     FindDevicesArgs,
     FindDevicesUseCase,
@@ -426,6 +454,38 @@ ACCESS: Final[
         lambda _who, scene: RenameDeviceArgs(
             ref_id=scene.device, name=DeviceName("Another")
         ),
+        then=EntityNotFoundError,
+    ),
+    # The notifications of a user. Nobody here is on a device that has them yet.
+    LoadNotificationsUseCase: Access(
+        A_USER, lambda _who, _scene: LoadNotificationsArgs()
+    ),
+    TurnOnNotificationsUseCase: Access(
+        A_USER,
+        lambda _who, _scene: TurnOnNotificationsArgs(
+            device_id=A_BROWSER, push_address=an_address()
+        ),
+        then=InputValidationError,
+    ),
+    ReconnectNotificationsUseCase: Access(
+        A_USER,
+        lambda _who, _scene: ReconnectNotificationsArgs(
+            device_id=A_BROWSER, push_address=an_address()
+        ),
+    ),
+    DisconnectNotificationsUseCase: Access(
+        A_USER, lambda _who, _scene: DisconnectNotificationsArgs(device_id=A_BROWSER)
+    ),
+    SwitchDeviceNotificationsUseCase: Access(
+        A_USER,
+        lambda _who, scene: SwitchDeviceNotificationsArgs(
+            device_ref_id=scene.device, is_on=False
+        ),
+        then=EntityNotFoundError,
+    ),
+    SendTestNotificationUseCase: Access(
+        A_USER,
+        lambda _who, scene: SendTestNotificationArgs(device_ref_id=scene.device),
         then=EntityNotFoundError,
     ),
     # The users of the instance.

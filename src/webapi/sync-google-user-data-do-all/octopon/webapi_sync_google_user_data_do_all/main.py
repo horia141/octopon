@@ -24,6 +24,7 @@ from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import CronRunTimeProvider
 from octopon.core.config import OctoponPorts, build_global_properties
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
+from octopon.core.notifications.impl.noop import NoOpNotificationSender
 from octopon.core.users.sub.auth_google.oauth_client import GoogleOauthClient
 from octopon.core.users.sub.auth_google.use_case.sync_user_data_do_all import (
     SyncGoogleUserDataDoAllUseCase,
@@ -79,6 +80,7 @@ async def main() -> None:
 
     # Nobody is told.
     email_sender = NoOpEmailSender(env=global_properties.env)
+    notification_sender = NoOpNotificationSender()
 
     google_oauth_client = GoogleOauthClient(
         client_id=service_properties.google_client_id,
@@ -92,6 +94,7 @@ async def main() -> None:
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
         email_sender=email_sender,
+        notification_sender=notification_sender,
         google_oauth_client=google_oauth_client,
     )
 
@@ -130,6 +133,7 @@ async def main() -> None:
     rich_print(f"  Domain Storage Engine: {domain_storage_engine.__class__.__name__}")
     rich_print(f"  Database Check: {database_check.__class__.__name__}")
     rich_print(f"  Email Sender: {email_sender.__class__.__name__}")
+    rich_print(f"  Notification Sender: {notification_sender.__class__.__name__}")
     rich_print(f"  Google OAuth Client: {google_oauth_client.__class__.__name__}")
     rich_print("=" * 80)
 
