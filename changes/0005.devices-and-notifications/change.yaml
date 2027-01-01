@@ -1,0 +1,8 @@
+---
+status: approved
+approved:
+  on: 2027-01-01
+  documents:
+    prd.md: beda51a77886ecc1762ca8e3c6c9fe9545a585f2dd16b3d17e0879f6c691ec6b
+    adrs/devices-are-only-listed.md: e06dc44b03f481989c11733c071ac7cb1d66e5243fbfc871ea116373d105361d
+    adrs/push-to-browsers.md: b5bca31411fbe45a912c28e676aafe80f6399aaa8b5e9badda40bf47a4a26653

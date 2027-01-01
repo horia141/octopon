@@ -1,0 +1,19 @@
+---
+status: planned
+change: "0005"
+---
+
+# Notifications
+
+ThoughtForge can reach users on their [devices](../concepts/device.md) when it is not open. There is
+nothing to tell them yet, other than a test.
+
+- Notifications are off until the user turns them on for a device. The browser then asks whether to
+  allow them.
+- Each device is on or off. One device can be switched on or off from another.
+- The page of a device can send it a test.
+- Signing out on a device stops them there. Signing in again brings them back.
+- They work in browsers on computers and on Android. On others, and where the user blocked them, the
+  page says why it cannot turn them on.
+- An instance has them only if it is set up for them. Without, there are no settings for them, and the
+  devices are still there.
