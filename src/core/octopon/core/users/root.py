@@ -2,7 +2,9 @@
 
 import abc
 
+from jupiter.framework.base.adate import ADate
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.base.timestamp import Timestamp
 from jupiter.framework.context import DomainContext
 from jupiter.framework.entity import (
     ContainsAtMostOne,
@@ -28,6 +30,7 @@ from octopon.core.users.role import UserRole
 from octopon.core.users.sub.auth_apple.root import AuthApple
 from octopon.core.users.sub.auth_google.root import AuthGoogle
 from octopon.core.users.sub.auth_local.root import AuthLocal
+from octopon.core.users.sub.device.root import Device
 from octopon.core.users.sub.email_verification.root import EmailVerificationAttempt
 from octopon.core.users.sub.web_ui_settings.root import WebUiSettings
 
@@ -52,6 +55,7 @@ class User(RootEntity):
     email_verification_attempts = ContainsMany(
         EmailVerificationAttempt, user_ref_id=IsRefId()
     )
+    devices = ContainsMany(Device, user_ref_id=IsRefId())
 
     @staticmethod
     @create_entity_action
@@ -117,6 +121,10 @@ class User(RootEntity):
             name=name.or_else(self.name),
             timezone=timezone.or_else(self.timezone),
         )
+
+    def local_date(self, when: Timestamp) -> ADate:
+        """The day it is for the user at a moment."""
+        return ADate.from_date(when.value.in_timezone(str(self.timezone)).date())
 
 
 class UserAlreadyExistsError(EntityAlreadyExistsError):

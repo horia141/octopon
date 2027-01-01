@@ -34,13 +34,21 @@ import {
   type OwnOrganisation,
   TopLevelInfoContext,
 } from "@octopon/core/infra/top-level-context";
+import { DeviceSeenKeeper } from "@octopon/core/users/sub/device/component/device-seen-keeper";
+import { registerDevice } from "@octopon/core/users/sub/device/register-device.server";
 import { useCurrentOrganisation } from "@octopon/core/users/sub/organisation/current-organisation";
 import { loadLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
 import { UserRole } from "@octopon/webapi-client";
 import { useMemo, useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
-import { redirectDocument, useLoaderData, useLocation } from "react-router";
+import {
+  data,
+  redirectDocument,
+  useLoaderData,
+  useLocation,
+} from "react-router";
 
+import { SERVICE_PROPERTIES } from "~/logic/config.server";
 import { logoutAndRedirect } from "~/routes/app/lifecycle/logout.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -55,24 +63,35 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 
   try {
-    const { entries } = await apiClient.useCase.findOrganisations({});
-    return {
-      user: {
-        ref_id: user.ref_id,
-        name: user.name,
-        email_address: user.email_address,
-        timezone: user.timezone,
-        role: user.role,
-      },
-      organisations: entries.map(({ organisation, role }) => ({
-        ref_id: organisation.ref_id,
-        name: organisation.name,
-        role,
-      })),
-      lastOrganisationId: await loadLastOrganisation(
-        request.headers.get("Cookie"),
+    const [{ entries }, deviceCookie] = await Promise.all([
+      apiClient.useCase.findOrganisations({}),
+      registerDevice(
+        request,
+        apiClient,
+        user,
+        SERVICE_PROPERTIES.sessionCookieSecure,
       ),
-    };
+    ]);
+    return data(
+      {
+        user: {
+          ref_id: user.ref_id,
+          name: user.name,
+          email_address: user.email_address,
+          timezone: user.timezone,
+          role: user.role,
+        },
+        organisations: entries.map(({ organisation, role }) => ({
+          ref_id: organisation.ref_id,
+          name: organisation.name,
+          role,
+        })),
+        lastOrganisationId: await loadLastOrganisation(
+          request.headers.get("Cookie"),
+        ),
+      },
+      deviceCookie ? { headers: { "Set-Cookie": deviceCookie } } : undefined,
+    );
   } catch (error) {
     handleLoaderApiError(error);
   }
@@ -188,6 +207,7 @@ export default function SignedIn() {
             />
           )}
 
+          <DeviceSeenKeeper timezone={user.timezone} />
           <NestedOutlet />
         </StrataColumnsShell>
       </ShellMenuContext.Provider>

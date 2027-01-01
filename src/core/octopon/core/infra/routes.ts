@@ -12,8 +12,21 @@ export const ACCOUNT_PATH = "/app/account";
 /** Where they change their password, or add one. */
 export const PASSWORD_PATH = "/app/account/password";
 
+/** Where they see one of their devices, and can rename it. */
+export function devicePath(refId: string): string {
+  return `/app/account/devices/${refId}`;
+}
+
+/** What a page that stays open tells that its device is still used. */
+export const DEVICE_SEEN_PATH = "/app/devices/seen";
+
 /** Where the admins of the instance look after its users. */
 export const ADMIN_PATH = "/app/admin";
+
+/** Whether a page is of the app, for who is signed in or wants to be. */
+export function isAppPath(path: string): boolean {
+  return /^\/app(?:\/|$)/.test(path);
+}
 
 /** Whether a page is only for who is signed in, unlike those for getting there. */
 export function isSignedInPath(path: string): boolean {

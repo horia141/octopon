@@ -1,6 +1,7 @@
 """Tests for somebody looking after their account, and closing it."""
 
 import re
+from collections.abc import Callable
 
 from playwright.sync_api import Page, expect
 
@@ -9,6 +10,7 @@ from itests.helpers import (
     create_organisation,
     expect_signed_in,
     fill,
+    sign_in,
     sign_out,
     sign_up,
     sign_up_and_go_on,
@@ -70,6 +72,30 @@ def test_a_new_password_is_the_one_to_sign_in_with(page: Page) -> None:
     fill(page, email_address=address, password=NEW_PASSWORD)
     page.get_by_role("button", name="Sign in").click()
     expect_signed_in(page, address)
+
+
+def test_each_browser_that_somebody_uses_is_one_of_their_devices(
+    page: Page, somebody_else: Callable[[], Page]
+) -> None:
+    """One has the name that it is given wherever they look."""
+    address = sign_up_and_go_on(page, "Heidi")
+    _open_account(page)
+    this_one = page.get_by_role("link", name=re.compile("This device"))
+    expect(this_one).to_have_count(1)
+    this_one.click()
+    # Its name, and not that of the account next to it.
+    expect(page.get_by_label("What it is")).to_be_visible()
+    page.get_by_role("group", name="Name").last.get_by_role("textbox").fill("The loom")
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("link", name=re.compile("The loom"))).to_be_visible()
+
+    other = somebody_else()
+    sign_in(other, address)
+    _open_account(other)
+    devices = other.locator("[id^=device-]")
+    expect(devices).to_have_count(2)
+    expect(devices.filter(has_text="This device")).not_to_contain_text("The loom")
+    expect(devices.filter(has_text="The loom")).to_be_visible()
 
 
 def test_whoever_closes_their_account_is_out_for_good(page: Page) -> None:

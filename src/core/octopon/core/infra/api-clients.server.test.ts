@@ -66,7 +66,7 @@ describe("the API clients", () => {
     const [first, second] = fetched.headers();
     expect(first.get(FRONTDOOR_HEADER)).toBe("1.2.3:browser:mobile-ios:web");
     expect(second.get(FRONTDOOR_HEADER)).toBe(
-      "1.2.3:browser:desktop-macos:web",
+      "1.2.3:browser:desktop-linux:web",
     );
     expect(first.get(TRACE_ID_HEADER)).not.toBe(second.get(TRACE_ID_HEADER));
     expect(first.get("Authorization")).toBeNull();

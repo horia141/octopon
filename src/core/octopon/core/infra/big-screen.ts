@@ -13,6 +13,8 @@ export function bigScreenFor(
 ): boolean {
   switch (frontDoorInfo.appPlatform) {
     case AppPlatform.DESKTOP_MACOS:
+    case AppPlatform.DESKTOP_WINDOWS:
+    case AppPlatform.DESKTOP_LINUX:
       return wideWindow;
     case AppPlatform.TABLET_IOS:
     case AppPlatform.TABLET_ANDROID:

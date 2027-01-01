@@ -11,6 +11,7 @@ from typing import Any, Final
 
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.errors import InputValidationError
+from jupiter.framework.storage.repository import EntityNotFoundError
 from jupiter.framework.update_action import UpdateAction
 from jupiter.framework.use_case import UseCase
 from jupiter.framework.use_case_io import UseCaseArgsBase
@@ -91,6 +92,21 @@ from octopon.core.users.sub.auth_local.use_case.reset_password import (
     InvalidResetPasswordCredentialsError,
     ResetPasswordArgs,
     ResetPasswordUseCase,
+)
+from octopon.core.users.sub.device.name import DeviceName
+from octopon.core.users.sub.device.testing.builders import a_browser_registering
+from octopon.core.users.sub.device.use_case.find import (
+    FindDevicesArgs,
+    FindDevicesUseCase,
+)
+from octopon.core.users.sub.device.use_case.load import (
+    LoadDeviceArgs,
+    LoadDeviceUseCase,
+)
+from octopon.core.users.sub.device.use_case.register import RegisterDeviceUseCase
+from octopon.core.users.sub.device.use_case.rename import (
+    RenameDeviceArgs,
+    RenameDeviceUseCase,
 )
 from octopon.core.users.sub.email_verification.use_case.create import (
     CreateEmailVerificationAttemptArgs,
@@ -228,6 +244,8 @@ class Scene:
     member: EntityId
     # Somebody in no organisation, who tries nothing either.
     another_user: EntityId
+    # One of that user.
+    device: EntityId
     # One for an address that nobody has.
     invite: InviteSummary
     app: EntityId
@@ -394,6 +412,21 @@ ACCESS: Final[
             color_scheme=UpdateAction.change_to(ColorScheme.DARK),
             use_expanded_rail=UpdateAction.do_nothing(),
         ),
+    ),
+    # Devices. Everybody has their own, and somebody else's is not there for them.
+    RegisterDeviceUseCase: Access(A_USER, lambda _who, _scene: a_browser_registering()),
+    FindDevicesUseCase: Access(A_USER, lambda _who, _scene: FindDevicesArgs()),
+    LoadDeviceUseCase: Access(
+        A_USER,
+        lambda _who, scene: LoadDeviceArgs(ref_id=scene.device),
+        then=EntityNotFoundError,
+    ),
+    RenameDeviceUseCase: Access(
+        A_USER,
+        lambda _who, scene: RenameDeviceArgs(
+            ref_id=scene.device, name=DeviceName("Another")
+        ),
+        then=EntityNotFoundError,
     ),
     # The users of the instance.
     AdminFindUsersUseCase: Access(AN_ADMIN, lambda _who, _scene: AdminFindUsersArgs()),

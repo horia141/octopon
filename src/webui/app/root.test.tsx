@@ -1,5 +1,8 @@
 // @vitest-environment node
-import { OS_COLOR_SCHEME_COOKIE_NAME } from "@octopon/core/infra/names";
+import {
+  DEVICE_COOKIE_NAME,
+  OS_COLOR_SCHEME_COOKIE_NAME,
+} from "@octopon/core/infra/names";
 import { makeApiError } from "@octopon/core/testing/api-error";
 import { apiClient } from "@octopon/core/testing/fake-api-client";
 import { ColorScheme } from "@octopon/webapi-client";
@@ -31,6 +34,9 @@ vi.mock("react-router", async (importOriginal) => ({
   ScrollRestoration: () => null,
 }));
 
+vi.mock("~/logic/config.server", () => ({
+  SERVICE_PROPERTIES: { sessionCookieSecure: true },
+}));
 vi.mock(
   "@octopon/core/infra/api-clients.server",
   () => import("@octopon/core/testing/fake-api-clients-server"),
@@ -80,9 +86,9 @@ async function open(
 
 describe("the root of the web UI", () => {
   it("is titled after the product", async () => {
-    const loaderData = await loader(argsOf(new Request("http://site/")));
+    const { data } = await loader(argsOf(new Request("http://site/")));
 
-    expect(meta({ loaderData })).toEqual([{ title: "The Product" }]);
+    expect(meta({ loaderData: data })).toEqual([{ title: "The Product" }]);
     // When the loader itself failed.
     expect(meta({})).toEqual([{ title: undefined }]);
   });
@@ -121,19 +127,36 @@ describe("the root of the web UI", () => {
 
     expect(
       await loader(argsOf(new Request("http://site/app/account"))),
-    ).toMatchObject({ colorScheme: "light", useExpandedRail: true });
+    ).toMatchObject({ data: { colorScheme: "light", useExpandedRail: true } });
     expect(
       await loader(argsOf(new Request("http://site/app/lifecycle/login"))),
-    ).toMatchObject({ colorScheme: "system", useExpandedRail: false });
+    ).toMatchObject({
+      data: { colorScheme: "system", useExpandedRail: false },
+    });
   });
 
   it("does without that when nobody is signed in", async () => {
     apiClient.useCase.loadWebUiSettings.mockRejectedValue(makeApiError(401));
 
     expect(await loader(argsOf(new Request("http://site/app")))).toMatchObject({
-      colorScheme: "system",
-      useExpandedRail: false,
+      data: { colorScheme: "system", useExpandedRail: false },
     });
+  });
+
+  it("gives a browser an id on the way to the app, before anybody signs in", async () => {
+    const cookieOf = async (path: string, headers: HeadersInit = {}) => {
+      const request = new Request(`http://site${path}`, { headers });
+      const { init } = await loader(argsOf(request));
+      return new Headers(init?.headers).get("Set-Cookie");
+    };
+
+    const given = await cookieOf("/app/lifecycle/login");
+
+    expect(given).toMatch(new RegExp(`^${DEVICE_COOKIE_NAME}=`, "u"));
+    expect(
+      await cookieOf("/app/lifecycle/login", { Cookie: given!.split(";")[0] }),
+    ).toBeNull();
+    expect(await cookieOf("/")).toBeNull();
   });
 
   it("looks at that again when somebody gets to those pages", () => {

@@ -25,7 +25,8 @@ import { useColorScheme } from "@octopon/core/infra/component/use-color-scheme";
 import { FrontDoorInfoContext } from "@octopon/core/infra/frontdoor-info-context";
 import { readOsColorScheme } from "@octopon/core/infra/os-color-scheme";
 import { refuseCrossSiteActions } from "@octopon/core/infra/refuse-cross-site-actions";
-import { isSignedInPath } from "@octopon/core/infra/routes";
+import { isAppPath, isSignedInPath } from "@octopon/core/infra/routes";
+import { ensureDeviceCookie } from "@octopon/core/users/sub/device/device-cookie.server";
 import { ColorScheme } from "@octopon/webapi-client";
 import { SnackbarProvider } from "notistack";
 import { StrictMode, useContext, useEffect, type ReactNode } from "react";
@@ -35,6 +36,7 @@ import type {
   ShouldRevalidateFunction,
 } from "react-router";
 import {
+  data,
   Links,
   Meta,
   Outlet,
@@ -42,6 +44,8 @@ import {
   ScrollRestoration,
   useRouteLoaderData,
 } from "react-router";
+
+import { SERVICE_PROPERTIES } from "~/logic/config.server";
 
 const THEMES = {
   dark: buildStrataTheme("dark"),
@@ -67,16 +71,25 @@ export async function loader({ request, url }: LoaderFunctionArgs) {
     }
   }
 
-  return {
-    globalProperties: serverToClientGlobalProperties(GLOBAL_PROPERTIES),
-    frontDoor: inferFrontDoorInfo(
-      GLOBAL_PROPERTIES.version,
-      request.headers.get("User-Agent"),
-    ),
-    colorScheme,
-    osColorScheme: readOsColorScheme(request.headers.get("Cookie")),
-    useExpandedRail,
-  };
+  // Also before anybody signs in, so that there is an id to register the device by
+  // the first time that they are.
+  const deviceCookie = isAppPath(url.pathname)
+    ? await ensureDeviceCookie(request, SERVICE_PROPERTIES.sessionCookieSecure)
+    : null;
+
+  return data(
+    {
+      globalProperties: serverToClientGlobalProperties(GLOBAL_PROPERTIES),
+      frontDoor: inferFrontDoorInfo(
+        GLOBAL_PROPERTIES.version,
+        request.headers.get("User-Agent"),
+      ),
+      colorScheme,
+      osColorScheme: readOsColorScheme(request.headers.get("Cookie")),
+      useExpandedRail,
+    },
+    deviceCookie ? { headers: { "Set-Cookie": deviceCookie } } : undefined,
+  );
 }
 
 /** The settings of the user are only here on the pages for who is signed in. */
@@ -85,7 +98,7 @@ export const shouldRevalidate: ShouldRevalidateFunction = (args) =>
     isSignedInPath(args.nextUrl.pathname) || args.defaultShouldRevalidate;
 
 export function meta(props: {
-  loaderData?: Awaited<ReturnType<typeof loader>>;
+  loaderData?: Awaited<ReturnType<typeof loader>>["data"];
 }) {
   return [{ title: props.loaderData?.globalProperties.publicName }];
 }

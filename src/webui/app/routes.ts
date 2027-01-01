@@ -10,6 +10,7 @@ export default [
       index("routes/app/index.tsx"),
       route("account", "routes/app/account.tsx", [
         route("password", "routes/app/account/password.tsx"),
+        route("devices/:deviceId", "routes/app/account/devices/$deviceId.tsx"),
       ]),
       route("admin", "routes/app/admin.tsx", [
         route(":userId", "routes/app/admin/$userId.tsx"),
@@ -53,6 +54,7 @@ export default [
         ],
       ),
     ]),
+    route("devices/seen", "routes/app/devices/seen.tsx"),
     ...prefix("lifecycle", [
       route(
         "email-verification/verify",

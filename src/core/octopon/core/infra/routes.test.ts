@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   ACCOUNT_PATH,
+  devicePath,
+  isAppPath,
   isSignedInPath,
   RefIdSchema,
   extractBranchFromPath,
@@ -76,5 +78,18 @@ describe("a page only for who is signed in", () => {
     ["/", false],
   ])("is at %s: %s", (path, is) => {
     expect(isSignedInPath(path)).toBe(is);
+  });
+});
+
+describe("the pages of the app", () => {
+  it.each([
+    ["/app", true],
+    ["/app/lifecycle/login/local/login", true],
+    [devicePath("3"), true],
+    ["/", false],
+    ["/apples", false],
+    ["/healthz", false],
+  ])("have %s among them: %s", (path, isOne) => {
+    expect(isAppPath(path)).toBe(isOne);
   });
 });
