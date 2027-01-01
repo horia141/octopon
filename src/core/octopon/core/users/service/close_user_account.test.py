@@ -25,15 +25,9 @@ from octopon.core.users.sub.web_ui_settings.root import WebUiSettings
 _BOB = EmailAddress("bob@example.com")
 
 
-async def _close(
-    world: World,
-    user_ref_id: EntityId,
-    reason: OctoponArchivalReason = OctoponArchivalReason.USER,
-) -> None:
+async def _close(world: World, user_ref_id: EntityId) -> None:
     async with world.uow() as uow:
-        await CloseUserAccountService().do_it(
-            world.domain_context(), uow, user_ref_id, reason
-        )
+        await CloseUserAccountService().do_it(world.domain_context(), uow, user_ref_id)
 
 
 async def _members(world: World, organisation: EntityId) -> list[EntityId]:
@@ -46,7 +40,7 @@ async def _members(world: World, organisation: EntityId) -> list[EntityId]:
 
 async def test_their_devices_are_deleted(world: World) -> None:
     """Those of others stay, also where it is the same browser."""
-    grace = (await world.admin()).ref_id
+    grace = (await world.grace()).ref_id
     await register(world)
     of_grace = await register(world, as_user=grace)
 
@@ -152,56 +146,3 @@ async def test_somebody_who_joins_at_once_is_never_without_an_owner(
 
     assert sum(isinstance(it, InputValidationError) for it in results) == 1
     assert len(await _members(world, organisation)) in (0, 2)
-
-
-async def test_who_joined_first_becomes_the_owner_when_an_admin_does_it(
-    world: World,
-) -> None:
-    """Only where there is no other owner. Where they were alone, it goes too."""
-    alone = await world.create_organisation("Looms")
-    with_an_owner = await world.create_organisation("Punched Cards")
-    organisation = await world.create_organisation()
-    carol = await world.sign_up(EmailAddress("carol@example.com"))
-    bob = await world.sign_up(_BOB)
-    await world.add_member(with_an_owner, carol, OrganisationRole.OWNER)
-    await world.add_member(with_an_owner, bob)
-    # The first of the two is the one who joined an hour before, and not who signed up
-    # before.
-    world.time.advance(hours=1)
-    await world.add_member(organisation, bob)
-    world.time.advance(hours=1)
-    await world.add_member(organisation, carol)
-
-    await _close(world, world.user_ref_id, OctoponArchivalReason.ADMIN)
-
-    async with world.uow() as uow:
-        roles = {
-            (it.parent_ref_id, it.user_ref_id): it.role
-            for it in await uow.get_for(Membership).find_all_generic()
-        }
-        user = await uow.get_for(User).load_by_id(
-            world.user_ref_id, allow_archived=True
-        )
-    assert roles == {
-        (organisation, bob): OrganisationRole.OWNER,
-        (organisation, carol): OrganisationRole.MEMBER,
-        (with_an_owner, carol): OrganisationRole.OWNER,
-        (with_an_owner, bob): OrganisationRole.MEMBER,
-    }
-    assert await _members(world, alone) == []
-    assert (
-        user.get_archival_reason(OctoponArchivalReason) == OctoponArchivalReason.ADMIN
-    )
-
-
-@pytest.mark.parametrize("reason", list(OctoponArchivalReason))
-async def test_an_admin_keeps_their_account(
-    world: World, reason: OctoponArchivalReason
-) -> None:
-    """Whoever wants to close it."""
-    admin = await world.admin()
-
-    with pytest.raises(InputValidationError, match="An admin cannot be removed"):
-        await _close(world, admin.ref_id, reason)
-
-    assert await world.admin() == admin

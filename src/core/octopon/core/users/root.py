@@ -26,7 +26,6 @@ from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.timezone import Timezone
 from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
-from octopon.core.users.role import UserRole
 from octopon.core.users.sub.auth_apple.root import AuthApple
 from octopon.core.users.sub.auth_google.root import AuthGoogle
 from octopon.core.users.sub.auth_local.root import AuthLocal
@@ -42,7 +41,6 @@ class User(RootEntity):
     email_address: EmailAddress
     name: UserName
     timezone: Timezone
-    role: UserRole
     # Whether the email address is known to be theirs, or nobody asked.
     verified: bool
     # For good, also if they sign in in another way since.
@@ -64,7 +62,6 @@ class User(RootEntity):
         email_address: EmailAddress,
         name: UserName,
         timezone: Timezone,
-        role: UserRole,
         verified: bool,
         auth_sign_up_method: UserAuthMethod,
     ) -> "User":
@@ -74,7 +71,6 @@ class User(RootEntity):
             email_address=email_address,
             name=name,
             timezone=timezone,
-            role=role,
             verified=verified,
             auth_sign_up_method=auth_sign_up_method,
         )
@@ -83,11 +79,6 @@ class User(RootEntity):
     def mark_verified(self, ctx: DomainContext) -> "User":
         """Mark the user's email address as verified."""
         return self._new_version(ctx, verified=True)
-
-    @update_entity_action
-    def promote_to_admin(self, ctx: DomainContext) -> "User":
-        """Make the user an admin of the instance."""
-        return self._new_version(ctx, role=UserRole.ADMIN)
 
     @update_entity_action
     def sync_google_profile(
@@ -161,13 +152,5 @@ class UserRepository(RootEntityRepository[User], abc.ABC):
         """Load a user, and have others who want to change them wait until this is done.
 
         What is saved is all of the user. So without this, somebody who changes their
-        name could undo that an admin removed or promoted them at the same moment.
-        """
-
-    @abc.abstractmethod
-    async def has_any(self) -> bool:
-        """Whether anybody ever signed up, also if their account is closed by now.
-
-        While nobody has, others who ask wait until this unit of work is done. So only
-        one of them is the first.
+        name could undo that they closed their account at the same moment.
         """

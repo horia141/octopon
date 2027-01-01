@@ -1,4 +1,3 @@
-import { UserRole } from "@octopon/webapi-client";
 import { renderHook } from "@testing-library/react";
 import { useContext } from "react";
 import { describe, expect, it } from "vitest";
@@ -15,7 +14,6 @@ describe("TopLevelInfoContext", () => {
         name: "",
         email_address: "",
         timezone: "UTC",
-        role: UserRole.STANDARD,
       },
       organisations: [],
       organisation: null,

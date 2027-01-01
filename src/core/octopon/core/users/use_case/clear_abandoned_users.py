@@ -13,7 +13,6 @@ from octopon.core.config import (
     OctoponBackgroundMutationContext,
     OctoponBackgroundMutationUseCase,
 )
-from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserRepository
 from octopon.core.users.service.revoke_apple import RevokeAppleService
 
@@ -39,8 +38,6 @@ class ClearAbandonedUsersUseCase(
     This is not closing an account. The account is gone, so the address can sign up
     again. That is not so for an account that was closed, which stays as it is. Only
     the log of mutations still has that they signed up, with their name and address.
-
-    An admin cannot be removed, and so not here either.
 
     Closing an account also revokes what we have from Apple, and goes on if that fails. So
     this tries again for those that were closed lately. There is nothing to do for one
@@ -95,7 +92,6 @@ class ClearAbandonedUsersUseCase(
         return (
             not user.archived
             and not user.verified
-            and user.role != UserRole.ADMIN
             and right_now.the_ts - user.created_time.the_ts >= _ABANDONED_USER_MIN_AGE
         )
 

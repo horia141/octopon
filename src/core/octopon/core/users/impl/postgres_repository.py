@@ -13,7 +13,7 @@ from octopon.core.users.root import (
     UserNotFoundError,
     UserRepository,
 )
-from sqlalchemy import MetaData, func, select, text
+from sqlalchemy import MetaData, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 
@@ -58,13 +58,3 @@ class PostgresUserRepository(PostgresRootEntityRepository[User], UserRepository)
             .with_for_update(key_share=True)
         )
         return await self.load_by_id(ref_id)
-
-    async def has_any(self) -> bool:
-        """Whether anybody ever signed up, also if their account is closed by now."""
-        query_stmt = select(self._table.c.ref_id).limit(1)
-        if (await self._connection.execute(query_stmt)).first() is not None:
-            return True
-        await self._connection.execute(
-            text('LOCK TABLE "user" IN SHARE ROW EXCLUSIVE MODE')
-        )
-        return (await self._connection.execute(query_stmt)).first() is not None

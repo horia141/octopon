@@ -10,7 +10,6 @@ approved.
 
 - **A member of an organisation** works on its apps
 - **An owner of an organisation** also decides who is in it
-- **An admin of the instance** looks after the accounts
 
 ## Concepts
 
@@ -34,7 +33,6 @@ What users can do. Each has a file too.
 - [Devices](features/devices.md)
 - [Notifications](features/notifications.md)
 - [Desktop and mobile](features/desktop-and-mobile.md)
-- [Administration](features/administration.md)
 - [Clearing abandoned sign-ups](features/clearing-abandoned-sign-ups.md)
 - [Keeping up with Google and Apple](features/keeping-up-with-google-and-apple.md)
 
@@ -51,8 +49,6 @@ What must always be true.
   addresses are verified
 - Losing a role or a membership takes effect with the next request
 - An account cannot be closed while it is the last owner of an organisation with other members
-- If an admin removes such a user, the member who joined first becomes the owner
-- An admin cannot be removed, or close their account
 - The address of a closed account cannot sign up again, or be invited
 - An account at Google or Apple belongs to one user, and stays with a closed account as the address
   does
@@ -63,4 +59,4 @@ What must always be true.
 
 ## What it does not do
 
-- An admin does not see the organisations or apps of others
+- No user looks after the accounts of all the others

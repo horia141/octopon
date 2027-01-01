@@ -80,7 +80,6 @@ from octopon.core.testing.config import (
 )
 from octopon.core.testing.world import WITH_GOOGLE_APPLE, MakeWorld, World
 from octopon.core.universe import Universe
-from octopon.core.users.role import UserRole
 from octopon.core.users.root import UserEmailNotVerifiedError, UserNotFoundError
 from octopon.core.users.sub.organisation.root import (
     Organisation,
@@ -602,16 +601,6 @@ async def test_the_logs_know_who_is_logged_in(world: World) -> None:
         assert context.allows(None) is None
         with pytest.raises(Exception, match="Invalid filter type"):
             context.allows([OrganisationRole.MEMBER])
-
-
-async def test_only_an_admin_can_do_what_is_for_admins(world: World) -> None:
-    """Whoever else asks is told what it needs."""
-    for user, unmet in (
-        (await world.user(), UserRole.ADMIN),
-        (await world.admin(), None),
-    ):
-        context = OctoponLoggedInReadonlyContext(Mock(), user)
-        assert context.allows([UserRole.ADMIN]) == unmet
 
 
 async def test_the_logs_know_which_organisation_something_is_done_in(

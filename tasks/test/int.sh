@@ -43,8 +43,6 @@ if [[ -z "${usage_instance:-}" ]]; then
   usage_instance="$instance" usage_email_verification_strategy=verify \
     usage_auth_provider=local-google-apple usage_notifications=push bash tasks/run/srv.sh </dev/null &
   server=$!
-  # So the first who signs up is its admin.
-  export ITEST_IS_NEW=true
   trap remove_our_instance EXIT
   # It writes this address last, once everything answers. If something does not, it says so and quits.
   while [[ ! -f "$RUN_ROOT/$instance/redis.url" ]]; do

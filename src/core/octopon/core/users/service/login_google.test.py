@@ -14,7 +14,6 @@ from octopon.core.testing.world import (
 )
 from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
-from octopon.core.users.role import UserRole
 from octopon.core.users.root import (
     User,
     UserAlreadyExistsButIsArchivedError,
@@ -59,7 +58,6 @@ async def test_the_first_time_makes_an_account(make_world: MakeWorld) -> None:
         assert user.name == UserName("Bob")
         assert user.timezone == Timezone("Europe/Bucharest")
         assert user.auth_sign_up_method == UserAuthMethod.GOOGLE
-        assert user.role == UserRole.STANDARD
         async with world.uow() as uow:
             auth = await uow.get_for(AuthGoogle).load_by_parent(user.ref_id)
         assert auth.subject_id == GoogleSubjectId("google-1")
@@ -145,11 +143,3 @@ async def test_a_code_is_only_for_an_address_that_google_did_not_verify(
         assert [str(address) for address, _ in world.email_sender.sent] == [
             "bob@example.com"
         ]
-
-
-async def test_the_first_user_can_come_from_google(make_world: MakeWorld) -> None:
-    """And looks after the instance then."""
-    async with make_world(bare=True, global_properties=WITH_GOOGLE_APPLE) as world:
-        user, _ = await _come_back(world, google_user_info())
-
-        assert user.role == UserRole.ADMIN

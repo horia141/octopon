@@ -20,7 +20,7 @@ from octopon.core.users.sub.device.testing.builders import (
 
 async def test_the_devices_of_the_user_come_back(notifying_world: World) -> None:
     """Those that they were ever turned on for, and nobody else's."""
-    grace = (await notifying_world.admin()).ref_id
+    grace = (await notifying_world.grace()).ref_id
     await turn_on(notifying_world, "two", as_user=grace)
     device = await turn_on(notifying_world)
     await register(notifying_world, a_browser_registering(ANOTHER_BROWSER))

@@ -14,7 +14,7 @@ from octopon.core.users.sub.device.testing.builders import ANOTHER_BROWSER
 
 async def test_everyone_else_loses_the_address(notifying_world: World) -> None:
     """Whoever's they are, and not those with another one."""
-    grace = (await notifying_world.admin()).ref_id
+    grace = (await notifying_world.grace()).ref_id
     ours = await turn_on(notifying_world, "one")
     other = await turn_on(notifying_world, "two", ANOTHER_BROWSER)
     graces = await turn_on(notifying_world, "three", as_user=grace)

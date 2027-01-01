@@ -36,7 +36,7 @@ async def test_they_have_to_be_turned_on_from_the_device_first(
 
 async def test_nobody_switches_the_device_of_another(notifying_world: World) -> None:
     """It is not found."""
-    grace = (await notifying_world.admin()).ref_id
+    grace = (await notifying_world.grace()).ref_id
     device = await turn_on(notifying_world)
 
     with pytest.raises(EntityNotFoundError):

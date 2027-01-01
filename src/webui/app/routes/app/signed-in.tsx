@@ -1,5 +1,4 @@
 import AccountCircleIcon from "@mui/icons-material/AccountCircleOutlined";
-import AdminIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 import AppsIcon from "@mui/icons-material/AppsOutlined";
 import OrganisationIcon from "@mui/icons-material/TuneOutlined";
 import { Box, useMediaQuery, useTheme } from "@mui/material";
@@ -25,7 +24,6 @@ import { useExpandedRail } from "@octopon/core/infra/component/use-expanded-rail
 import { handleLoaderApiError } from "@octopon/core/infra/errors.server";
 import {
   ACCOUNT_PATH,
-  ADMIN_PATH,
   organisationAbout,
   organisationHome,
 } from "@octopon/core/infra/routes";
@@ -40,7 +38,6 @@ import { loadDeviceCookie } from "@octopon/core/users/sub/device/device-cookie.s
 import { registerDevice } from "@octopon/core/users/sub/device/register-device.server";
 import { useCurrentOrganisation } from "@octopon/core/users/sub/organisation/current-organisation";
 import { loadLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
-import { UserRole } from "@octopon/webapi-client";
 import { useMemo, useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import {
@@ -81,7 +78,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
           name: user.name,
           email_address: user.email_address,
           timezone: user.timezone,
-          role: user.role,
         },
         organisations: entries.map(({ organisation, role }) => ({
           ref_id: organisation.ref_id,
@@ -103,10 +99,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export const shouldRevalidate = standardShouldRevalidate;
 
 /** Where somebody can go from here, and what they can make. */
-function shellMenuOf(
-  role: UserRole,
-  organisation: OwnOrganisation | null,
-): ShellMenu {
+function shellMenuOf(organisation: OwnOrganisation | null): ShellMenu {
   return {
     entries:
       organisation === null
@@ -129,9 +122,6 @@ function shellMenuOf(
               icon: OrganisationIcon,
             },
           ]),
-      ...(role === UserRole.ADMIN
-        ? [{ label: "Admin", to: ADMIN_PATH, icon: AdminIcon }]
-        : []),
     ],
     newEntries: [
       ...(organisation === null
@@ -162,10 +152,7 @@ export default function SignedIn() {
     () => ({ user, organisations, organisation }),
     [user, organisations, organisation],
   );
-  const shellMenu = useMemo(
-    () => shellMenuOf(user.role, organisation),
-    [user.role, organisation],
-  );
+  const shellMenu = useMemo(() => shellMenuOf(organisation), [organisation]);
 
   // On a small screen there is one column at a time, with its own top bar and a
   // drawer in place of the rail.

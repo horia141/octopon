@@ -34,7 +34,7 @@ async def test_who_signs_in_again_gets_their_notifications_back(
     notifying_world: World,
 ) -> None:
     """Even when somebody else had the browser in the meantime."""
-    grace = (await notifying_world.admin()).ref_id
+    grace = (await notifying_world.grace()).ref_id
     device = await turn_on(notifying_world)
     await notifying_world.execute(
         DisconnectNotificationsUseCase, DisconnectNotificationsArgs(A_BROWSER)
@@ -65,7 +65,7 @@ async def test_who_never_turned_them_on_gets_none_of_somebody_else(
     notifying_world: World,
 ) -> None:
     """The session of the other one ran out. They are still on, for when they are back."""
-    grace = (await notifying_world.admin()).ref_id
+    grace = (await notifying_world.grace()).ref_id
     device = await turn_on(notifying_world)
     hers = await register(notifying_world, as_user=grace)
 

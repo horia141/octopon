@@ -8,8 +8,8 @@ Nothing of ours is replaced. Only what is outside of ThoughtForge is, and time, 
 test moves it (`world.time`). Each world has a database of its own. It is a copy of one with every
 migration, which takes much less time than to migrate one.
 
-Two people have signed up already. Grace was the first, so she is the admin of the instance
-(`world.admin()`). The other is Ada, and a use case is run by her unless the test says who by with
+Two people have signed up already. One is Grace, who is in no organisation (`world.grace()`).
+The other is Ada, and a use case is run by her unless the test says who by with
 `as_user`. That is somebody else who signed up (`world.sign_up`), or nobody (`AS_GUEST`).
 
 No email leaves it. What would have been sent is in `world.email_sender`. It does not ask Google
@@ -93,7 +93,6 @@ from octopon.core.testing.recording_notification_sender import (
 )
 from octopon.core.users.name import UserName
 from octopon.core.users.oauth.auth_code import OauthCode
-from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserRepository
 from octopon.core.users.sub.auth_apple.user_info import AppleUserInfo
 from octopon.core.users.sub.auth_google.user_info import GoogleUserInfo
@@ -131,7 +130,7 @@ from octopon.core.users.use_case.init_create_user_or_login_google import (
 )
 
 DEFAULT_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("ada@example.com")
-ADMIN_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("grace@example.com")
+GRACE_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("grace@example.com")
 WITH_GOOGLE_APPLE: Final[OctoponGlobalProperties] = make_global_properties(
     auth_provider=OctoponAuthProvider.LOCAL_GOOGLE_APPLE
 )
@@ -234,8 +233,7 @@ class World:
     ) -> AsyncIterator["World"]:
         """A world with a database of its own, which is gone when the test is done.
 
-        With `bare` nobody has signed up yet. Whoever does first becomes its user, and
-        its admin.
+        With `bare` nobody has signed up yet. Whoever does first becomes its user.
 
         Pass `realms` for use cases that a test defines itself. Those of the core do not know
         what they take and give.
@@ -267,7 +265,7 @@ class World:
                 database_check=None,
                 realms=realm_codec_registry(),
             ) as world:
-                await world.sign_up(ADMIN_EMAIL_ADDRESS, name="Grace")
+                await world.sign_up(GRACE_EMAIL_ADDRESS, name="Grace")
                 await world.sign_up(DEFAULT_EMAIL_ADDRESS)
 
         migrated = await postgres_server.template("octopon_bare", _migrate)
@@ -321,7 +319,12 @@ class World:
                 ),
                 realms=realms,
                 user_ref_id=next(
-                    (it.ref_id for it in users if it.role == UserRole.STANDARD), None
+                    (
+                        it.ref_id
+                        for it in users
+                        if it.email_address == DEFAULT_EMAIL_ADDRESS
+                    ),
+                    None,
                 ),
             )
         finally:
@@ -339,11 +342,11 @@ class World:
         async with self.uow() as uow:
             return await uow.get_for(User).load_by_id(self.user_ref_id)
 
-    async def admin(self) -> User:
-        """The admin of the instance, who is not in any organisation."""
+    async def grace(self) -> User:
+        """The other one who signed up already, who is not in any organisation."""
         async with self.uow() as uow:
             return await uow.get(UserRepository).load_by_email_address(
-                ADMIN_EMAIL_ADDRESS
+                GRACE_EMAIL_ADDRESS
             )
 
     async def sign_up(

@@ -7,7 +7,6 @@ from contextlib import asynccontextmanager
 import pytest
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.storage.repository import DomainUnitOfWork
-from octopon.core.archival_reason import OctoponArchivalReason
 from octopon.core.backend_blend import OctoponEmailVerificationStrategy
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.testing.config import make_global_properties
@@ -99,27 +98,13 @@ async def test_a_closed_account_stays_closed(make_world: MakeWorld) -> None:
     async with make_world(global_properties=_VERIFYING) as world:
         bob = await world.sign_up(_BOB, verify=False)
         async with world.uow() as uow:
-            await CloseUserAccountService().do_it(
-                world.domain_context(), uow, bob, OctoponArchivalReason.ADMIN
-            )
+            await CloseUserAccountService().do_it(world.domain_context(), uow, bob)
         world.time.advance(days=7)
 
         await _clear(world)
 
         with pytest.raises(UserAlreadyExistsButIsArchivedError):
             await world.sign_up(_BOB)
-
-
-async def test_an_admin_is_not_deleted(make_world: MakeWorld) -> None:
-    """The first user is one, before they verify their address."""
-    async with make_world(bare=True, global_properties=_VERIFYING) as world:
-        first = await world.sign_up(_BOB, verify=False)
-        await world.sign_up(_CAROL, verify=False)
-        world.time.advance(days=7)
-
-        await _clear(world)
-
-        assert await _users(world) == {first}
 
 
 async def test_one_who_cannot_be_deleted_does_not_keep_the_others(

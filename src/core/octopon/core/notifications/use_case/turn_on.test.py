@@ -46,7 +46,7 @@ async def test_the_browser_goes_to_whoever_turns_them_on_last(
     notifying_world: World,
 ) -> None:
     """So nobody gets there what is meant for somebody else."""
-    grace = (await notifying_world.admin()).ref_id
+    grace = (await notifying_world.grace()).ref_id
     before = await turn_on(notifying_world)
 
     after = await turn_on(notifying_world, as_user=grace)

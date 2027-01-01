@@ -87,7 +87,6 @@ async def test_only_who_may_use_it_can(
         Who.OWNER_OF_ANOTHER: dan,
         Who.MEMBER: bob,
         Who.OWNER: notifying_world.user_ref_id,
-        Who.ADMIN: (await notifying_world.admin()).ref_id,
     }
     assert set(everybody) == set(Who)
 

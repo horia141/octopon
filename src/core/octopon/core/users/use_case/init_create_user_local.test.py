@@ -1,7 +1,5 @@
 """Tests for signing up with an email address and a password."""
 
-import asyncio
-
 import pytest
 from jupiter.framework.errors import InputValidationError
 from octopon.core.backend_blend import OctoponEmailVerificationStrategy
@@ -10,7 +8,6 @@ from octopon.core.common.timezone import Timezone
 from octopon.core.testing.config import make_global_properties
 from octopon.core.testing.world import AS_GUEST, DEFAULT_PASSWORD, MakeWorld, World
 from octopon.core.users.name import UserName
-from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserAlreadyExistsError
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
 from octopon.core.users.sub.auth_local.password_plain import PasswordPlain
@@ -103,21 +100,3 @@ async def test_a_new_user_gets_a_code_where_the_instance_verifies(
             )
         assert attempt.email_sent != is_down
         assert len(world.email_sender.sent) == (0 if is_down else 1)
-
-
-async def test_only_the_first_user_of_an_instance_is_its_admin(
-    make_world: MakeWorld,
-) -> None:
-    """Also when several sign up at the same moment."""
-    async with make_world(bare=True) as world:
-        results = await asyncio.gather(
-            *(
-                _sign_up(world, f"{name}@example.com")
-                for name in ("bob", "carol", "dan")
-            )
-        )
-        late = await _sign_up(world, "erin@example.com")
-
-    roles = [str(it.new_user.role.value) for it in results]
-    assert sorted(roles) == ["admin", "standard", "standard"]
-    assert late.new_user.role == UserRole.STANDARD

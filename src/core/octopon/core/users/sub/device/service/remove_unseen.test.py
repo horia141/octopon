@@ -35,7 +35,7 @@ async def test_one_goes_after_90_days_without_being_used(world: World) -> None:
 
 async def test_those_of_others_are_left_alone(world: World) -> None:
     """Each user has a day of their own, so it goes user by user."""
-    grace = (await world.admin()).ref_id
+    grace = (await world.grace()).ref_id
     device = await register(world, as_user=grace)
 
     world.time.advance(days=91)

@@ -13,7 +13,6 @@ from octopon.core.common.timezone import Timezone
 from octopon.core.config import OctoponGlobalProperties, OctoponPorts
 from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
-from octopon.core.users.role import UserRole
 from octopon.core.users.root import (
     User,
     UserAlreadyExistsButIsArchivedError,
@@ -75,12 +74,6 @@ class SignUpService:
                 email_address=email_address,
                 name=name,
                 timezone=timezone,
-                # Whoever is there first looks after the instance.
-                role=(
-                    UserRole.STANDARD
-                    if await uow.get(UserRepository).has_any()
-                    else UserRole.ADMIN
-                ),
                 verified=is_theirs
                 or self._global_properties.email_verification_strategy
                 == OctoponEmailVerificationStrategy.NONE,

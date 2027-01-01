@@ -13,7 +13,7 @@ from octopon.core.users.sub.device.testing.builders import (
 
 async def test_a_device_is_found_among_those_of_the_user(world: World) -> None:
     """The same browser is another device for another user."""
-    grace = (await world.admin()).ref_id
+    grace = (await world.grace()).ref_id
     device = await register(world)
     await register(world, as_user=grace)
 
