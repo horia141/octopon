@@ -2,13 +2,15 @@
 
 ## Status
 
-Proposed. Replaces [0003/instance-admins](../../0003.users-and-apps/adrs/instance-admins.md).
+Accepted (2027-01-01). Replaces
+[0003/instance-admins](../../0003.users-and-apps/adrs/instance-admins.md).
 
 ## Context
 
-The first user of an instance is its admin, who sees all the accounts and can remove them. Next to the
-owners of organisations it is a second way to look after people, and the two are easily mixed up.
-Nobody has needed it.
+The first user of an instance was its admin, who saw all the accounts and could remove them. Thrive
+has such a role for those who host it themselves: there, whoever runs the instance also decides who
+may use it. ThoughtForge is a service that we run, for organisations whose owners look after their
+own people.
 
 ## Decision
 
@@ -19,6 +21,6 @@ Nobody has needed it.
 ## Consequences
 
 - It no longer matters who signs up first on an instance that is put online.
-- An account that misuses ThoughtForge can only be removed in the database. Before others use
-  ThoughtForge there has to be a better way, which need not be a page.
-- Bringing admins back later takes a migration that says who they are.
+- We look after accounts in the database, such as one that misuses ThoughtForge.
+- If people can host ThoughtForge themselves one day, an admin makes sense again. Bringing it back takes
+  a migration that says who they are.

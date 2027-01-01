@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-12-31).
+Accepted (2026-12-31). Replaced by
+[0008/no-admin-of-the-instance](../../0008.no-admin/adrs/no-admin-of-the-instance.md).
 
 ## Context
 

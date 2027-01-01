@@ -1,15 +1,11 @@
 # No admin of the instance
 
-Organisations have owners, who look after those who are in them. That is enough. So the pages at
-`/app/admin` go, and with them the idea that one user looks after all the others.
+Organisations have owners, who look after those who are in them. An admin above them belongs to a
+product that people host themselves, which ThoughtForge is not. So the pages at `/app/admin` go, and
+with them the idea that one user looks after all the others.
 
-## What is lost
-
-The pages of an organisation do not do what these did. Once they are gone, nobody can, other than in
-the database:
-
-- See everybody who has an account.
-- Remove the account of somebody else. Everybody can still close their own.
+Only those pages show everybody who has an account, and close the account of somebody else. Nobody
+needs that today. Whoever runs ThoughtForge can do it in the database.
 
 ## What changes in `spec`
 
@@ -26,8 +22,7 @@ the database:
 - `stack`, `design` and `legal`: nothing.
 - The code: the two pages, the four use cases behind them, and the role of a user, also in the
   database. Who is an admin now becomes a user like any other, and keeps their account.
-- The plan gets a line for this change. "Before anybody else uses it" gets a new one: a way to remove an
-  account that misuses ThoughtForge.
+- The plan gets a line for this change.
 
 ## Tasks
 

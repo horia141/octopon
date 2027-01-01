@@ -1,2 +1,6 @@
----
-status: draft
+status: approved
+approved:
+  on: 2027-01-01
+  documents:
+    prd.md: c950332ddc66bd3d9805541a3ca80278d24d37cba6fe2c18568efcb387484ccf
+    adrs/no-admin-of-the-instance.md: 65d75b2da280e57962b5e647ce707b16fac689508a8e17351ab57e0fe627888a
