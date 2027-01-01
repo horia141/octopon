@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { type LaunchInfo, offerNotifications } from "~/notifications";
 import { openWindow } from "~/open-window";
 
 const electron = vi.hoisted(() => ({
+  app: { isPackaged: false },
   setPermissionRequestHandler: vi.fn(),
   openExternal: vi.fn(async () => undefined),
   BrowserWindow: vi.fn(),
 }));
 vi.mock("electron", () => ({
+  app: electron.app,
   BrowserWindow: electron.BrowserWindow,
   session: {
     defaultSession: {
@@ -16,13 +19,14 @@ vi.mock("electron", () => ({
   },
   shell: { openExternal: electron.openExternal },
 }));
+vi.mock("~/notifications", () => ({ offerNotifications: vi.fn() }));
 
 const WEB_UI = "https://app.example.com";
 
 type Listener = (...args: unknown[]) => void;
 
 /** Opens the window of the app, with a fake of what Electron makes for it. */
-function open() {
+function open(launchInfo?: LaunchInfo) {
   const listeners: Record<string, Listener> = {};
   const window = {
     loadFile: vi.fn(async () => undefined),
@@ -44,7 +48,7 @@ function open() {
   electron.BrowserWindow.mockImplementation(function () {
     return window;
   });
-  openWindow();
+  openWindow(launchInfo);
   return { window, listeners };
 }
 
@@ -70,6 +74,7 @@ describe("the window of the desktop app", () => {
       width: 1200,
       height: 800,
       show: false,
+      webPreferences: {},
     });
     expect(window.loadFile).toHaveBeenCalledWith(
       expect.stringMatching(/\/pages\/index\.html$/u),
@@ -77,6 +82,25 @@ describe("the window of the desktop app", () => {
     expect(window.show).not.toHaveBeenCalled();
     listeners["ready-to-show"]();
     expect(window.show).toHaveBeenCalled();
+  });
+
+  it("has notifications only once it is packaged, which is when it is signed", () => {
+    open();
+    expect(offerNotifications).not.toHaveBeenCalled();
+
+    electron.app.isPackaged = true;
+    const launchInfo = { path: "/app/account" };
+    const { window } = open(launchInfo);
+    electron.app.isPackaged = false;
+
+    expect(electron.BrowserWindow).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        webPreferences: {
+          preload: expect.stringMatching(/\/preload\/preload\.cjs$/u),
+        },
+      }),
+    );
+    expect(offerNotifications).toHaveBeenCalledWith(window, launchInfo);
   });
 
   it("lets a page copy text, and nothing else that it has to ask for", () => {

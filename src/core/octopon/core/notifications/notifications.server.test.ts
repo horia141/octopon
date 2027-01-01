@@ -36,18 +36,26 @@ describe("loading who gets notifications where", () => {
       web_push_public_key: "key",
     });
 
-    expect(await load()).toEqual({ devices, publicKey: "key" });
+    expect(await load()).toEqual({
+      devices,
+      channels: [PushChannel.WEB_PUSH],
+      publicKey: "key",
+    });
   });
 
-  it("gives nothing when no browser can be reached", async () => {
+  it("has no key for browsers where they can't be reached", async () => {
     globalProperties.notificationsBackend = OctoponNotificationsBackend.PUSH;
     apiClient.useCase.loadNotifications.mockResolvedValue({
       devices,
-      channels: [],
+      channels: [PushChannel.APPLE],
       web_push_public_key: null,
     });
 
-    expect(await load()).toBeNull();
+    expect(await load()).toEqual({
+      devices,
+      channels: [PushChannel.APPLE],
+      publicKey: null,
+    });
   });
 
   it("asks for nothing on an instance that has none", async () => {

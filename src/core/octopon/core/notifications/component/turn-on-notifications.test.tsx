@@ -1,19 +1,31 @@
-import { AppDistribution, AppPlatform, AppShell } from "@octopon/webapi-client";
+import { PushChannel } from "@octopon/webapi-client";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FrontDoorInfoContext } from "#/core/infra/frontdoor-info-context";
 import { TurnOnNotifications } from "#/core/notifications/component/turn-on-notifications";
+import { pushAddressMark } from "#/core/notifications/push";
 import {
-  PUBLIC_KEY,
   PUSH_ADDRESS,
   stubBrowserPush,
   stubNoBrowserPush,
 } from "#/core/notifications/testing/browser-push";
-import { pushAddressMark } from "#/core/notifications/web-push";
+import {
+  anApp,
+  anOffering,
+  PushNotifications,
+  stubPhonePush,
+} from "#/core/notifications/testing/phone-push";
 import { renderWithProviders } from "#/core/testing/render";
 import { recordPosts } from "#/core/testing/route-page";
 import { signedInPage } from "#/core/testing/signed-in-page";
+
+vi.mock(
+  "@capacitor/push-notifications",
+  () => import("#/core/notifications/testing/phone-push"),
+);
+
+const OFFERING = anOffering();
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -22,7 +34,7 @@ afterEach(() => {
 function show(answer?: unknown) {
   const posts = recordPosts(answer);
   const { user } = renderWithProviders(
-    <TurnOnNotifications publicKey={PUBLIC_KEY} inputsEnabled />,
+    <TurnOnNotifications offering={OFFERING} inputsEnabled />,
     {
       wrapper: signedInPage(),
       routes: [{ path: "/app/devices/notifications", action: posts.action }],
@@ -78,27 +90,42 @@ describe("turning notifications on for this device", () => {
     expect(posts.all).toHaveLength(0);
   });
 
-  it("says so in our own apps, which the push services don't reach", async () => {
-    stubBrowserPush();
-    const wrapper = signedInPage();
+  it.each([
+    ["an older app", { shellFeatures: [] }, OFFERING, /^This version of/u],
+    [
+      "a phone that the instance has no keys for",
+      {},
+      anOffering({ channels: [PushChannel.WEB_PUSH] }),
+      /is not set up to send notifications here/u,
+    ],
+    ["a phone that they are blocked on", {}, OFFERING, /are turned off on/u],
+  ])("says why not on %s", async (_what, app, offering, why) => {
+    stubPhonePush({ permission: "denied" });
+    const frontDoor = anApp(app);
     renderWithProviders(
-      <FrontDoorInfoContext.Provider
-        value={{
-          clientVersion: "1.2.3",
-          appShell: AppShell.DESKTOP_ELECTRON,
-          appPlatform: AppPlatform.DESKTOP_MACOS,
-          appDistribution: AppDistribution.MAC_WEB,
-          shellFeatures: [],
-        }}
-      >
-        <TurnOnNotifications publicKey={PUBLIC_KEY} inputsEnabled />
+      <FrontDoorInfoContext.Provider value={frontDoor}>
+        <TurnOnNotifications offering={offering} inputsEnabled />
       </FrontDoorInfoContext.Provider>,
-      { wrapper },
+      { wrapper: signedInPage() },
     );
 
-    expect(
-      await screen.findByText(/^This app can't show notifications/u),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(why)).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("offers nothing when the device does not say", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    stubPhonePush();
+    PushNotifications.checkPermissions.mockRejectedValue(new Error("No"));
+    const frontDoor = anApp();
+    renderWithProviders(
+      <FrontDoorInfoContext.Provider value={frontDoor}>
+        <TurnOnNotifications offering={OFFERING} inputsEnabled />
+      </FrontDoorInfoContext.Provider>,
+      { wrapper: signedInPage() },
+    );
+
+    await expect.poll(() => logged.mock.calls.length).toBe(1);
     expect(screen.queryByRole("button")).toBeNull();
   });
 

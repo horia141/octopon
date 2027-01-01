@@ -2,10 +2,8 @@ import {
   loadNotifications,
   type Notifications,
 } from "@octopon/core/notifications/notifications.server";
-import {
-  PUBLIC_KEY,
-  stubBrowserPush,
-} from "@octopon/core/notifications/testing/browser-push";
+import { stubBrowserPush } from "@octopon/core/notifications/testing/browser-push";
+import { anOffering } from "@octopon/core/notifications/testing/phone-push";
 import {
   makeApiError,
   validationErrorBody,
@@ -45,7 +43,7 @@ const NOTIFICATIONS: Notifications = {
     { device_ref_id: "1", is_on: true, is_connected: true },
     { device_ref_id: "2", is_on: false, is_connected: true },
   ],
-  publicKey: PUBLIC_KEY,
+  ...anOffering(),
 };
 const RENAME = { intent: "row", row: "name", name: "The old laptop" };
 

@@ -1,6 +1,6 @@
 """Where a device gets its pushes."""
 
-from typing import Final
+from typing import Final, assert_never
 
 from jupiter.framework.errors import InputValidationError
 from jupiter.framework.realm.realm import (
@@ -14,6 +14,8 @@ from jupiter.framework.realm.realm import (
     only_in_realm,
 )
 from jupiter.framework.value import SecretValue, secret_value
+from octopon.core.notifications.apple_device_token import AppleDeviceToken
+from octopon.core.notifications.firebase_token import FirebaseToken
 from octopon.core.notifications.push_channel import PushChannel
 from octopon.core.notifications.web_push_subscription import WebPushSubscription
 
@@ -25,9 +27,9 @@ _MASK: Final[str] = "*" * 16
 class PushAddress(SecretValue):
     """Where a device gets its pushes: a channel, and what it needs to reach the device.
 
-    It is written as the channel and then what the browser gave, as in
-    `web-push {...}`. It is masked in the mutation records and to clients, who only
-    ever give us one.
+    It is written as the channel and then what the browser, the phone or the Mac gave, as in
+    `web-push {...}` or `apple 0a1b...`. It is masked in the mutation records and to
+    clients, who only ever give us one.
     """
 
     channel: PushChannel
@@ -42,7 +44,7 @@ class PushAddress(SecretValue):
             channel = PushChannel(channel_raw)
         except ValueError as err:
             raise InputValidationError("This is not a push address") from err
-        return PushAddress(channel, WebPushSubscription.from_json(target).to_json())
+        return PushAddress(channel, PushAddress._checked_target(channel, target))
 
     @staticmethod
     def from_storage(raw: str) -> "PushAddress":
@@ -53,6 +55,17 @@ class PushAddress(SecretValue):
     def to_raw(self) -> str:
         """Write the address, for storage."""
         return f"{self.channel.value} {self.target}"
+
+    @staticmethod
+    def _checked_target(channel: PushChannel, target: str) -> str:
+        if channel == PushChannel.WEB_PUSH:
+            return WebPushSubscription.from_json(target).to_json()
+        elif channel == PushChannel.APPLE:
+            return AppleDeviceToken.from_raw(target).the_token
+        elif channel == PushChannel.FIREBASE:
+            return FirebaseToken.from_raw(target).the_token
+        else:
+            assert_never(channel)
 
 
 class PushAddressDatabaseEncoder(RealmEncoder[PushAddress, DatabaseRealm]):

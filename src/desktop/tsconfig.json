@@ -17,7 +17,8 @@
     "paths": {
       "~/*": ["./src/*"],
       "#/shell/*": ["../shell/*"],
-      "#/core/*": ["../core/octopon/core/*"]
+      "#/core/*": ["../core/octopon/core/*"],
+      "@octopon/core/*": ["../core/octopon/core/*"]
     },
     "noEmit": true
   }

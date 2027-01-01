@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The letters of `assets/logo.png`. Android only draws the shape of it, in one colour. -->
+<vector
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="640"
+    android:viewportHeight="640">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M58,146H333V193H223V495H167V193H58ZM358,146H582V193H414V294H567V341H414V495H358Z" />
+</vector>

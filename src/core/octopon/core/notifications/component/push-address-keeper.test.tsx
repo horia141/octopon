@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PushAddressKeeper } from "#/core/notifications/component/push-address-keeper";
+import { pushAddressMark } from "#/core/notifications/push";
 import {
   PUSH_ADDRESS,
   stubBrowserPush,
 } from "#/core/notifications/testing/browser-push";
-import { pushAddressMark } from "#/core/notifications/web-push";
 import { renderWithProviders } from "#/core/testing/render";
 import { recordPosts } from "#/core/testing/route-page";
 import { WithNotifications } from "#/core/testing/with-notifications";

@@ -3,10 +3,8 @@ import {
   loadNotifications,
   type Notifications,
 } from "@octopon/core/notifications/notifications.server";
-import {
-  PUBLIC_KEY,
-  stubBrowserPush,
-} from "@octopon/core/notifications/testing/browser-push";
+import { stubBrowserPush } from "@octopon/core/notifications/testing/browser-push";
+import { anOffering } from "@octopon/core/notifications/testing/phone-push";
 import {
   makeApiError,
   validationErrorBody,
@@ -62,7 +60,7 @@ vi.mock("~/routes/app/lifecycle/logout.server", () => ({
 const PATH = "/app/account";
 const KEEP = { should_change: false };
 /** That of an instance that has them, where no device has them on. */
-const NOTIFICATIONS: Notifications = { devices: [], publicKey: PUBLIC_KEY };
+const NOTIFICATIONS: Notifications = { devices: [], ...anOffering() };
 const ACCOUNT = {
   user: {
     ref_id: "1",

@@ -8,6 +8,7 @@
   "license": "Elastic-2.0",
   "main": "dist/main/main.js",
   "devDependencies": {
+    "@octopon/core": "workspace:*",
     "@octopon/shell": "workspace:*",
     "@octopon/webapi-client": "workspace:*",
     "electron": "45.8.3",

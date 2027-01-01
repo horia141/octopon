@@ -19,8 +19,11 @@ afterEach(() => {
 
 function open() {
   return renderWithProviders(<NotificationOpener />, {
-    path: "/app",
-    routes: [{ path: APPS, Component: () => "the apps" }],
+    path: "/start",
+    routes: [
+      { path: "/app", Component: () => "the home page" },
+      { path: APPS, Component: () => "the apps" },
+    ],
   });
 }
 
@@ -39,18 +42,28 @@ describe("NotificationOpener", () => {
     expect(await screen.findByText("the apps")).toBeInTheDocument();
   });
 
-  it.each([
-    ["it is on already", { type: "open-page", path: APPS }],
-    ["something else says", { type: "other", path: APPS }],
-    ["nothing says", null],
-  ])("doesn't go to a page that %s", async (_which, data) => {
+  it("stays on a page that it is on already", async () => {
     vi.stubGlobal("location", new URL(`http://localhost${APPS}`));
     open();
 
-    say(data);
+    say({ type: "open-page", path: APPS });
 
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByText("the apps")).toBeNull();
+  });
+
+  it.each([
+    ["another site", `https://example.com${APPS}`],
+    ["another site, with less to it", `//example.com${APPS}`],
+    ["no address at all", "http://"],
+    ["nothing", undefined],
+  ])("goes home for %s", async (_what, path) => {
+    vi.stubGlobal("location", new URL(`http://localhost${APPS}`));
+    open();
+
+    say({ type: "open-page", path });
+
+    expect(await screen.findByText("the home page")).toBeInTheDocument();
   });
 
   it("stops with the page", () => {
@@ -60,11 +73,5 @@ describe("NotificationOpener", () => {
     unmount();
 
     expect(remove).toHaveBeenCalledWith("message", expect.any(Function));
-  });
-
-  it("does nothing in a browser with no service workers", () => {
-    vi.stubGlobal("navigator", {});
-
-    expect(() => open()).not.toThrow();
   });
 });

@@ -5,17 +5,16 @@ import {
 } from "@octopon/webapi-client";
 
 import { GLOBAL_PROPERTIES } from "#/core/config-server";
+import type { PushOffering } from "#/core/notifications/push-offering";
 import {
   loadDeviceCookie,
   saveDeviceCookie,
 } from "#/core/users/sub/device/device-cookie.server";
 
 /** What the pages need to show and change who gets notifications where. */
-export interface Notifications {
+export interface Notifications extends PushOffering {
   /** Only of the devices that the user ever turned them on for. */
   devices: DeviceNotifications[];
-  /** What a browser subscribes with. */
-  publicKey: string;
 }
 
 /**
@@ -30,11 +29,9 @@ export async function loadNotifications(
   ) {
     return null;
   }
-  const { devices, web_push_public_key } =
+  const { devices, channels, web_push_public_key } =
     await apiClient.useCase.loadNotifications({});
-  return web_push_public_key
-    ? { devices, publicKey: web_push_public_key }
-    : null;
+  return { devices, channels, publicKey: web_push_public_key ?? null };
 }
 
 /**

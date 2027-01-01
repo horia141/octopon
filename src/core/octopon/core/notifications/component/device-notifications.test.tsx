@@ -11,14 +11,15 @@ import {
   isNotified,
 } from "#/core/notifications/component/device-notifications";
 import {
-  PUBLIC_KEY,
   PUSH_ADDRESS,
   stubBrowserPush,
 } from "#/core/notifications/testing/browser-push";
+import { anOffering } from "#/core/notifications/testing/phone-push";
 import { renderRoute, renderWithProviders } from "#/core/testing/render";
 import { recordPosts } from "#/core/testing/route-page";
 import { signedInPage } from "#/core/testing/signed-in-page";
 
+const OFFERING = anOffering();
 const PATH = "/app/account/devices/1";
 const ON = { device_ref_id: "1", is_on: true, is_connected: true };
 
@@ -44,7 +45,7 @@ function show(
       action={PATH}
       notifications={options.notifications}
       isCurrent={options.isCurrent ?? false}
-      publicKey={PUBLIC_KEY}
+      offering={OFFERING}
       inputsEnabled
     />,
     {
@@ -177,7 +178,7 @@ describe("a test", () => {
               action={PATH}
               notifications={{ ...ON, is_connected: useLoaderData<boolean>() }}
               isCurrent={false}
-              publicKey={PUBLIC_KEY}
+              offering={OFFERING}
               inputsEnabled
             />
           );

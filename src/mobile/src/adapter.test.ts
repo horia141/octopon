@@ -47,17 +47,29 @@ describe("what the shared pages need of the mobile app", () => {
       appShell: "mobile-capacitor",
       appPlatform,
       appDistribution: "app-store",
-      shellFeatures: "native-sign-in",
+      shellFeatures: "native-sign-in,push-notifications",
     });
   });
 
   it.each([
-    ["ios", "http://localhost:8107", null],
-    ["ios", "https://app.example.com", "native-sign-in"],
-    ["android", "http://10.0.2.2:8107", "native-sign-in"],
+    ["ios", "http://localhost:8107", ""],
+    ["ios", "https://app.example.com", "native-sign-in,push-notifications"],
+    ["android", "http://10.0.2.2:8107", "native-sign-in,push-notifications"],
   ])("says what the phone can do on %s at %s", async (is, webUiUrl, can) => {
     phone.platform = is;
     vi.stubGlobal("__MOBILE__", { ...__MOBILE__, webUiUrl });
+
+    const said = new URL(await frontDoorUrl()).searchParams;
+
+    expect(said.get("shellFeatures")).toBe(can);
+  });
+
+  it.each([
+    ["android", "native-sign-in"],
+    ["ios", "native-sign-in,push-notifications"],
+  ])("has notifications without Firebase only on iOS: %s", async (is, can) => {
+    phone.platform = is;
+    vi.stubGlobal("__MOBILE__", { ...__MOBILE__, hasFirebase: false });
 
     const said = new URL(await frontDoorUrl()).searchParams;
 

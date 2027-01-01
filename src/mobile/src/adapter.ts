@@ -16,10 +16,7 @@ export async function frontDoorUrl(): Promise<string> {
   url.search = new URLSearchParams({
     clientVersion: __MOBILE__.clientVersion,
     appShell: AppShell.MOBILE_CAPACITOR,
-    // Capacitor lets a page on an iPhone ask the phone for something only over https.
-    ...(isIos && url.protocol !== "https:"
-      ? {}
-      : { shellFeatures: ShellFeature.NATIVE_SIGN_IN }),
+    shellFeatures: shellFeatures(isIos, url).join(","),
     ...(isIos
       ? {
           appPlatform: (await isIPad())
@@ -39,6 +36,21 @@ export async function frontDoorUrl(): Promise<string> {
 
 /** A phone does that itself. */
 export const quit = null;
+
+/** What the phone can do for the web UI. */
+function shellFeatures(isIos: boolean, webUi: URL): ShellFeature[] {
+  // Capacitor lets a page on an iPhone ask the phone for something only over https.
+  if (isIos && webUi.protocol !== "https:") {
+    return [];
+  }
+  return [
+    ShellFeature.NATIVE_SIGN_IN,
+    // Without Firebase, the app on Android would crash when it asks for them.
+    ...(isIos || __MOBILE__.hasFirebase
+      ? [ShellFeature.PUSH_NOTIFICATIONS]
+      : []),
+  ];
+}
 
 async function isIPad(): Promise<boolean> {
   return (await Device.getInfo()).model.includes("iPad");

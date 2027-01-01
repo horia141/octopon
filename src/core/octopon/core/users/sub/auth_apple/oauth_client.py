@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-import re
 import time
 from typing import Final
 from urllib.parse import urlencode
@@ -10,6 +9,7 @@ from urllib.parse import urlencode
 import httpx
 import jwt
 from jupiter.framework.errors import InputValidationError
+from octopon.core.common.private_key_pem import normalized_private_key_pem
 from octopon.core.common.system_url import SystemUrl
 from octopon.core.users.oauth.access_revoked import OauthAccessRevokedError
 from octopon.core.users.oauth.auth_code import OauthCode
@@ -28,25 +28,7 @@ _LEEWAY_SECS: Final[int] = 30
 # There is a new one for each request.
 _CLIENT_SECRET_LIFETIME_SECS: Final[int] = 5 * 60
 
-_PEM_BODY: Final[re.Pattern[str]] = re.compile(
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----(.*?)-----END [A-Z ]*PRIVATE KEY-----", re.S
-)
-
 LOGGER = logging.getLogger(__name__)
-
-
-def _normalize_pem(raw: str) -> str:
-    r"""The key as it is in the file of Apple, whatever became of its lines in a variable.
-
-    They can be a literal ``\n`` or a space there, and the first and last can be missing.
-    """
-    pem = raw.replace("\\n", "\n")
-    match = _PEM_BODY.search(pem)
-    body = re.sub(r"\s+", "", match.group(1) if match else pem)
-    lines = [body[i : i + 64] for i in range(0, len(body), 64)]
-    return "\n".join(
-        ["-----BEGIN PRIVATE KEY-----", *lines, "-----END PRIVATE KEY-----", ""]
-    )
 
 
 class AppleOauthClient:
@@ -91,7 +73,7 @@ class AppleOauthClient:
         self._key_id = key_id
         self._services_id = services_id
         self._native_client_id = native_client_id
-        self._private_key = _normalize_pem(private_key)
+        self._private_key = normalized_private_key_pem(private_key)
         self._refresh_token_encryption_key = refresh_token_encryption_key
         self._transport = transport
         self._keys = keys or jwt.PyJWKClient(_KEYS_URL)

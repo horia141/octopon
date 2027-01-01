@@ -44,3 +44,8 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// What Firebase knows the app by. Without it the app has no notifications, and says so to the web UI.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}

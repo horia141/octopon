@@ -39,10 +39,10 @@ const DESKTOP: typeof __DESKTOP__ = {
 };
 const define = { __DESKTOP__: JSON.stringify(DESKTOP) };
 
-// There are two things to build: the pages of the app, and with `--mode main` what opens them,
-// which runs in Node.
+// There are three things to build: the pages of the app, with `--mode main` what opens them, which
+// runs in Node, and with `--mode preload` what goes between the two.
 export default defineConfig(({ mode }) =>
-  mode === "main"
+  mode === "main" || mode === "preload"
     ? {
         define,
         resolve: {
@@ -52,10 +52,17 @@ export default defineConfig(({ mode }) =>
           ],
         },
         build: {
-          ssr: path.join(HERE, "src/main.ts"),
-          outDir: path.join(DIST, "main"),
+          ssr: path.join(HERE, `src/${mode}.ts`),
+          outDir: path.join(DIST, mode),
           emptyOutDir: true,
-          rollupOptions: { external: ["electron"] },
+          rollupOptions: {
+            external: ["electron"],
+            // The preload runs in the sandbox of the pages, which only takes CommonJS.
+            output:
+              mode === "preload"
+                ? { format: "cjs", entryFileNames: "[name].cjs" }
+                : {},
+          },
         },
       }
     : shellViteConfig({

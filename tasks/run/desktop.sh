@@ -19,6 +19,7 @@ log info "Building the desktop app"
 cd src/desktop
 pnpm exec vite build --logLevel warn
 pnpm exec vite build --logLevel warn --mode main
+pnpm exec vite build --logLevel warn --mode preload
 
 log info "Opening the desktop app on instance $instance, at $HOSTED_GLOBAL_WEBUI_URL"
 exec pnpm exec electron .

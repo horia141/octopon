@@ -10,7 +10,7 @@
 #USAGE flag "--auth-provider <provider>" help="What people sign in with: only a password, or Google and Apple too, which needs keys (local if you give none)" {
 #USAGE   choices "local" "local-google-apple"
 #USAGE }
-#USAGE flag "--notifications <notifications>" help="Whether people can be sent notifications on their devices, which needs a key (noop if you give none)" {
+#USAGE flag "--notifications <notifications>" help="Whether people can be sent notifications on their devices, which needs a key for browsers, for Apple or for Android (noop if you give none)" {
 #USAGE   choices "noop" "push"
 #USAGE }
 #USAGE flag "--hosted-global-webui-url <url>" help="Where Apple sends people back to, which only takes https: a tunnel to the web UI of the instance"

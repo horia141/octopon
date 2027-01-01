@@ -36,6 +36,10 @@ const config: CapacitorConfig = {
     Keyboard: {
       resize: KeyboardResize.Body,
     },
+    PushNotifications: {
+      // An iPhone shows nothing while the app is open, unless it is told to.
+      presentationOptions: ["banner", "list", "sound"],
+    },
     SocialLogin: {
       // What is left out is not built into the app.
       providers: { google: true, apple: true, facebook: false, twitter: false },

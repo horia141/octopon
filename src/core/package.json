@@ -7,6 +7,8 @@
   "description": "The TypeScript of the core, which the sites share",
   "license": "Elastic-2.0",
   "dependencies": {
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/push-notifications": "^8.1.4",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.4.0",

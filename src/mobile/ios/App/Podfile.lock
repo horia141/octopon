@@ -18,6 +18,8 @@ PODS:
     - Capacitor
   - CapacitorKeyboard (8.0.7):
     - Capacitor
+  - CapacitorPushNotifications (8.1.4):
+    - Capacitor
   - CapacitorSplashScreen (8.0.3):
     - Capacitor
   - CapgoCapacitorSocialLogin (8.7.13):
@@ -51,6 +53,7 @@ DEPENDENCIES:
   - "CapacitorCordova (from `../../../../node_modules/@capacitor/ios`)"
   - "CapacitorDevice (from `../../../../node_modules/@capacitor/device`)"
   - "CapacitorKeyboard (from `../../../../node_modules/@capacitor/keyboard`)"
+  - "CapacitorPushNotifications (from `../../../../node_modules/@capacitor/push-notifications`)"
   - "CapacitorSplashScreen (from `../../../../node_modules/@capacitor/splash-screen`)"
   - "CapgoCapacitorSocialLogin (from `../../../../node_modules/@capgo/capacitor-social-login`)"
 
@@ -75,6 +78,8 @@ EXTERNAL SOURCES:
     :path: "../../../../node_modules/@capacitor/device"
   CapacitorKeyboard:
     :path: "../../../../node_modules/@capacitor/keyboard"
+  CapacitorPushNotifications:
+    :path: "../../../../node_modules/@capacitor/push-notifications"
   CapacitorSplashScreen:
     :path: "../../../../node_modules/@capacitor/splash-screen"
   CapgoCapacitorSocialLogin:
@@ -87,6 +92,7 @@ SPEC CHECKSUMS:
   CapacitorCordova: 2fb63c8d99489b99c7ffd547d8ed2274a3ea47e1
   CapacitorDevice: 0f3df18c5063bc33a862a5babee17cf3a944b1a3
   CapacitorKeyboard: 086453e67426fb2d32af78ca45258a4bd5a50ad2
+  CapacitorPushNotifications: f4e3d7764e2a350cff4acb7f2b7d0eed72f30dd8
   CapacitorSplashScreen: 7459c1524e2509cb35d3f4a88bf74fb2c0791717
   CapgoCapacitorSocialLogin: 4ab0426e3775525baefbdd6446124bf7fdb82c30
   GoogleSignIn: 6833f07f101074e6d9f58b1ae0daad4b25ed0339
@@ -97,6 +103,6 @@ SPEC CHECKSUMS:
   PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
 
-PODFILE CHECKSUM: 076876413f867543a92be61f3a02204568cca859
+PODFILE CHECKSUM: 357859bb270d68df8f8d55711fb0681415bc051e
 
 COCOAPODS: 1.17.0

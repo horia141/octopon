@@ -17,7 +17,7 @@ components:
     connections: []
 
   core:
-    status: changing
+    status: built
     change: "0006"
     type: library
     path: src/core
@@ -118,7 +118,7 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: changing
+    status: built
     change: "0006"
     type: web-app
     path: src/webui
@@ -148,7 +148,7 @@ components:
     connections: []
 
   desktop:
-    status: changing
+    status: built
     change: "0006"
     type: desktop-app
     path: src/desktop
@@ -165,7 +165,7 @@ components:
         how: asks Apple where it gets notifications
 
   mobile:
-    status: changing
+    status: built
     change: "0006"
     type: mobile-app
     path: src/mobile

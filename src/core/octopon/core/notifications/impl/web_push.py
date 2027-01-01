@@ -1,4 +1,4 @@
-"""A notification sender that reaches browsers, through their push services."""
+"""Sends notifications to browsers, through their push services."""
 
 import json
 import logging
@@ -14,12 +14,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from jupiter.framework.errors import InputValidationError
 from jupiter.framework.time_provider import TimeProvider
+from octopon.core.notifications.impl.push_service import PushService
 from octopon.core.notifications.impl.web_push_key import WebPushKey
 from octopon.core.notifications.notification import Notification
-from octopon.core.notifications.notification_sender import NotificationSender
-from octopon.core.notifications.push_address import PushAddress
 from octopon.core.notifications.push_answer import PushAnswer
-from octopon.core.notifications.push_channel import PushChannel
 from octopon.core.notifications.web_push_subscription import WebPushSubscription
 
 LOGGER = logging.getLogger(__name__)
@@ -33,10 +31,9 @@ _SALT_LENGTH: Final[int] = 16
 _RECORD_SIZE: Final[int] = 4096
 # What ends the last record.
 _LAST_RECORD: Final[bytes] = b"\x02"
-_TIMEOUT: Final[httpx.Timeout] = httpx.Timeout(10.0)
 
 
-class WebPushNotificationSender(NotificationSender):
+class WebPush(PushService):
     """Sends notifications to browsers, through their push services.
 
     What it sends is encrypted for the browser, where the web UI reads it.
@@ -44,8 +41,6 @@ class WebPushNotificationSender(NotificationSender):
 
     _key: Final[WebPushKey]
     _contact: Final[str]
-    _time_provider: Final[TimeProvider]
-    _transport: Final[httpx.AsyncBaseTransport | None]
 
     def __init__(
         self,
@@ -55,33 +50,23 @@ class WebPushNotificationSender(NotificationSender):
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         """Constructor."""
+        super().__init__(time_provider, transport)
         self._key = key
         self._contact = contact
-        self._time_provider = time_provider
-        self._transport = transport
 
     @property
-    def channels(self) -> list[PushChannel]:
-        """Only this one."""
-        return [PushChannel.WEB_PUSH]
-
-    @property
-    def web_push_public_key(self) -> str | None:
+    def public_key(self) -> str:
         """What a browser subscribes with."""
         return self._key.public_key_base64url
 
-    async def send(
-        self, address: PushAddress, notification: Notification
-    ) -> PushAnswer:
+    async def send(self, target: str, notification: Notification) -> PushAnswer:
         """Send one to a browser."""
         try:
-            subscription = WebPushSubscription.from_json(address.target)
+            subscription = WebPushSubscription.from_json(target)
         except InputValidationError:
             # It was fine when we took it, so it is of a service we stopped knowing.
             return PushAnswer.DEVICE_GONE
 
-        now = int(self._time_provider.get_current_time().the_ts.timestamp())
-        seconds_left = int(notification.expires_at.the_ts.timestamp()) - now
         content = json.dumps(
             {
                 "title": notification.title,
@@ -97,11 +82,11 @@ class WebPushNotificationSender(NotificationSender):
             response = await self._post(
                 subscription.endpoint,
                 headers={
-                    "Authorization": self._authorization(subscription, now),
+                    "Authorization": self._authorization(subscription),
                     "Content-Encoding": "aes128gcm",
                     "Content-Type": "application/octet-stream",
                     # Past this the push service drops it.
-                    "TTL": str(max(seconds_left, 0)),
+                    "TTL": str(self._seconds_left(notification)),
                     # Somebody waits for it, so a phone that sleeps is woken up.
                     "Urgency": "high",
                 },
@@ -122,35 +107,13 @@ class WebPushNotificationSender(NotificationSender):
             LOGGER.error("%s refused a push with %d", host, response.status_code)
         return PushAnswer.TRY_AGAIN
 
-    async def _post(
-        self, url: str, *, headers: dict[str, str], content: bytes
-    ) -> httpx.Response:
-        """Post a push, and leave no trace of where to.
-
-        It goes straight on the transport, as a client logs every address that it calls,
-        and here the address is a secret. Nor is it to be logged from what this raises,
-        a `httpx.HTTPError`, which often has it.
-        """
-        async with self._transport or httpx.AsyncHTTPTransport() as transport:
-            response = await transport.handle_async_request(
-                httpx.Request(
-                    "POST",
-                    url,
-                    headers=headers,
-                    content=content,
-                    extensions={"timeout": _TIMEOUT.as_dict()},
-                )
-            )
-            await response.aread()
-            return response
-
-    def _authorization(self, subscription: WebPushSubscription, now: int) -> str:
+    def _authorization(self, subscription: WebPushSubscription) -> str:
         """Who we are, signed for the push service (RFC 8292)."""
         parts = urlsplit(subscription.endpoint)
         token = jwt.encode(
             {
                 "aud": f"{parts.scheme}://{parts.netloc}",
-                "exp": now + _SIGNED_FOR_SECONDS,
+                "exp": self._now() + _SIGNED_FOR_SECONDS,
                 "sub": self._contact,
             },
             self._key.private_key_pem,
