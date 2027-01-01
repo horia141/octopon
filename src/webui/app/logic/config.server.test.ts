@@ -20,6 +20,7 @@ describe("the config of the web UI", () => {
   beforeEach(() => {
     vi.stubEnv("WEBAPI_SERVER_HOST", "webapi");
     vi.stubEnv("WEBAPI_SERVER_PORT", "8104");
+    vi.stubEnv("WEBUI_URL", "https://app.example.com/");
     vi.stubEnv("SESSION_COOKIE_SECURE", "false");
   });
 
@@ -30,6 +31,7 @@ describe("the config of the web UI", () => {
   it("is read from its own file and the environment, and said", async () => {
     expect(await read(Env.LOCAL, "FAKEFAKE")).toEqual({
       webApiServerUrl: "http://webapi:8104",
+      webUiUrl: "https://app.example.com",
       sessionCookieSecure: false,
       sessionCookieSecret: "FAKEFAKE",
     });

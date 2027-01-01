@@ -29,3 +29,11 @@ def test_what_is_stored_is_read_less_strictly() -> None:
     """Or an account could not be loaded once the check gets stricter."""
     assert stored(EmailAddress("ada@example.com")) == "ada@example.com"
     assert read(EmailAddress, "k@k.k") == EmailAddress("k@k.k")
+
+
+def test_the_same_address_can_be_written_in_capitals() -> None:
+    """Which is how some people write theirs."""
+    ada = EmailAddress("ada@example.com")
+
+    assert ada.is_same_as(EmailAddress("Ada@Example.COM"))
+    assert not ada.is_same_as(EmailAddress("bob@example.com"))

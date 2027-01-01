@@ -115,4 +115,19 @@ describe("makeLeafErrorBoundary", () => {
       "/apps",
     );
   });
+
+  it("can be closed to an address that is made of the one it has", async () => {
+    show(
+      new Error("a bug"),
+      Env.PRODUCTION,
+      makeLeafErrorBoundary((params) => `/teams/${params.teamId ?? "none"}`, {
+        error: () => "Could not open it",
+      }),
+    );
+
+    expect(await screen.findByRole("link", { name: "Close" })).toHaveAttribute(
+      "href",
+      "/teams/none",
+    );
+  });
 });

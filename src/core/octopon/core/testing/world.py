@@ -85,6 +85,12 @@ from octopon.core.users.sub.email_verification.use_case.verify import (
     VerifyEmailVerificationAttemptUseCase,
 )
 from octopon.core.users.sub.organisation.name import OrganisationName
+from octopon.core.users.sub.organisation.sub.invite.note import InviteNote
+from octopon.core.users.sub.organisation.sub.invite.summary import InviteSummary
+from octopon.core.users.sub.organisation.sub.invite.use_case.create import (
+    CreateInviteArgs,
+    CreateInviteUseCase,
+)
 from octopon.core.users.sub.organisation.sub.membership.role import OrganisationRole
 from octopon.core.users.sub.organisation.sub.membership.root import Membership
 from octopon.core.users.sub.organisation.use_case.create import (
@@ -328,10 +334,10 @@ class World:
         organisation_ref_id: EntityId,
         user_ref_id: EntityId,
         role: OrganisationRole = OrganisationRole.MEMBER,
-    ) -> None:
-        """Put somebody in an organisation."""
+    ) -> EntityId:
+        """Put somebody in an organisation. Returns the id of their membership."""
         async with self.uow() as uow:
-            await uow.get_for(Membership).create(
+            membership = await uow.get_for(Membership).create(
                 Membership.new_membership(
                     self.domain_context(),
                     organisation_ref_id=organisation_ref_id,
@@ -339,6 +345,29 @@ class World:
                     role=role,
                 )
             )
+        return membership.ref_id
+
+    async def invite(
+        self,
+        organisation_ref_id: EntityId,
+        email_address: EmailAddress,
+        role: OrganisationRole = OrganisationRole.MEMBER,
+        *,
+        note: str | None = None,
+        as_user: EntityId | None = None,
+    ) -> InviteSummary:
+        """Invite somebody to an organisation, as its owner does."""
+        result = await self.execute(
+            CreateInviteUseCase,
+            CreateInviteArgs(
+                organisation_ref_id=organisation_ref_id,
+                email_address=email_address,
+                role=role,
+                note=None if note is None else InviteNote(note),
+            ),
+            as_user=as_user,
+        )
+        return result.new_invite
 
     @asynccontextmanager
     async def uow(self) -> AsyncIterator[DomainUnitOfWork]:

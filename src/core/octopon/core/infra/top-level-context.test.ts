@@ -9,7 +9,7 @@ describe("TopLevelInfoContext", () => {
     expect(
       renderHook(() => useContext(TopLevelInfoContext)).result.current,
     ).toEqual({
-      user: { name: "", email_address: "" },
+      user: { ref_id: "", name: "", email_address: "", timezone: "UTC" },
       organisations: [],
       organisation: null,
     });

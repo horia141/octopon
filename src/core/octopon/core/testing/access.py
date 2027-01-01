@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import Any, Final
 
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.errors import InputValidationError
 from jupiter.framework.use_case import UseCase
 from jupiter.framework.use_case_io import UseCaseArgsBase
 from octopon.core.common.email_address import EmailAddress
@@ -43,6 +44,52 @@ from octopon.core.users.sub.email_verification.verification_code_plain import (
     VerificationCodePlain,
 )
 from octopon.core.users.sub.organisation.name import OrganisationName
+from octopon.core.users.sub.organisation.sub.invite.summary import InviteSummary
+from octopon.core.users.sub.organisation.sub.invite.use_case.accept import (
+    AcceptInviteArgs,
+    AcceptInviteUseCase,
+)
+from octopon.core.users.sub.organisation.sub.invite.use_case.create import (
+    CreateInviteArgs,
+    CreateInviteUseCase,
+)
+from octopon.core.users.sub.organisation.sub.invite.use_case.find import (
+    FindInvitesArgs,
+    FindInvitesUseCase,
+)
+from octopon.core.users.sub.organisation.sub.invite.use_case.load import (
+    LoadInviteArgs,
+    LoadInviteUseCase,
+)
+from octopon.core.users.sub.organisation.sub.invite.use_case.open import (
+    OpenInviteArgs,
+    OpenInviteUseCase,
+)
+from octopon.core.users.sub.organisation.sub.invite.use_case.revoke import (
+    RevokeInviteArgs,
+    RevokeInviteUseCase,
+)
+from octopon.core.users.sub.organisation.sub.membership.role import OrganisationRole
+from octopon.core.users.sub.organisation.sub.membership.use_case.change_role import (
+    ChangeMemberRoleArgs,
+    ChangeMemberRoleUseCase,
+)
+from octopon.core.users.sub.organisation.sub.membership.use_case.find import (
+    FindMembersArgs,
+    FindMembersUseCase,
+)
+from octopon.core.users.sub.organisation.sub.membership.use_case.leave import (
+    LeaveOrganisationArgs,
+    LeaveOrganisationUseCase,
+)
+from octopon.core.users.sub.organisation.sub.membership.use_case.load import (
+    LoadMemberArgs,
+    LoadMemberUseCase,
+)
+from octopon.core.users.sub.organisation.sub.membership.use_case.remove import (
+    RemoveMemberArgs,
+    RemoveMemberUseCase,
+)
 from octopon.core.users.sub.organisation.use_case.create import (
     CreateOrganisationArgs,
     CreateOrganisationUseCase,
@@ -83,12 +130,23 @@ AN_OWNER: Final[frozenset[Who]] = frozenset({Who.OWNER})
 
 
 @dataclass(frozen=True)
+class Scene:
+    """What there is to ask about: an organisation, and what is in it."""
+
+    organisation: EntityId
+    # Somebody in it who tries nothing.
+    member: EntityId
+    # One for an address that nobody has.
+    invite: InviteSummary
+
+
+@dataclass(frozen=True)
 class Access:
     """Who may use a use case, and how to try it."""
 
     who: frozenset[Who]
-    # What to ask for, given who asks and the organisation to ask it about.
-    args: Callable[[Who, EntityId], UseCaseArgsBase]
+    # What to ask for, given who asks and what there is to ask about.
+    args: Callable[[Who, Scene], UseCaseArgsBase]
     # What stops the try once they were let in, for what cannot work for just anybody.
     then: type[Exception] | None = None
 
@@ -99,11 +157,11 @@ ACCESS: Final[
     Mapping[type[UseCase[Any, Any, Any, Any, Any, Any, Any]], Access]  # type: ignore[explicit-any]
 ] = {
     # Health.
-    HealthCheckUseCase: Access(ANYBODY, lambda _who, _organisation: HealthCheckArgs()),
+    HealthCheckUseCase: Access(ANYBODY, lambda _who, _scene: HealthCheckArgs()),
     # Accounts.
     InitCreateUserLocalUseCase: Access(
         ANYBODY,
-        lambda who, _organisation: InitCreateUserLocalArgs(
+        lambda who, _scene: InitCreateUserLocalArgs(
             user_email_address=EmailAddress(f"new-{who}@example.com"),
             user_name=UserName("Somebody"),
             user_timezone=Timezone("Europe/London"),
@@ -112,18 +170,18 @@ ACCESS: Final[
         ),
     ),
     LoadTopLevelInfoUseCase: Access(
-        ANYBODY, lambda _who, _organisation: LoadTopLevelInfoArgs()
+        ANYBODY, lambda _who, _scene: LoadTopLevelInfoArgs()
     ),
     LoginLocalUseCase: Access(
         ANYBODY,
-        lambda _who, _organisation: LoginLocalArgs(
+        lambda _who, _scene: LoginLocalArgs(
             email_address=DEFAULT_EMAIL_ADDRESS,
             password=PasswordPlain(DEFAULT_PASSWORD),
         ),
     ),
     ResetPasswordUseCase: Access(
         ANYBODY,
-        lambda _who, _organisation: ResetPasswordArgs(
+        lambda _who, _scene: ResetPasswordArgs(
             email_address=DEFAULT_EMAIL_ADDRESS,
             recovery_token=RecoveryTokenPlain.new_recovery_token(),
             new_password=_NEW_PASSWORD,
@@ -133,12 +191,12 @@ ACCESS: Final[
     ),
     CreateEmailVerificationAttemptUseCase: Access(
         A_USER,
-        lambda _who, _organisation: CreateEmailVerificationAttemptArgs(),
+        lambda _who, _scene: CreateEmailVerificationAttemptArgs(),
         then=UserEmailAlreadyVerifiedError,
     ),
     VerifyEmailVerificationAttemptUseCase: Access(
         A_USER,
-        lambda _who, _organisation: VerifyEmailVerificationAttemptArgs(
+        lambda _who, _scene: VerifyEmailVerificationAttemptArgs(
             code=VerificationCodePlain("123456")
         ),
         then=UserEmailAlreadyVerifiedError,
@@ -146,17 +204,84 @@ ACCESS: Final[
     # Organisations.
     CreateOrganisationUseCase: Access(
         A_USER,
-        lambda _who, _organisation: CreateOrganisationArgs(
-            name=OrganisationName("Another")
-        ),
+        lambda _who, _scene: CreateOrganisationArgs(name=OrganisationName("Another")),
     ),
     FindOrganisationsUseCase: Access(
-        A_USER, lambda _who, _organisation: FindOrganisationsArgs()
+        A_USER, lambda _who, _scene: FindOrganisationsArgs()
     ),
     LoadOrganisationUseCase: Access(
         A_MEMBER,
-        lambda _who, organisation: LoadOrganisationArgs(
-            organisation_ref_id=organisation
+        lambda _who, scene: LoadOrganisationArgs(
+            organisation_ref_id=scene.organisation
         ),
+    ),
+    # Members.
+    FindMembersUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: FindMembersArgs(organisation_ref_id=scene.organisation),
+    ),
+    LoadMemberUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: LoadMemberArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.member
+        ),
+    ),
+    ChangeMemberRoleUseCase: Access(
+        AN_OWNER,
+        lambda _who, scene: ChangeMemberRoleArgs(
+            organisation_ref_id=scene.organisation,
+            ref_id=scene.member,
+            role=OrganisationRole.MEMBER,
+        ),
+    ),
+    RemoveMemberUseCase: Access(
+        AN_OWNER,
+        lambda _who, scene: RemoveMemberArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.member
+        ),
+    ),
+    LeaveOrganisationUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: LeaveOrganisationArgs(
+            organisation_ref_id=scene.organisation
+        ),
+        # The only owner.
+        then=InputValidationError,
+    ),
+    # Invites.
+    CreateInviteUseCase: Access(
+        AN_OWNER,
+        lambda _who, scene: CreateInviteArgs(
+            organisation_ref_id=scene.organisation,
+            email_address=EmailAddress("another@example.com"),
+            role=OrganisationRole.MEMBER,
+            note=None,
+        ),
+    ),
+    FindInvitesUseCase: Access(
+        AN_OWNER,
+        lambda _who, scene: FindInvitesArgs(organisation_ref_id=scene.organisation),
+    ),
+    LoadInviteUseCase: Access(
+        AN_OWNER,
+        lambda _who, scene: LoadInviteArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.invite.ref_id
+        ),
+    ),
+    RevokeInviteUseCase: Access(
+        AN_OWNER,
+        lambda _who, scene: RevokeInviteArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.invite.ref_id
+        ),
+    ),
+    OpenInviteUseCase: Access(
+        ANYBODY,
+        lambda _who, scene: OpenInviteArgs(external_id=scene.invite.external_id),
+    ),
+    AcceptInviteUseCase: Access(
+        A_USER,
+        lambda _who, scene: AcceptInviteArgs(external_id=scene.invite.external_id),
+        # It is for another address than theirs.
+        then=InputValidationError,
     ),
 }

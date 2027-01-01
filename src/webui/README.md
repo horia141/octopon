@@ -1,7 +1,8 @@
 # The web UI
 
 The app that people use in the browser. So far they can sign up, sign in and out, replace a
-forgotten password, create organisations and switch between them.
+forgotten password, create organisations, switch between them, and
+invite others.
 
 It is made with [React Router](https://reactrouter.com). The server of the site makes each page, and
 calls the [web API](../webapi/srv/README.md) for it, with the
@@ -13,6 +14,8 @@ calls the [web API](../webapi/srv/README.md) for it, with the
 - `app/sessions.ts` has the session of whoever is signed in, which is a signed cookie. A page that is
   for them asks for `getLoggedInApiClient`, which sends anybody else to sign in.
 - The pages for people who are not signed in are in `app/routes/app/lifecycle`.
+- An invite is used on `app/routes/app/lifecycle/invite/$inviteId.tsx`. The pages on the way there,
+  such as the one to sign in, have it in their address as `?invite=`, and go on with it.
 - The pages for people who are signed in are inside of `app/routes/app/signed-in.tsx`, which has the
   menu. Those of an organisation are in `app/routes/app/organisations/$organisationId`.
 - `/healthz` says that the process is up.

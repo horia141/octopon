@@ -35,6 +35,8 @@ vi.mock("~/logic/config.server", () => ({
 }));
 
 const PATH = "/app/lifecycle/login/local/login";
+const INVITE = "6f1c1c57-9d1a-4b57-8f0e-0f6f3f0a1b2c";
+const INVITE_PAGE = `/app/lifecycle/invite/${INVITE}`;
 const FORM = { emailAddress: "ada@example.com", password: "secret" };
 
 describe("signing in", () => {
@@ -49,7 +51,7 @@ describe("signing in", () => {
   it("shows the form to anybody else", async () => {
     apiClient.useCase.loadTopLevelInfo.mockResolvedValue({ user: null });
 
-    expect(await page.loader(loaderArgs(PATH))).toBeNull();
+    expect(await page.loader(loaderArgs(PATH))).toEqual({ inviteId: null });
   });
 
   it("signs them in and goes to the app", async () => {
@@ -66,6 +68,19 @@ describe("signing in", () => {
     expect(session?.get(AUTH_TOKEN_NAME)).toBe("t");
   });
 
+  it("goes back to the invite that they came from", async () => {
+    apiClient.useCase.loginLocal.mockResolvedValue({ auth_token_ext: "t" });
+    apiClient.useCase.loadTopLevelInfo.mockResolvedValue({
+      user: { ref_id: "1" },
+    } as never);
+    const path = `${PATH}?invite=${INVITE}`;
+
+    expect(locationOf(await page.action(actionArgs(path, FORM)))).toBe(
+      INVITE_PAGE,
+    );
+    expect(locationOf(await page.loader(loaderArgs(path)))).toBe(INVITE_PAGE);
+  });
+
   it("says what the server refused", async () => {
     apiClient.useCase.loginLocal.mockRejectedValue(
       makeApiError(422, validationErrorBody(null, "Wrong")),
@@ -80,9 +95,24 @@ describe("signing in", () => {
 });
 
 describe("signing in, shown", () => {
+  it.each([
+    [null, "/app/lifecycle/init/local/create-user"],
+    [INVITE, INVITE_PAGE],
+  ])("with the invite %s signing up is at %s", async (inviteId, to) => {
+    renderRoute(page, { path: PATH, loaderData: { inviteId } });
+
+    expect(
+      await screen.findByRole("link", { name: "Sign up" }),
+    ).toHaveAttribute("href", to);
+  });
+
   it("posts what is filled in", async () => {
     const posts = recordPosts();
-    const { user } = renderRoute(page, { path: PATH, action: posts.action });
+    const { user } = renderRoute(page, {
+      path: PATH,
+      loaderData: { inviteId: null },
+      action: posts.action,
+    });
 
     await screen.findByLabelText("Email address");
     for (const [label, value] of [
@@ -105,6 +135,7 @@ describe("signing in, shown", () => {
   it("says what is wrong with what was filled in", async () => {
     const { user } = renderRoute(page, {
       path: PATH,
+      loaderData: { inviteId: null },
       action: recordPosts({
         theType: "some-error-no-data",
         globalError: "Something is off.",

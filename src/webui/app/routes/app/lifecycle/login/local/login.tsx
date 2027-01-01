@@ -18,8 +18,18 @@ import { Title } from "@octopon/core/infra/component/title";
 import { handleActionApiError } from "@octopon/core/infra/errors.server";
 import { AUTH_TOKEN_NAME } from "@octopon/core/infra/names";
 import { Password } from "@octopon/core/users/component/password";
+import {
+  afterTheWay,
+  inviteOnTheWay,
+  invitePath,
+} from "@octopon/core/users/sub/organisation/sub/invite/link";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { redirectDocument, useActionData, useNavigation } from "react-router";
+import {
+  redirectDocument,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+} from "react-router";
 import { z } from "zod";
 import { parseForm } from "zodix";
 
@@ -33,11 +43,12 @@ const LoginFormSchema = z.object({
 export async function loader({ request }: LoaderFunctionArgs) {
   const apiClient = await getGuestApiClient(request);
   const result = await apiClient.useCase.loadTopLevelInfo({});
+  const inviteId = inviteOnTheWay(request.url);
   if (result.user) {
-    return redirectDocument("/app");
+    return redirectDocument(afterTheWay(inviteId));
   }
 
-  return null;
+  return { inviteId };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -53,7 +64,7 @@ export async function action({ request }: ActionFunctionArgs) {
 
     session.set(AUTH_TOKEN_NAME, result.auth_token_ext);
 
-    return redirectDocument("/app", {
+    return redirectDocument(afterTheWay(inviteOnTheWay(request.url)), {
       headers: { "Set-Cookie": await commitSession(session) },
     });
   } catch (error) {
@@ -62,6 +73,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Login() {
+  const { inviteId } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const inputsEnabled = navigation.state === "idle";
@@ -89,7 +101,10 @@ export default function Login() {
                 }),
                 NavSingle({
                   text: "Sign up",
-                  link: "/app/lifecycle/init/local/create-user",
+                  link:
+                    inviteId === null
+                      ? "/app/lifecycle/init/local/create-user"
+                      : invitePath(inviteId),
                 }),
                 NavSingle({
                   text: "Reset password",

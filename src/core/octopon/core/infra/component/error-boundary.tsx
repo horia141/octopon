@@ -2,7 +2,8 @@ import { Alert, AlertTitle, Box } from "@mui/material";
 import { Env } from "@octopon/webapi-client";
 import { StatusCodes } from "http-status-codes";
 import { useContext } from "react";
-import { isRouteErrorResponse, useRouteError } from "react-router";
+import type { Params } from "react-router";
+import { isRouteErrorResponse, useParams, useRouteError } from "react-router";
 
 import { GlobalPropertiesContext } from "#/core/config-client";
 import { EntityPanel } from "#/core/infra/component/layout/entity-panel";
@@ -141,17 +142,22 @@ export function makeTrunkErrorBoundary(title: string, labelsFor: ErrorLabels) {
 
 /** What shows instead of what was opened from a list, which stays beside it. */
 export function makeLeafErrorBoundary(
-  returnLocation: string,
+  returnLocation: string | ((params: Params) => string),
   labelsFor: ErrorLabels,
 ) {
   function ErrorBoundary() {
+    const params = useParams();
     return (
       <EntityPanel
         kind="leaf"
         key="error"
         fakeKey="error"
         inputsEnabled={true}
-        returnLocation={returnLocation}
+        returnLocation={
+          typeof returnLocation === "string"
+            ? returnLocation
+            : returnLocation(params)
+        }
       >
         <ErrorAlert labelsFor={labelsFor} />
       </EntityPanel>

@@ -10,6 +10,7 @@ from jupiter.framework.entity import (
     ParentLink,
     create_entity_action,
     entity,
+    update_entity_action,
 )
 from octopon.core.users.sub.organisation.sub.membership.role import OrganisationRole
 
@@ -40,3 +41,8 @@ class Membership(LeafSupportEntity):
             user_ref_id=user_ref_id,
             role=role,
         )
+
+    @update_entity_action
+    def change_role(self, ctx: DomainContext, role: OrganisationRole) -> "Membership":
+        """Change what they may do there."""
+        return self._new_version(ctx, role=role)

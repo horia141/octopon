@@ -30,3 +30,8 @@ export function extractOrganisationFromPath(path: string): string | null {
 export function organisationHome(refId: string): string {
   return `/app/organisations/${refId}/apps`;
 }
+
+/** Who is in an organisation, and who is invited. */
+export function organisationMembers(refId: string): string {
+  return `/app/organisations/${refId}/members`;
+}

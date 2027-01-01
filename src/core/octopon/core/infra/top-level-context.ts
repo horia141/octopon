@@ -12,7 +12,7 @@ export interface OwnOrganisation extends Pick<Organisation, "ref_id" | "name"> {
 
 /** What every page needs to know when somebody is signed in. */
 export interface TopLevelInfo {
-  user: Pick<User, "name" | "email_address">;
+  user: Pick<User, "ref_id" | "name" | "email_address" | "timezone">;
   /** All that they are in, by name. */
   organisations: readonly OwnOrganisation[];
   /** The one that the menu is of: the one the page is in, or the last one. */
@@ -20,7 +20,7 @@ export interface TopLevelInfo {
 }
 
 export const TopLevelInfoContext = createContext<TopLevelInfo>({
-  user: { name: "", email_address: "" },
+  user: { ref_id: "", name: "", email_address: "", timezone: "UTC" },
   organisations: [],
   organisation: null,
 });

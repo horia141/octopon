@@ -88,6 +88,7 @@ module.exports = {
       folder: "src/webui",
       variables: {
         PORT: env.WEBUI_PORT,
+        WEBUI_URL: `http://127.0.0.1:${env.WEBUI_PORT}`,
         WEBAPI_SERVER_HOST: "127.0.0.1",
         WEBAPI_SERVER_PORT: env.WEBAPI_PORT,
       },

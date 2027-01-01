@@ -1,0 +1,11 @@
+"""Why something was archived."""
+
+from jupiter.framework.value import EnumValue, enum_value
+
+
+@enum_value
+class OctoponArchivalReason(EnumValue):
+    """Why something was archived."""
+
+    # Somebody asked for it.
+    USER = "user"

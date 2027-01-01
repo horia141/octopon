@@ -27,6 +27,11 @@ import {
 import { SmartAppBar } from "@octopon/core/infra/component/smart-appbar";
 import { Title } from "@octopon/core/infra/component/title";
 import { handleActionApiError } from "@octopon/core/infra/errors.server";
+import { organisationHome } from "@octopon/core/infra/routes";
+import {
+  afterTheWay,
+  inviteOnTheWay,
+} from "@octopon/core/users/sub/organisation/sub/invite/link";
 import { ApiError } from "@octopon/webapi-client";
 import { StatusCodes } from "http-status-codes";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
@@ -39,7 +44,8 @@ import {
 import { z } from "zod";
 import { parseForm } from "zodix";
 
-import { logoutAndRedirectToLogin } from "~/routes/app/lifecycle/logout.server";
+import { joinAfterSigningUp } from "~/routes/app/lifecycle/invite/join.server";
+import { logoutAndRedirect } from "~/routes/app/lifecycle/logout.server";
 
 const VerifyEmailFormSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("verify"), code: z.string() }),
@@ -57,10 +63,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const { user } = await apiClient.useCase.loadTopLevelInfo({});
   if (!user) {
     // Their session has expired, or their account is gone.
-    throw await logoutAndRedirectToLogin(request);
+    throw await logoutAndRedirect(request);
   }
   if (user.verified) {
-    throw redirectDocument("/app");
+    throw redirectDocument(afterTheWay(inviteOnTheWay(request.url)));
   }
 
   return { emailAddress: user.email_address };
@@ -74,7 +80,7 @@ export async function action({ request }: ActionFunctionArgs) {
     switch (form.intent) {
       case "sign-out":
         // The way out for whoever mistyped their address, and gets no code.
-        return await logoutAndRedirectToLogin(request);
+        return await logoutAndRedirect(request);
 
       case "resend":
         await apiClient.useCase.createEmailVerificationAttempt({});
@@ -86,7 +92,16 @@ export async function action({ request }: ActionFunctionArgs) {
         });
 
         if (result.verified) {
-          return redirectDocument("/app");
+          const inviteId = inviteOnTheWay(request.url);
+          const organisationId =
+            inviteId === null
+              ? null
+              : await joinAfterSigningUp(apiClient, inviteId);
+          return redirectDocument(
+            organisationId === null
+              ? afterTheWay(inviteId)
+              : organisationHome(organisationId),
+          );
         }
 
         if (result.needs_new_code) {
@@ -105,7 +120,7 @@ export async function action({ request }: ActionFunctionArgs) {
     if (error instanceof ApiError) {
       switch (error.status) {
         case StatusCodes.UNAUTHORIZED:
-          return await logoutAndRedirectToLogin(request);
+          return await logoutAndRedirect(request);
 
         case StatusCodes.TOO_MANY_REQUESTS:
           return {

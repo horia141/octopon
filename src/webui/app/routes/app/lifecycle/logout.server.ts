@@ -2,11 +2,13 @@ import { redirectDocument } from "react-router";
 
 import { destroySession, getSession } from "~/sessions";
 
-/** Ends the session of whoever is signed in, and sends them to sign in. */
-export async function logoutAndRedirectToLogin(request: Request) {
+const LOGIN_PATH = "/app/lifecycle/login/local/login";
+
+/** Ends the session of whoever is signed in, and sends them to sign in, unless told otherwise. */
+export async function logoutAndRedirect(request: Request, to = LOGIN_PATH) {
   const session = await getSession(request.headers.get("Cookie"));
 
-  return redirectDocument("/app/lifecycle/login/local/login", {
+  return redirectDocument(to, {
     headers: { "Set-Cookie": await destroySession(session) },
   });
 }

@@ -17,6 +17,24 @@ export default [
         [
           index("routes/app/organisations/$organisationId/index.tsx"),
           route("apps", "routes/app/organisations/$organisationId/apps.tsx"),
+          route(
+            "members",
+            "routes/app/organisations/$organisationId/members.tsx",
+            [
+              route(
+                "invite",
+                "routes/app/organisations/$organisationId/members/invite.tsx",
+              ),
+              route(
+                "invites/:inviteId",
+                "routes/app/organisations/$organisationId/members/invites/$inviteId.tsx",
+              ),
+              route(
+                ":memberId",
+                "routes/app/organisations/$organisationId/members/$memberId.tsx",
+              ),
+            ],
+          ),
         ],
       ),
     ]),
@@ -29,6 +47,7 @@ export default [
         "init/local/create-user",
         "routes/app/lifecycle/init/local/create-user.tsx",
       ),
+      route("invite/:inviteId", "routes/app/lifecycle/invite/$inviteId.tsx"),
       route("login/local/login", "routes/app/lifecycle/login/local/login.tsx"),
       route("logout", "routes/app/lifecycle/logout.tsx"),
       route(

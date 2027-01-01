@@ -14,9 +14,14 @@ from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.trace_id import TraceId
 from jupiter.framework.component_properties import ComponentProperties
 from jupiter.framework.context import DomainContext
+from jupiter.framework.entity import CrownEntity
 from jupiter.framework.global_properties import GlobalProperties
 from jupiter.framework.ports import DomainPorts
-from jupiter.framework.storage.repository import DomainStorageEngine
+from jupiter.framework.storage.repository import (
+    DomainStorageEngine,
+    DomainUnitOfWork,
+    EntityNotFoundError,
+)
 from jupiter.framework.telemetry.log_context import LogIdentity
 from jupiter.framework.use_case import (
     BackgroundMutationContext,
@@ -248,6 +253,7 @@ class OctoponOrganisationArgs(UseCaseArgsBase):
 
 
 _OrganisationArgsT = TypeVar("_OrganisationArgsT", bound=OctoponOrganisationArgs)
+_InOrganisationT = TypeVar("_InOrganisationT", bound=CrownEntity)
 
 
 def _first_unmet(
@@ -568,6 +574,28 @@ class _AboutAnOrganisation:
         use_case = copy.copy(self)
         use_case._organisation_ref_id = args.organisation_ref_id
         return use_case
+
+    async def _load_in_organisation(
+        self,
+        uow: DomainUnitOfWork,
+        entity_type: type[_InOrganisationT],
+        ref_id: EntityId,
+    ) -> _InOrganisationT:
+        """Something that belongs to the organisation, archived or not.
+
+        What belongs to another one does not exist, as far as anybody here may
+        know. So this is how to load what a request has the id of.
+        """
+        found = await uow.get_for(entity_type).find_all_generic(
+            parent_ref_id=self._organisation_ref_id,
+            allow_archived=True,
+            ref_id=[ref_id],
+        )
+        if not found:
+            raise EntityNotFoundError(
+                f"{entity_type.__name__} with id {ref_id} does not exist"
+            )
+        return found[0]
 
 
 class OctoponOrganisationMutationUseCase(

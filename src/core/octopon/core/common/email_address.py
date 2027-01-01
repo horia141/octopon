@@ -26,6 +26,10 @@ class EmailAddress(AtomicValue[str]):
         """Transform this to a string version."""
         return self.the_address
 
+    def is_same_as(self, other: "EmailAddress") -> bool:
+        """Whether mail to both gets to the same person, in capitals or not."""
+        return self.the_address.lower() == other.the_address.lower()
+
 
 class EmailAddressDatabaseEncoder(PrimitiveAtomicValueDatabaseEncoder[EmailAddress]):
     """Encode to a database primitive."""
