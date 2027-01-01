@@ -31,6 +31,7 @@ export type { AppVersion } from './models/AppVersion';
 export type { ArchiveAppArgs } from './models/ArchiveAppArgs';
 export type { AuthTokenExt } from './models/AuthTokenExt';
 export type { ChangeMemberRoleArgs } from './models/ChangeMemberRoleArgs';
+export type { ClearAbandonedUsersArgs } from './models/ClearAbandonedUsersArgs';
 export type { CloseAccountArgs } from './models/CloseAccountArgs';
 export { ColorScheme } from './models/ColorScheme';
 export type { CreateAppArgs } from './models/CreateAppArgs';

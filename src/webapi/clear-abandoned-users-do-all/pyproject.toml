@@ -1,0 +1,22 @@
+[project]
+name = "octopon-webapi-clear-abandoned-users-do-all"
+version = "0.1.0"
+description = "The program that deletes the accounts whose address was never verified"
+requires-python = ">=3.13,<4"
+readme = "README.md"
+license = "Elastic-2.0"
+dependencies = ["octopon-core", "jupiter-framework", "rich>=15.0.0,<16"]
+
+[project.urls]
+Repository = "https://github.com/horia141/octopon"
+
+[tool.uv.sources]
+octopon-core = { workspace = true }
+jupiter-framework = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+include = ["octopon"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

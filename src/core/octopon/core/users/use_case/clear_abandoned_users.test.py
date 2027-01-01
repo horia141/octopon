@@ -1,0 +1,167 @@
+"""Tests for deleting the accounts whose email address was never verified."""
+
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+
+import pytest
+from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.storage.repository import DomainUnitOfWork
+from octopon.core.archival_reason import OctoponArchivalReason
+from octopon.core.backend_blend import OctoponEmailVerificationStrategy
+from octopon.core.common.email_address import EmailAddress
+from octopon.core.testing.config import make_global_properties
+from octopon.core.testing.world import MakeWorld, World
+from octopon.core.users.root import User, UserAlreadyExistsButIsArchivedError
+from octopon.core.users.service.close_user_account import CloseUserAccountService
+from octopon.core.users.sub.email_verification.use_case.create import (
+    CreateEmailVerificationAttemptArgs,
+    CreateEmailVerificationAttemptUseCase,
+)
+from octopon.core.users.sub.email_verification.use_case.verify import (
+    VerifyEmailVerificationAttemptArgs,
+    VerifyEmailVerificationAttemptUseCase,
+)
+from octopon.core.users.use_case.clear_abandoned_users import (
+    ClearAbandonedUsersArgs,
+    ClearAbandonedUsersUseCase,
+)
+
+_VERIFYING = make_global_properties(
+    email_verification_strategy=OctoponEmailVerificationStrategy.VERIFY
+)
+_BOB = EmailAddress("bob@example.com")
+_CAROL = EmailAddress("carol@example.com")
+
+
+async def _clear(world: World) -> None:
+    await world.execute(ClearAbandonedUsersUseCase, ClearAbandonedUsersArgs())
+
+
+async def _users(world: World) -> set[EntityId]:
+    """Everybody there is, closed accounts too."""
+    async with world.uow() as uow:
+        users = await uow.get_for(User).find_all(allow_archived=True)
+    return {user.ref_id for user in users}
+
+
+async def test_who_did_not_verify_their_address_in_7_days_is_deleted(
+    make_world: MakeWorld,
+) -> None:
+    """Not a minute earlier, and nobody who did verify it, however long ago."""
+    async with make_world(global_properties=_VERIFYING) as world:
+        everybody_else = await _users(world)
+        bob = await world.sign_up(_BOB, verify=False)
+
+        world.time.advance(days=7, minutes=-1)
+        await _clear(world)
+        assert await _users(world) == {*everybody_else, bob}
+
+        world.time.advance(minutes=1)
+        await _clear(world)
+        assert await _users(world) == everybody_else
+
+
+async def test_the_address_can_sign_up_again(make_world: MakeWorld) -> None:
+    """As if nobody ever had."""
+    async with make_world(global_properties=_VERIFYING) as world:
+        bob = await world.sign_up(_BOB, verify=False)
+        world.time.advance(days=7)
+        await _clear(world)
+
+        assert await world.sign_up(_BOB) != bob
+
+
+async def test_a_closed_account_stays_closed(make_world: MakeWorld) -> None:
+    """Its address cannot sign up again, verified or not."""
+    async with make_world(global_properties=_VERIFYING) as world:
+        bob = await world.sign_up(_BOB, verify=False)
+        async with world.uow() as uow:
+            await CloseUserAccountService().do_it(
+                world.domain_context(), uow, bob, OctoponArchivalReason.ADMIN
+            )
+        world.time.advance(days=7)
+
+        await _clear(world)
+
+        with pytest.raises(UserAlreadyExistsButIsArchivedError):
+            await world.sign_up(_BOB)
+
+
+async def test_an_admin_is_not_deleted(make_world: MakeWorld) -> None:
+    """The first user is one, before they verify their address."""
+    async with make_world(bare=True, global_properties=_VERIFYING) as world:
+        first = await world.sign_up(_BOB, verify=False)
+        await world.sign_up(_CAROL, verify=False)
+        world.time.advance(days=7)
+
+        await _clear(world)
+
+        assert await _users(world) == {first}
+
+
+async def test_one_who_cannot_be_deleted_does_not_keep_the_others(
+    make_world: MakeWorld, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The log says why. Here it is a membership, which needs a verified address."""
+    async with make_world(global_properties=_VERIFYING) as world:
+        organisation = await world.create_organisation()
+        bob = await world.sign_up(_BOB, verify=False)
+        carol = await world.sign_up(_CAROL, verify=False)
+        await world.add_member(organisation, bob)
+        world.time.advance(days=7)
+
+        await _clear(world)
+
+        left = await _users(world)
+        assert bob in left
+        assert carol not in left
+        assert f"Could not delete the user {bob}" in caplog.text
+
+
+async def test_who_verifies_their_address_meanwhile_is_kept(
+    make_world: MakeWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After it was seen who is to be deleted, and before they are."""
+    async with make_world(global_properties=_VERIFYING) as world:
+        bob = await world.sign_up(_BOB, verify=False)
+        # The code is good for less than what is left.
+        world.time.advance(days=7, minutes=-1)
+        await world.execute(
+            CreateEmailVerificationAttemptUseCase,
+            CreateEmailVerificationAttemptArgs(),
+            as_user=bob,
+        )
+        world.time.advance(minutes=1)
+
+        async def verify() -> None:
+            await world.execute(
+                VerifyEmailVerificationAttemptUseCase,
+                VerifyEmailVerificationAttemptArgs(
+                    code=world.email_sender.last_code_to(_BOB)
+                ),
+                as_user=bob,
+            )
+
+        _after_the_next_unit_of_work(world, monkeypatch, verify)
+        await _clear(world)
+
+        async with world.uow() as uow:
+            assert (await uow.get_for(User).load_by_id(bob)).verified
+
+
+def _after_the_next_unit_of_work(
+    world: World,
+    monkeypatch: pytest.MonkeyPatch,
+    happens: Callable[[], Awaitable[None]],
+) -> None:
+    """Has this happen right after the next thing that anybody does in the world."""
+    engine = world.ports.domain_storage_engine
+
+    @asynccontextmanager
+    async def get_unit_of_work() -> AsyncIterator[DomainUnitOfWork]:
+        monkeypatch.undo()
+        async with engine.get_unit_of_work() as uow:
+            yield uow
+        await happens()
+
+    monkeypatch.setattr(engine, "get_unit_of_work", get_unit_of_work)

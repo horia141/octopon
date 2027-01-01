@@ -21,6 +21,7 @@ from repository import ROOT, repo_files
 _FRAMEWORK = "src/alib/py/framework"
 _CORE = "src/core"
 _WEBAPI = "src/webapi/srv"
+_WEBAPI_CLEAR_ABANDONED_USERS = "src/webapi/clear-abandoned-users-do-all"
 _ITESTS = "itests"
 
 _FILES = ("src/*.py", f"{_ITESTS}/*.py")
@@ -30,6 +31,7 @@ _PACKAGES: dict[str, set[str]] = {
     _FRAMEWORK: set(),
     _CORE: {_FRAMEWORK},
     _WEBAPI: {_FRAMEWORK, _CORE},
+    _WEBAPI_CLEAR_ABANDONED_USERS: {_FRAMEWORK, _CORE},
     _ITESTS: set(),
 }
 
