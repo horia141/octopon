@@ -9,6 +9,8 @@ is better said in words.
 browser ── webui ── webapi-client ── webapi ── core ── Postgres
                                                 │
                                             framework
+desktop ── webui
+mobile ─── webui
 browser ── landing
 ```
 
@@ -16,6 +18,8 @@ browser ── landing
   other only through their public interfaces.
 - A job that runs by the clock is a program of its own, which does its work and stops. pm2 starts
   it on a developer's machine.
+- The desktop and mobile apps are wrappers around the web UI, and have only the pages for when it is not
+  there. Those are in `shell`, which both build from.
 - The framework never names or imports anything of ThoughtForge.
 
 ## Development

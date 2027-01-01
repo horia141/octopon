@@ -4,8 +4,9 @@ ThoughtForge can be opened as a program of its own on a Mac, and as an app on iP
 Android. Each is a thin wrapper around the web UI, with Electron and Capacitor, as in Thrive. All that
 a wrapper has of its own is a page for while it loads, and one for when it cannot.
 
-ThoughtForge is not hosted yet, so this is for the machine of a developer: a task starts each one, and it
-opens an instance that runs there. Nothing is packaged or put in a store.
+They are to be in the stores soon, so signing in with Google and Apple and notifications work in them, and
+not only in a browser. This change does not package them yet: a task starts each one, and it opens an
+instance that runs on the machine of a developer.
 
 "App" already means something in ThoughtForge: what people build with it. So these are always the
 desktop app and the mobile app, and "app" alone never means them.
@@ -23,15 +24,27 @@ desktop app and the mobile app, and "app" alone never means them.
 - On a phone, one screen shows at a time, and on a tablet and a computer the columns are side by side, as
   in a browser. Nothing is under the notch or the bars of the phone. The back button of Android goes
   back a page, and out of ThoughtForge from the first one.
-- Signing in with Google and Apple works in the desktop app. The mobile app does not offer it: there
-  somebody needs a password, which they can add to their account.
-- Neither can get notifications yet. Where these are turned on, it says so.
+- Signing in with Google and Apple, and connecting them to an account, work in both. The mobile app asks
+  through the phone, without a page of theirs. On Android it offers only Google, as Apple has nothing for
+  it there. Who has only Apple signs in there once they have added a password.
+- Notifications work in both. A click or a tap on one opens its page.
 
 ### Device, changed
 
 - A device is a browser, the desktop app or the mobile app. The app and the browser on the same machine
   are two devices.
 - The two apps are named for where they run, such as "ThoughtForge on Mac".
+
+### Signing up and in, changed
+
+- The mobile app on Android has no button for Apple.
+
+### Notifications, changed
+
+- They also work in the desktop app and in the mobile app, which the phone or the Mac asks the user to
+  allow.
+- An instance can be set up for some of these and not for others: browsers, Apple and Android. Where one
+  is missing, the page says that it cannot turn them on there.
 
 ## What changes in `stack`
 
@@ -40,8 +53,9 @@ desktop app and the mobile app, and "app" alone never means them.
 | `shell` | New, in `src/shell`: the two pages that both have, for loading and for an error |
 | `desktop` | New, in `src/desktop`: the desktop app, with Electron |
 | `mobile` | New, in `src/mobile`: the mobile app, with Capacitor, and a project each for Xcode and Android Studio |
-| `core` | It knows the desktop and mobile apps, next to browsers |
-| `webui` | A page `/frontdoor`, which both open first, to say what they are |
+| `core` | It knows the desktop and mobile apps, next to browsers. It takes what the phone got from Google and Apple, and sends notifications through Apple and Firebase too |
+| `webui` | A page `/frontdoor`, which both open first, to say what they are. It asks them to sign in and for notifications |
+| Push services, external | Also Apple's for its devices, and Firebase for Android |
 
 The framework stays as it is. As in Thrive:
 
@@ -51,6 +65,12 @@ The framework stays as it is. As in Thrive:
 - The mobile app takes Xcode and CocoaPods, or Android Studio, which mise does not install.
 - `BUNDLE_ID` in `Config.global` is `io.octopon.app`. People don't see it. It can change until the
   first one is in a store.
+- `GOOGLE_IOS_CLIENT_ID` is for Google on an iPhone. Apple goes by `BUNDLE_ID`, and the key that the
+  server has for it already.
+- `APPLE_PUSH_KEY_ID` and `APPLE_PUSH_PRIVATE_KEY` are for notifications through Apple, and
+  `FIREBASE_SERVICE_ACCOUNT` for those on Android, all in `Config.project.secret` of the server. The
+  Android app also takes a file `secrets/google-services.json`, and is without notifications if it is
+  not there.
 
 ## What changes in `design`
 
@@ -61,17 +81,20 @@ ThoughtForge has no logo yet. Until it has, the icon is the letters "TF" in ambe
 
 ## What changes in `legal`
 
-Nothing. Nobody else gets either of them yet.
+Nothing yet. The privacy policy that [the plan](../plan.md) asks for also has to name Apple and
+Firebase for notifications. Both stores ask for a policy, so it has to be there first.
 
 ## What changes in the plan
 
-It gets a row for this change. "Later" gets a part about the two, with what is
-[not in here](#not-in-here).
+It gets a row for this change, and one after it for putting both in the stores, which is a change of its
+own.
 
 ## Tasks, with a pull request for each
 
 1. **Desktop.** The shared pages, `/frontdoor`, the new kinds of devices, and the desktop app.
 2. **Mobile.** The mobile app for iPhones, iPads and Android.
+3. **Google and Apple in the mobile app.** Signing up and in, invites, and connecting them to an account.
+4. **Notifications in both.** Sending through Apple and Firebase, and turning them on in each.
 
 ## Done when
 
@@ -81,6 +104,12 @@ It gets a row for this change. "Later" gets a part about the two, with what is
   tries all three, as that takes a Mac.
 - With the instance stopped, each says so, and goes on once it is back and somebody tries again.
 - Each is in the list of devices, by its name.
+- Somebody signs in with Google on both phones, and with Apple on an iPhone. The owner tries this, with
+  their own keys.
+- A test notification reaches both phones with ThoughtForge closed, and a tap on it opens its page. The
+  owner tries this too.
+- On a Mac, notifications only work in an app that is signed, as Apple does not give them to others. So
+  trying that waits for packaging. Until then the page says that it cannot turn them on.
 
 CI tests the JavaScript of both, on Linux. It does not build them, which would take a Mac for one
 and minutes for the other.
@@ -89,18 +118,13 @@ and minutes for the other.
 
 - [Desktop and mobile are thin wrappers, which share their pages](adrs/thin-wrappers.md).
 - [The desktop and mobile apps are devices, known by the same cookie](adrs/apps-are-devices.md).
+- [Notifications reach the apps through Apple and Firebase](adrs/push-through-apple-and-firebase.md).
 
 ## Not in here
 
-Thrive has all of these.
-
-- **Packaging, signing and stores.** They need an address to open, which takes hosting.
-- **Picking another server**, and checking that it is one of ours. It is for an app that people
-  install, and comes with packaging.
-- **Google and Apple in the mobile app.** Google refuses to show its page inside of an app on a
-  phone, so it takes their own software for phones, and more keys.
-- **Notifications in either.** They go through Apple and Google, with keys for each, and not through the
-  push services of browsers.
-- **Reporting errors** to Sentry. ThoughtForge does not do that anywhere yet.
-
-Also not here, as Thrive has neither: the desktop app for Windows and Linux.
+- **Packaging, signing and stores.** It is the next change about these. It takes an address where
+  ThoughtForge is hosted, which both open, and a privacy policy.
+- **Picking another server**, which Thrive has for those who host it themselves. Nobody does that with
+  ThoughtForge yet.
+- **Reporting errors** to Sentry, as Thrive does. ThoughtForge does not do that anywhere yet.
+- **The desktop app for Windows and Linux.** Thrive has neither.

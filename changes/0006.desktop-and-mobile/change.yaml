@@ -1,2 +1,9 @@
 ---
-status: draft
+status: approved
+approved:
+  on: 2027-01-01
+  documents:
+    prd.md: d644530ef74f7dd33eef37c655824fe7864ac2a1ff146bee316d4f4830bd5032
+    adrs/apps-are-devices.md: 848b2439bd8461c13be30931d00ca81b3fa5923aa523f93faea97f17d1adb8ba
+    adrs/push-through-apple-and-firebase.md: e11555e4d42c160f7acfbcbd9ff1da7e6549c2a624ea48be2ce66fc6dcb694bf
+    adrs/thin-wrappers.md: 7c9cfbdf011014d6b5c12f4cc83db778bbc4c6ce8140f44564680051276f03de

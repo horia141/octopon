@@ -33,6 +33,7 @@ What users can do. Each has a file too.
 - [Account](features/account.md)
 - [Devices](features/devices.md)
 - [Notifications](features/notifications.md)
+- [Desktop and mobile](features/desktop-and-mobile.md)
 - [Administration](features/administration.md)
 - [Clearing abandoned sign-ups](features/clearing-abandoned-sign-ups.md)
 - [Keeping up with Google and Apple](features/keeping-up-with-google-and-apple.md)
@@ -57,7 +58,7 @@ What must always be true.
   does
 - Having the same address is never enough to get into an account
 - Everybody has at least one way to sign in
-- A notification reaches a browser only for the user who is signed in there
+- A notification reaches a device only for the user who is signed in there
 - A notification can get lost, so nothing may depend on one
 
 ## What it does not do

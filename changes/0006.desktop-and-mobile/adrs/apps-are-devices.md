@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. It adds to
+Accepted (2027-01-01). It adds to
 [A device is a browser, and the list signs nobody out](../../0005.devices-and-notifications/adrs/devices-are-only-listed.md),
 which was from before there were any.
 
@@ -28,6 +28,5 @@ in a file.
 - We need no way to move a device from one id to another, as Thrive does.
 - Whoever installs the app again shows up as a new device. In Thrive, an Android phone stays the same one.
 - An iPhone that is set up from the backup of another may bring the cookie along, as far as we know. The
-  two are then one device in the list, until somebody installs the app again on one. In Thrive they are
-  two.
-- If notifications on phones need more than this, the id can change then.
+  two are then one device in the list, and notifications go to the one that was opened last, until somebody
+  installs the app again on one. In Thrive they are two.

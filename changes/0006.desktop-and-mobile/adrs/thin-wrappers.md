@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed.
+Accepted (2027-01-01).
 
 ## Context
 
@@ -20,21 +20,26 @@ it after two wrappers, each with pages of its own, had drifted apart.
   answer of 500 or above. What is below that, such as a page that does not exist, is for the web UI.
 - They open `/frontdoor` first, with what they are in its address. The web UI keeps that in a cookie.
   Without one, it goes by the user agent, as before.
-- A page from the server cannot ask anything of a wrapper. In the desktop app, what the main process
-  offers is only for the app's own pages.
+- The web UI asks a wrapper only for what a page cannot do by itself: to sign in with Google or Apple
+  through the phone, where to send notifications, and what was tapped. Nothing else is open to it. In the
+  desktop app, what the main process offers beyond that is only for the app's own pages.
+- A wrapper lists what it can do when it opens `/frontdoor`. The web UI asks only for what is on the
+  list, so that an older one from a store keeps working.
 - Only the server it was started for opens inside of it, and Google and Apple in the desktop app, for
   signing in. Other links go to the browser, and only those for the web and for mail. Anything else
   would let a server open what it likes on the machine.
 
-What is different from Thrive: people cannot pick a server. So we know the one server when a wrapper is
-started, and the web UI needs no Capacitor in it: the wrapper itself handles the back button and the
-links. In Thrive the web UI does both.
+What is different from Thrive: people cannot pick a server. So a wrapper knows its one server when it is
+built, and answers only to pages from there. It handles the back button and the links by itself, which
+the web UI does in Thrive.
 
 ## Consequences
 
 - Without a connection there is nothing but the error page.
-- What the web UI cannot do in a browser, it cannot do here either. Anything that needs the phone, such as
-  notifications, will take a way for the two to talk, and a decision about it.
+- Anything else that needs the phone takes a new version in the stores, and the web UI has to do without
+  it in older ones.
+- Apple signs in to the mobile app with the id of the app, and to the web UI with another one. It knows a
+  person as the same one in both, as long as both ids belong to the same team at Apple.
 - Capacitor's projects for Xcode and Android Studio are in the repository, and an update of Capacitor can
   mean changing them by hand.
 - A phone in your hand does not reach an instance on your computer without a tunnel. Simulators and

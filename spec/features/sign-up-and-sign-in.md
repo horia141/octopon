@@ -1,6 +1,6 @@
 ---
-status: built
-change: "0004"
+status: changing
+change: "0006"
 ---
 
 # Signing up and in
@@ -35,6 +35,8 @@ an invite.
   that account signs in, and that they can
   [connect the other one](account.md#ways-to-sign-in) there.
 - Whoever changes their mind at Google or Apple is back on the page to sign in.
+- The [mobile app](desktop-and-mobile.md) on Android has no button for Apple. Who has only that adds a
+  password to their account first.
 
 ## A forgotten password
 

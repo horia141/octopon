@@ -17,8 +17,8 @@ components:
     connections: []
 
   core:
-    status: built
-    change: "0005"
+    status: changing
+    change: "0006"
     type: library
     path: src/core
     description: >-
@@ -118,8 +118,8 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: built
-    change: "0005"
+    status: changing
+    change: "0006"
     type: web-app
     path: src/webui
     description: >-
@@ -134,6 +134,57 @@ components:
         how: has what the sites share from it
       - to: webapi-client
         how: calls the web API through it
+
+  shell:
+    status: planned
+    change: "0006"
+    type: library
+    path: src/shell
+    description: >-
+      The two pages that the desktop and mobile apps have of their own, for loading and for an error.
+    tech:
+      language: javascript
+      build: vite
+    connections: []
+
+  desktop:
+    status: planned
+    change: "0006"
+    type: desktop-app
+    path: src/desktop
+    description: The desktop app for a Mac, which shows the web UI.
+    tech:
+      language: javascript
+      framework: electron
+    connections:
+      - to: shell
+        how: builds its pages from it
+      - to: webui
+        how: opens it, and starts at its front door
+      - to: push-services
+        how: asks Apple where it gets notifications
+
+  mobile:
+    status: planned
+    change: "0006"
+    type: mobile-app
+    path: src/mobile
+    description: The mobile app for iPhones, iPads and Android, which shows the web UI.
+    tech:
+      language: javascript
+      framework: capacitor
+      on-the-phone: swift and java
+    connections:
+      - to: shell
+        how: builds its pages from it
+      - to: webui
+        how: opens it, and starts at its front door
+      - to: google
+        how: asks who somebody is, through the phone
+      - to: apple
+        how: asks who somebody is, through the phone
+      - to: push-services
+        how: asks the phone where it gets notifications
 
   landing:
     status: built
@@ -184,4 +235,5 @@ external:
     type: notifications
     description: >-
       Those of Google, Mozilla, Apple and Microsoft, which bring a notification to a browser, on
-      instances that have it.
+      instances that have it. Also that of Apple for apps on its devices, and Firebase for
+      those on Android.
