@@ -12,7 +12,7 @@ import {
   validationErrorBody,
 } from "@octopon/core/testing/api-error";
 import { apiClient } from "@octopon/core/testing/fake-api-client";
-import { renderRoute } from "@octopon/core/testing/render";
+import { type RenderOptions, renderRoute } from "@octopon/core/testing/render";
 import { actionArgs, loaderArgs } from "@octopon/core/testing/route-args";
 import {
   itExplainsLoadErrors,
@@ -26,6 +26,7 @@ import { ColorScheme, UserAuthMethod, UserRole } from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { useOauthProviderButtonProps } from "~/logic/native-sign-in";
 import * as page from "~/routes/app/account";
 import { commitSession, getSession } from "~/sessions";
 
@@ -40,6 +41,9 @@ vi.mock("@octopon/core/users/sub/device/device-cookie.server", () => ({
 }));
 vi.mock("@octopon/core/notifications/notifications.server", () => ({
   loadNotifications: vi.fn(async () => null),
+}));
+vi.mock("~/logic/native-sign-in", () => ({
+  useOauthProviderButtonProps: vi.fn(() => ({ disabled: false })),
 }));
 vi.mock("~/logic/config.server", () => ({
   SERVICE_PROPERTIES: {
@@ -230,9 +234,11 @@ describe("the account, shown", () => {
     {
       answer,
       hasGoogleApple,
+      routes,
     }: Partial<{
       answer: unknown;
       hasGoogleApple: boolean;
+      routes: RenderOptions["routes"];
     }> = {},
   ) {
     const posts = recordPosts(answer);
@@ -241,6 +247,7 @@ describe("the account, shown", () => {
       path: PATH,
       loaderData: { ...ACCOUNT, ...options },
       action: posts.action,
+      routes,
       wrapper: hasGoogleApple
         ? ({ children }) => (
             <WithGoogleApple>
@@ -347,6 +354,82 @@ describe("the account, shown", () => {
     expect(google.getByText("Connected")).toBeVisible();
     expect(google.queryByRole("link")).toBeNull();
     expect(google.queryByRole("button")).toBeNull();
+  });
+
+  describe("where the phone asks", () => {
+    const WAYS = { auth_methods: [UserAuthMethod.LOCAL] };
+
+    it.each([
+      ["Google", "google"],
+      ["Apple", "apple"],
+    ])("connects what it gave for %s", async (name, provider) => {
+      vi.mocked(useOauthProviderButtonProps).mockReturnValue({
+        disabled: false,
+        nativeSignIn: {
+          signInWithGoogle: async () => ({ code: "google", userJson: null }),
+          signInWithApple: async () => ({ code: "apple", userJson: null }),
+        },
+      });
+      const connects = recordPosts();
+      const { user } = show(WAYS, {
+        hasGoogleApple: true,
+        routes: [
+          {
+            path: `/app/lifecycle/link/${provider}/native`,
+            action: connects.action,
+            Component: () => "Connected",
+          },
+        ],
+      });
+
+      await user.click(
+        (await way(name)).getByRole("button", { name: "Connect" }),
+      );
+
+      expect(await screen.findByText("Connected")).toBeInTheDocument();
+      expect(connects.all).toEqual([{ code: provider }]);
+    });
+
+    it("only takes Apple off where the phone has nothing for it", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(useOauthProviderButtonProps).mockReturnValue({
+        disabled: false,
+        nativeSignIn: {
+          signInWithGoogle: () => Promise.reject(new Error("No such client")),
+          signInWithApple: null,
+        },
+      });
+      const { user, unmount } = show(WAYS, { hasGoogleApple: true });
+
+      await user.click(
+        (await way("Google")).getByRole("button", { name: "Connect" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Could not connect it. Please try again.",
+      );
+      expect(screen.queryByRole("group", { name: "Apple" })).toBeNull();
+      unmount();
+
+      show(
+        { auth_methods: [UserAuthMethod.LOCAL, UserAuthMethod.APPLE] },
+        { hasGoogleApple: true },
+      );
+      expect(
+        (await way("Apple")).getByRole("button", { name: "Disconnect" }),
+      ).toBeEnabled();
+    });
+
+    it("connects nothing in an app that cannot ask", async () => {
+      vi.mocked(useOauthProviderButtonProps).mockReturnValue({
+        disabled: true,
+      });
+      show(WAYS, { hasGoogleApple: true });
+
+      expect((await way("Google")).getByText("Connect")).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    });
   });
 
   it.each([

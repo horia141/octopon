@@ -120,6 +120,22 @@ async def test_a_code_is_exchanged_for_who_they_are() -> None:
     assert info.refresh_token.to_plain(_KEY) == "1//refresh"
 
 
+async def test_a_code_from_their_phone_came_back_to_no_address() -> None:
+    """Google gives it for the client of the web UI, so the rest is the same."""
+    asked: list[dict[str, list[str]]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(urllib.parse.parse_qs(request.content.decode()))
+        return _token()
+
+    info = await _client(answer).get_user_info_from_native_code(OauthCode("the-code"))
+
+    [sent] = asked
+    assert sent["code"] == ["the-code"]
+    assert "redirect_uri" not in sent
+    assert info.email_address == EmailAddress("ada@example.com")
+
+
 async def test_there_can_be_no_token_to_ask_again_with() -> None:
     """For somebody who said yes before."""
     info = await _client(lambda _: _token(refresh_token=None)).get_user_info(

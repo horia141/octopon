@@ -15,7 +15,9 @@
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
-      "~/*": ["./src/*"]
+      "~/*": ["./src/*"],
+      "#/core/*": ["../core/octopon/core/*"],
+      "@octopon/core/*": ["../core/octopon/core/*"]
     },
     "noEmit": true
   }

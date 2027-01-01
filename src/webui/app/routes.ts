@@ -67,6 +67,7 @@ export default [
         "routes/app/lifecycle/init/local/create-user.tsx",
       ),
       ...prefix("init/apple", [
+        route("native", "routes/app/lifecycle/init/apple/native.tsx"),
         route("prepare", "routes/app/lifecycle/init/apple/prepare.tsx"),
         route("ready", "routes/app/lifecycle/init/apple/ready.tsx"),
         route(
@@ -75,6 +76,7 @@ export default [
         ),
       ]),
       ...prefix("init/google", [
+        route("native", "routes/app/lifecycle/init/google/native.tsx"),
         route("prepare", "routes/app/lifecycle/init/google/prepare.tsx"),
         route("ready", "routes/app/lifecycle/init/google/ready.tsx"),
         route(
@@ -84,10 +86,12 @@ export default [
       ]),
       route("invite/:inviteId", "routes/app/lifecycle/invite/$inviteId.tsx"),
       ...prefix("link/apple", [
+        route("native", "routes/app/lifecycle/link/apple/native.tsx"),
         route("prepare", "routes/app/lifecycle/link/apple/prepare.tsx"),
         route("link-auth", "routes/app/lifecycle/link/apple/link-auth.tsx"),
       ]),
       ...prefix("link/google", [
+        route("native", "routes/app/lifecycle/link/google/native.tsx"),
         route("prepare", "routes/app/lifecycle/link/google/prepare.tsx"),
         route("link-auth", "routes/app/lifecycle/link/google/link-auth.tsx"),
       ]),

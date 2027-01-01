@@ -46,6 +46,10 @@ import {
   useRouteLoaderData,
 } from "react-router";
 
+import {
+  serverToClientServiceProperties,
+  ServicePropertiesContext,
+} from "~/logic/config";
 import { SERVICE_PROPERTIES } from "~/logic/config.server";
 
 const THEMES = {
@@ -81,6 +85,7 @@ export async function loader({ request, url }: LoaderFunctionArgs) {
   return data(
     {
       globalProperties: serverToClientGlobalProperties(GLOBAL_PROPERTIES),
+      serviceProperties: serverToClientServiceProperties(SERVICE_PROPERTIES),
       frontDoor: await loadFrontDoorInfo(GLOBAL_PROPERTIES.version, request),
       colorScheme,
       osColorScheme: readOsColorScheme(request.headers.get("Cookie")),
@@ -122,6 +127,7 @@ export function Layout(props: { children: ReactNode }) {
   // address: then the contexts say what they do by default.
   const loaderData = useRouteLoaderData<typeof loader>("root");
   const defaultGlobalProperties = useContext(GlobalPropertiesContext);
+  const defaultServiceProperties = useContext(ServicePropertiesContext);
   const defaultFrontDoor = useContext(FrontDoorInfoContext);
   const colorScheme = loaderData?.colorScheme ?? ColorScheme.SYSTEM;
   const scheme = useColorScheme(colorScheme, loaderData?.osColorScheme ?? null);
@@ -161,16 +167,20 @@ export function Layout(props: { children: ReactNode }) {
           <GlobalPropertiesContext.Provider
             value={loaderData?.globalProperties ?? defaultGlobalProperties}
           >
-            <FrontDoorInfoContext.Provider
-              value={loaderData?.frontDoor ?? defaultFrontDoor}
+            <ServicePropertiesContext.Provider
+              value={loaderData?.serviceProperties ?? defaultServiceProperties}
             >
-              <ThemeProvider theme={THEMES[scheme]}>
-                <SnackbarProvider>
-                  <CssBaseline enableColorScheme />
-                  {props.children}
-                </SnackbarProvider>
-              </ThemeProvider>
-            </FrontDoorInfoContext.Provider>
+              <FrontDoorInfoContext.Provider
+                value={loaderData?.frontDoor ?? defaultFrontDoor}
+              >
+                <ThemeProvider theme={THEMES[scheme]}>
+                  <SnackbarProvider>
+                    <CssBaseline enableColorScheme />
+                    {props.children}
+                  </SnackbarProvider>
+                </ThemeProvider>
+              </FrontDoorInfoContext.Provider>
+            </ServicePropertiesContext.Provider>
           </GlobalPropertiesContext.Provider>
         </StrictMode>
         <ScrollRestoration />

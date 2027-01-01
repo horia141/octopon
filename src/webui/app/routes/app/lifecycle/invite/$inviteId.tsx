@@ -43,6 +43,7 @@ import {
 import { z } from "zod";
 import { parseForm } from "zodix";
 
+import { useOauthProviderButtonProps } from "~/logic/native-sign-in";
 import {
   SignUpFormSchema,
   signUp,
@@ -152,6 +153,7 @@ export default function Invite() {
     useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
+  const oauthButtonProps = useOauthProviderButtonProps();
   const inputsEnabled = navigation.state === "idle";
 
   const problem = whyNot(invite.status);
@@ -251,7 +253,9 @@ export default function Invite() {
             />
           )}
         </SectionCard>
-        {canSignUp && <OauthProviderButtons inviteId={inviteId} />}
+        {canSignUp && (
+          <OauthProviderButtons inviteId={inviteId} {...oauthButtonProps} />
+        )}
       </LifecyclePanel>
     </StandaloneContainer>
   );

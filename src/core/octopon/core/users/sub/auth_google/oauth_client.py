@@ -31,8 +31,8 @@ class GoogleOauthClient:
     """What asks Google who somebody is.
 
     Somebody goes to the page that `start_sign_in` gives, says yes there, and comes back with a
-    code. `get_user_info` exchanges that for who they are.
-    `get_user_info_again` asks later on, with what came along.
+    code. `get_user_info` exchanges that for who they are. In the mobile app they say yes on the
+    phone, and `get_user_info_from_native_code` exchanges the code from there. `get_user_info_again` asks later on, with what came along.
     """
 
     _client_id: Final[str]
@@ -92,13 +92,20 @@ class GoogleOauthClient:
 
         The address has to be the one that they came back to, which Google checks.
         """
+        return await self._exchange(code, {"redirect_uri": ready_url.the_url})
+
+    async def get_user_info_from_native_code(self, code: OauthCode) -> GoogleUserInfo:
+        """Who somebody is, for the code that they got on their phone.
+
+        They came back to no address. Google gives the mobile app a code that is for the client of
+        the web UI, so the rest is the same.
+        """
+        return await self._exchange(code, {})
+
+    async def _exchange(self, code: OauthCode, more: dict[str, str]) -> GoogleUserInfo:
         try:
             token = await self._get_token(
-                {
-                    "code": code.code_raw,
-                    "grant_type": "authorization_code",
-                    "redirect_uri": ready_url.the_url,
-                }
+                {"code": code.code_raw, "grant_type": "authorization_code"} | more
             )
             # The keys of Google are asked for with something that blocks.
             claims = await asyncio.to_thread(self._check_id_token, token["id_token"])

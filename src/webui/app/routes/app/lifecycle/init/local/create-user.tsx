@@ -22,6 +22,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { redirectDocument, useActionData, useNavigation } from "react-router";
 import { parseForm } from "zodix";
 
+import { useOauthProviderButtonProps } from "~/logic/native-sign-in";
 import {
   SignUpFormSchema,
   signUp,
@@ -51,6 +52,7 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function InitCreateUser() {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
+  const oauthButtonProps = useOauthProviderButtonProps();
   const inputsEnabled = navigation.state === "idle";
 
   return (
@@ -87,7 +89,7 @@ export default function InitCreateUser() {
             actionResult={actionData}
           />
         </SectionCard>
-        <OauthProviderButtons inviteId={null} />
+        <OauthProviderButtons inviteId={null} {...oauthButtonProps} />
       </LifecyclePanel>
     </StandaloneContainer>
   );

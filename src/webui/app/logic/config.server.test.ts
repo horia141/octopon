@@ -22,6 +22,8 @@ describe("the config of the web UI", () => {
     vi.stubEnv("WEBAPI_SERVER_PORT", "8104");
     vi.stubEnv("WEBUI_URL", "https://app.example.com/");
     vi.stubEnv("SESSION_COOKIE_SECURE", "false");
+    vi.stubEnv("GOOGLE_CLIENT_ID", "web");
+    vi.stubEnv("GOOGLE_IOS_CLIENT_ID", "ios");
   });
 
   afterEach(() => {
@@ -34,6 +36,7 @@ describe("the config of the web UI", () => {
       webUiUrl: "https://app.example.com",
       sessionCookieSecure: false,
       sessionCookieSecret: "FAKEFAKE",
+      nativeSignIn: { googleWebClientId: "web", googleIosClientId: "ios" },
     });
 
     const core = await import("@octopon/core/config-server");

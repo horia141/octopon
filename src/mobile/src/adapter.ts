@@ -2,6 +2,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Device } from "@capacitor/device";
 import { SplashScreen } from "@capacitor/splash-screen";
+import { ShellFeature } from "@octopon/core/shell-feature";
 import { AppDistribution, AppPlatform, AppShell } from "@octopon/webapi-client";
 
 /** The first page is there, so what the phone shows until then can go. */
@@ -11,10 +12,15 @@ export async function init(): Promise<void> {
 
 export async function frontDoorUrl(): Promise<string> {
   const url = new URL("/frontdoor", __MOBILE__.webUiUrl);
+  const isIos = Capacitor.getPlatform() === "ios";
   url.search = new URLSearchParams({
     clientVersion: __MOBILE__.clientVersion,
     appShell: AppShell.MOBILE_CAPACITOR,
-    ...(Capacitor.getPlatform() === "ios"
+    // Capacitor lets a page on an iPhone ask the phone for something only over https.
+    ...(isIos && url.protocol !== "https:"
+      ? {}
+      : { shellFeatures: ShellFeature.NATIVE_SIGN_IN }),
+    ...(isIos
       ? {
           appPlatform: (await isIPad())
             ? AppPlatform.TABLET_IOS

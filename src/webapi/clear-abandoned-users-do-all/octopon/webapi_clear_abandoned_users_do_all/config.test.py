@@ -42,11 +42,13 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.usefixtures("_clean_environment")
 def test_the_properties_are_what_the_config_says() -> None:
     """It does its work once and stops, and uses the database of the server."""
+    os.environ["BUNDLE_ID"] = "com.example.mobile"
     properties = build_web_api_properties()
     assert properties.execution_mode == CronExecutionMode.START_RUN_STOP
     assert properties.postgres_db_url.startswith("postgresql+asyncpg://octopon:")
     assert properties.alembic_ini_path.is_file()
     assert (properties.alembic_migrations_path / "versions").is_dir()
+    assert properties.apple_native_client_id == "com.example.mobile"
     # The real keys are not in git.
     assert properties.apple_refresh_token_encryption_key == "FAKEFAKE"
 
@@ -74,6 +76,7 @@ async def test_the_program_does_its_work_once_and_stops(
         apple_team_id="FAKEFAKE",
         apple_key_id="FAKEFAKE",
         apple_services_id="FAKEFAKE",
+        apple_native_client_id="com.example.mobile",
         apple_private_key="FAKEFAKE",
         apple_refresh_token_encryption_key="FAKEFAKE",
     )

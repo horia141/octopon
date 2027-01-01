@@ -38,6 +38,7 @@ import {
 import { z } from "zod";
 import { parseForm } from "zodix";
 
+import { useOauthProviderButtonProps } from "~/logic/native-sign-in";
 import { commitSession, getSession } from "~/sessions";
 
 const LoginFormSchema = z.object({
@@ -90,6 +91,7 @@ export default function Login() {
   const { inviteId, signInProblem } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
+  const oauthButtonProps = useOauthProviderButtonProps();
   const inputsEnabled = navigation.state === "idle";
 
   return (
@@ -157,7 +159,7 @@ export default function Login() {
             <FieldError actionResult={actionData} fieldName="/password" />
           </FormControl>
         </SectionCard>
-        <OauthProviderButtons inviteId={inviteId} />
+        <OauthProviderButtons inviteId={inviteId} {...oauthButtonProps} />
       </LifecyclePanel>
     </StandaloneContainer>
   );

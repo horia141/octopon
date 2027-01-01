@@ -189,10 +189,16 @@ importers:
       '@capacitor/splash-screen':
         specifier: ^8.0.2
         version: 8.0.3(@capacitor/core@8.7.2)
+      '@capgo/capacitor-social-login':
+        specifier: ^8.7.13
+        version: 8.7.13(@capacitor/core@8.7.2)
     devDependencies:
       '@capacitor/cli':
         specifier: ^8.7.2
         version: 8.7.2
+      '@octopon/core':
+        specifier: workspace:*
+        version: link:../core
       '@octopon/shell':
         specifier: workspace:*
         version: link:../shell
@@ -217,6 +223,12 @@ importers:
 
   src/webui:
     dependencies:
+      '@capacitor/core':
+        specifier: ^8.7.2
+        version: 8.7.2
+      '@capgo/capacitor-social-login':
+        specifier: ^8.7.13
+        version: 8.7.13(@capacitor/core@8.7.2)
       '@emotion/react':
         specifier: ^11.14.0
         version: 11.14.0(@types/react@19.3.4)(react@19.3.0)
@@ -398,6 +410,11 @@ packages:
 
   '@capacitor/splash-screen@8.0.3':
     resolution: {integrity: sha512-OB2VUTdaUEw4ldFuncx+jtP4XMkmghN+tZSf5HxI9Q5I//ZEYLXGTnnWc0byY/1sXopF1jWce6g1H5FyUWIS+A==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@capgo/capacitor-social-login@8.7.13':
+    resolution: {integrity: sha512-0feJa4ceCeJVkUOj6/ke3bfjeqyrg/eV6NrJd6foGO7kF6sV2q/M3yQPUoJZB1roK7rD+zrVIgey2qYHQp85hQ==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -3578,6 +3595,11 @@ snapshots:
   '@capacitor/splash-screen@8.0.3(@capacitor/core@8.7.2)':
     dependencies:
       '@capacitor/core': 8.7.2
+
+  '@capgo/capacitor-social-login@8.7.13(@capacitor/core@8.7.2)':
+    dependencies:
+      '@capacitor/core': 8.7.2
+      tslib: 2.9.1
 
   '@electron-internal/extract-zip@1.0.11': {}
 

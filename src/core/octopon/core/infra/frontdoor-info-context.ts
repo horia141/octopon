@@ -8,4 +8,5 @@ export const FrontDoorInfoContext = createContext<FrontDoorInfo>({
   appShell: AppShell.BROWSER,
   appPlatform: AppPlatform.DESKTOP_MACOS,
   appDistribution: AppDistribution.WEB,
+  shellFeatures: [],
 });

@@ -9,13 +9,16 @@ import {
   validationErrorBody,
 } from "@octopon/core/testing/api-error";
 import { apiClient } from "@octopon/core/testing/fake-api-client";
+import { actionArgs } from "@octopon/core/testing/route-args";
 import { locationOf } from "@octopon/core/testing/route-page";
 import { saveOauthState } from "@octopon/core/users/oauth/oauth-state.server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  connectNatively,
   connectWithCode,
   goOn,
+  signInNatively,
   signInWithCode,
   urlsOnTheWay,
   urlsToConnect,
@@ -332,5 +335,84 @@ describe("connecting what they came back with", () => {
     connect.mockRejectedValue(makeApiError(500));
 
     await expect(comeBack()).rejects.toMatchObject({ status: 500 });
+  });
+});
+
+describe("signing in with what the phone gave", () => {
+  const signIn = vi.fn();
+
+  function post(form: Record<string, string>) {
+    const path = `/native?timezone=Europe/Bucharest&invite=${INVITE}`;
+    return signInNatively(actionArgs(path, form).request, signIn);
+  }
+
+  it.each([
+    [{ code: "c" }, null],
+    [{ code: "c", user: "{}" }, "{}"],
+  ])("takes the timezone and invite along: %j", async (form, userJson) => {
+    signIn.mockResolvedValue({
+      user: { verified: true },
+      is_new: true,
+      auth_token_ext: "t",
+    });
+    apiClient.useCase.acceptInvite.mockResolvedValue({
+      organisation_ref_id: "7",
+    });
+
+    const response = await post(form);
+
+    expect(signIn).toHaveBeenCalledWith(
+      apiClient,
+      { code: "c", user_timezone: "Europe/Bucharest" },
+      userJson,
+    );
+    expect(locationOf(response)).toBe("/app/organisations/7/apps");
+    const session = await getSession(response.headers.get("Set-Cookie"));
+    expect(session.get(AUTH_TOKEN_NAME)).toBe("t");
+  });
+
+  it("is back at signing in, which says why not", async () => {
+    signIn.mockRejectedValue(
+      makeApiError(422, validationErrorBody(null, "Try again")),
+    );
+
+    const response = await post({ code: "c" });
+
+    expect(locationOf(response)).toBe(`${LOGIN}?invite=${INVITE}`);
+    const session = await getSession(response.headers.get("Set-Cookie"));
+    expect(session.get(SIGN_IN_PROBLEM_NAME)).toBe("Try again");
+  });
+});
+
+describe("connecting what the phone gave", () => {
+  const connect = vi.fn();
+
+  function post() {
+    return connectNatively(
+      actionArgs("/native", { code: "c" }).request,
+      connect,
+    );
+  }
+
+  it("is back at the account", async () => {
+    connect.mockResolvedValue(undefined);
+
+    const response = await post();
+
+    expect(connect).toHaveBeenCalledWith(apiClient, { code: "c" });
+    expect(locationOf(response)).toBe("/app/account");
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("is back at the account, which says why not", async () => {
+    connect.mockRejectedValue(
+      makeApiError(422, validationErrorBody(null, "Somebody else has it")),
+    );
+
+    const response = await post();
+
+    expect(locationOf(response)).toBe("/app/account");
+    const session = await getSession(response.headers.get("Set-Cookie"));
+    expect(session.get(SIGN_IN_PROBLEM_NAME)).toBe("Somebody else has it");
   });
 });

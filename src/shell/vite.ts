@@ -48,7 +48,7 @@ export function shellViteConfig(options: ShellOptions): UserConfig {
         { find: "#adapter", replacement: options.adapter },
         { find: /^#\/shell\//, replacement: `${HERE}/` },
         {
-          find: /^#\/core\//,
+          find: /^(#\/core|@octopon\/core)\//,
           replacement: `${path.resolve(HERE, "../core/octopon/core")}/`,
         },
       ],

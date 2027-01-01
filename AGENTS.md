@@ -103,7 +103,7 @@ what those are. Running one needs Docker, and so do the browser tests. `check` a
 | `mise run run:stop` | Stops one from elsewhere |
 | `mise run run:web` | Opens the web UI of one that runs in the browser |
 | `mise run run:desktop` | Opens the desktop app on one that runs |
-| `mise run run:mobile --platform ios` | Opens the mobile app on one that runs, in a simulator, or with `android` in an emulator. It takes Xcode and CocoaPods, or Android Studio |
+| `mise run run:mobile --platform ios` | Opens the mobile app on one that runs, in a simulator, or with `android` in an emulator. It takes Xcode and CocoaPods, or Android Studio. On an iPhone, Google and Apple also take a tunnel: see [its README](src/mobile/README.md#google-and-apple) |
 | `mise run run:dev:logs <service>` | Follows what one of its processes says |
 | `mise run run:db:migrate` | Only migrates its database, which the server does too when it starts |
 | `mise run run:db:clear` | Deletes its data. It asks first |

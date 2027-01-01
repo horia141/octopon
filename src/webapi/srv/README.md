@@ -33,6 +33,8 @@ of its own, such as `/health-check`. Outside of production and staging it descri
   `mise run run:srv --auth-provider local-google-apple --hosted-global-webui-url https://<domain>`,
   and open it at its own address as always. Whoever knows the address of the tunnel can reach the
   instance while it is up.
+- In the [mobile app](../../mobile/README.md#google-and-apple) the phone asks them, which takes more of both.
+  Apple knows that app by `BUNDLE_ID` in `src/Config.global`.
 - The daily programs that [keep up with Google](../sync-google-user-data-do-all/README.md) and
   [with Apple](../sync-apple-user-data-do-all/README.md), and the one that
   [clears abandoned sign-ups](../clear-abandoned-users-do-all/README.md), need the same keys, each in

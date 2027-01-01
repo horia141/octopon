@@ -15,6 +15,7 @@ const SAID = {
   appShell: AppShell.DESKTOP_ELECTRON,
   appPlatform: AppPlatform.DESKTOP_MACOS,
   appDistribution: AppDistribution.MAC_WEB,
+  shellFeatures: "native-sign-in",
 };
 
 async function enter(said: Record<string, string>): Promise<Response> {
@@ -34,7 +35,7 @@ describe("the front door", () => {
         "9.9.9",
         new Request("https://app.example.com/app", { headers: { Cookie } }),
       ),
-    ).toEqual(SAID);
+    ).toEqual({ ...SAID, shellFeatures: ["native-sign-in"] });
   });
 
   it("lets in what says nothing of use, as a browser", async () => {

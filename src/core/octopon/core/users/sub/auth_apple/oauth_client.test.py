@@ -23,6 +23,7 @@ from octopon.core.users.sub.auth_apple.oauth_client import AppleOauthClient
 from octopon.core.users.sub.auth_apple.subject_id import AppleSubjectId
 
 _SERVICES_ID = "com.example.app"
+_NATIVE_ID = "com.example.mobile"
 _KEY = Fernet.generate_key().decode()
 _APPLES_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 _ANOTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -54,6 +55,7 @@ def _client(
         team_id="TEAM",
         key_id="KEY",
         services_id=_SERVICES_ID,
+        native_client_id=_NATIVE_ID,
         private_key=private_key,
         refresh_token_encryption_key=_KEY,
         transport=None if answer is None else httpx.MockTransport(answer),
@@ -133,7 +135,9 @@ def test_somebody_can_go_there_with_the_fake_key() -> None:
     assert client.check_state(state).callback_failure_url == _FAILURE
 
 
-def _check_that_it_is_us(sent: dict[str, list[str]]) -> None:
+def _check_that_it_is_us(
+    sent: dict[str, list[str]], client_id: str = _SERVICES_ID
+) -> None:
     """The secret is one that only our key can have made, for a short while."""
     [secret] = sent["client_secret"]
     assert jwt.get_unverified_header(secret)["kid"] == "KEY"
@@ -144,7 +148,8 @@ def _check_that_it_is_us(sent: dict[str, list[str]]) -> None:
         audience="https://appleid.apple.com",
     )
     assert claims["iss"] == "TEAM"
-    assert claims["sub"] == _SERVICES_ID
+    assert sent["client_id"] == [client_id]
+    assert claims["sub"] == client_id
     assert claims["exp"] - claims["iat"] == 300
 
 
@@ -164,7 +169,6 @@ async def test_a_code_is_exchanged_for_who_they_are() -> None:
     [sent] = asked
     assert sent["code"] == ["the-code"]
     assert sent["redirect_uri"] == [_READY.the_url]
-    assert sent["client_id"] == [_SERVICES_ID]
     _check_that_it_is_us(sent)
     assert info.subject_id == AppleSubjectId("001234.abcdef0123456789.1234")
     assert info.email_address == EmailAddress("ada@example.com")
@@ -172,6 +176,33 @@ async def test_a_code_is_exchanged_for_who_they_are() -> None:
     assert info.verified
     assert info.refresh_token is not None
     assert info.refresh_token.to_plain(_KEY) == "1//refresh"
+
+
+async def test_a_code_from_their_phone_is_for_the_mobile_app() -> None:
+    """Which Apple knows by another id. They came back to no address."""
+    asked: list[dict[str, list[str]]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(urllib.parse.parse_qs(request.content.decode()))
+        return _token(id_token=_id_token(aud=_NATIVE_ID))
+
+    info = await _client(answer).get_user_info_from_native_code(
+        OauthCode("the-code"), '{"name": {"firstName": "Ada"}}'
+    )
+
+    [sent] = asked
+    assert sent["code"] == ["the-code"]
+    assert "redirect_uri" not in sent
+    _check_that_it_is_us(sent, _NATIVE_ID)
+    assert info.name == UserName("Ada")
+
+
+async def test_what_apple_says_to_one_of_us_is_not_for_the_other() -> None:
+    """Neither takes a token that says who somebody is to the other."""
+    with pytest.raises(InputValidationError, match="Please try again"):
+        await _client(lambda _: _token()).get_user_info_from_native_code(
+            OauthCode("the-code"), None
+        )
 
 
 async def test_there_can_be_no_token() -> None:
@@ -234,7 +265,7 @@ async def test_a_wrong_key_is_no_different() -> None:
 
 
 async def test_gives_back_what_it_got() -> None:
-    """As Apple gave it to us, and not as we keep it."""
+    """As Apple gave it to us, and not as we keep it. We do not know which of us it gave it to."""
     asked: list[dict[str, list[str]]] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
@@ -246,20 +277,63 @@ async def test_gives_back_what_it_got() -> None:
         OauthRefreshTokenEncrypted.from_plain("r.refresh", _KEY)
     )
 
-    [sent] = asked
-    assert sent["token"] == ["r.refresh"]
-    assert sent["token_type_hint"] == ["refresh_token"]
-    _check_that_it_is_us(sent)
+    for sent, client_id in zip(asked, [_SERVICES_ID, _NATIVE_ID], strict=True):
+        assert sent["token"] == ["r.refresh"]
+        assert sent["token_type_hint"] == ["refresh_token"]
+        _check_that_it_is_us(sent, client_id)
 
 
-async def test_says_when_apple_did_not_take_it() -> None:
+def _only_knows(client_id: str) -> Callable[[httpx.Request], httpx.Response]:
+    """Apple, with what it gave to one of us."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        [asks] = urllib.parse.parse_qs(request.content.decode())["client_id"]
+        if asks != client_id:
+            return httpx.Response(400, json={"error": "invalid_grant"})
+        return _token(refresh_token="r.another")  # nosec B106
+
+    return answer
+
+
+@pytest.mark.parametrize("client_id", [_SERVICES_ID, _NATIVE_ID])
+async def test_it_is_enough_if_apple_knows_one_of_us(client_id: str) -> None:
+    """As it gave it to only one."""
+    client = _client(_only_knows(client_id))
+    token = OauthRefreshTokenEncrypted.from_plain("r.refresh", _KEY)
+
+    await client.revoke(token)
+    another = await client.check_again(token)
+
+    assert another is not None
+    assert another.to_plain(_KEY) == "r.another"
+
+
+@pytest.mark.parametrize("status", [400, 503])
+async def test_says_when_apple_did_not_take_it(status: int) -> None:
     """Whoever asks decides what to do then."""
     token = OauthRefreshTokenEncrypted.from_plain("r.refresh", _KEY)
 
     with pytest.raises(httpx.HTTPStatusError):
         await _client(
-            lambda _: httpx.Response(400, json={"error": "invalid_client"})
+            lambda _: httpx.Response(status, json={"error": "invalid_client"})
         ).revoke(token)
+
+
+@pytest.mark.parametrize("unsure", [_SERVICES_ID, _NATIVE_ID])
+async def test_one_of_us_is_not_enough_if_apple_cannot_say(unsure: str) -> None:
+    """It may have been the other that it was given to. Both are tried all the same."""
+    asked: list[str] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        [asks] = urllib.parse.parse_qs(request.content.decode())["client_id"]
+        asked.append(asks)
+        return httpx.Response(503 if asks == unsure else 200)
+
+    with pytest.raises(httpx.HTTPStatusError):
+        await _client(answer).revoke(
+            OauthRefreshTokenEncrypted.from_plain("r.refresh", _KEY)
+        )
+    assert asked == [_SERVICES_ID, _NATIVE_ID]
 
 
 @pytest.mark.parametrize("another", [None, "r.another"])

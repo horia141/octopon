@@ -18,6 +18,7 @@ function on(appPlatform: AppPlatform) {
             appShell: AppShell.BROWSER,
             appPlatform,
             appDistribution: AppDistribution.WEB,
+            shellFeatures: [],
           }}
         >
           {children}
