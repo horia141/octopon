@@ -71,6 +71,8 @@ async def test_only_who_may_use_it_can(
             organisation, await world.sign_up(EmailAddress("erin@example.com"))
         ),
         invite=await world.invite(organisation, EmailAddress("fay@example.com")),
+        app=await world.create_app(organisation),
+        archived_app=await world.create_app(organisation, archived=True),
     )
     everybody: dict[Who, EntityId | AsGuest] = {
         Who.GUEST: AS_GUEST,

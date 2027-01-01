@@ -8,7 +8,7 @@ approved.
 
 ## Users
 
-- **A member of an organisation** works on its apps (planned, 0003)
+- **A member of an organisation** works on its apps
 - **An owner of an organisation** also decides who is in it
 - **An admin of the instance** looks after the accounts (planned, 0003)
 

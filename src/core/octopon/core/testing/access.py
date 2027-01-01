@@ -11,8 +11,17 @@ from typing import Any, Final
 
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.errors import InputValidationError
+from jupiter.framework.update_action import UpdateAction
 from jupiter.framework.use_case import UseCase
 from jupiter.framework.use_case_io import UseCaseArgsBase
+from octopon.core.apps.name import AppName
+from octopon.core.apps.use_case.archive import ArchiveAppArgs, ArchiveAppUseCase
+from octopon.core.apps.use_case.create import CreateAppArgs, CreateAppUseCase
+from octopon.core.apps.use_case.find import FindAppsArgs, FindAppsUseCase
+from octopon.core.apps.use_case.load import LoadAppArgs, LoadAppUseCase
+from octopon.core.apps.use_case.remove import RemoveAppArgs, RemoveAppUseCase
+from octopon.core.apps.use_case.restore import RestoreAppArgs, RestoreAppUseCase
+from octopon.core.apps.use_case.update import UpdateAppArgs, UpdateAppUseCase
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.timezone import Timezone
 from octopon.core.health.use_case.health_check import (
@@ -138,6 +147,8 @@ class Scene:
     member: EntityId
     # One for an address that nobody has.
     invite: InviteSummary
+    app: EntityId
+    archived_app: EntityId
 
 
 @dataclass(frozen=True)
@@ -283,5 +294,53 @@ ACCESS: Final[
         lambda _who, scene: AcceptInviteArgs(external_id=scene.invite.external_id),
         # It is for another address than theirs.
         then=InputValidationError,
+    ),
+    # Apps.
+    CreateAppUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: CreateAppArgs(
+            organisation_ref_id=scene.organisation,
+            name=AppName("Another"),
+            description=None,
+        ),
+    ),
+    FindAppsUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: FindAppsArgs(
+            organisation_ref_id=scene.organisation, allow_archived=True
+        ),
+    ),
+    LoadAppUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: LoadAppArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.app
+        ),
+    ),
+    UpdateAppUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: UpdateAppArgs(
+            organisation_ref_id=scene.organisation,
+            ref_id=scene.app,
+            name=UpdateAction.change_to(AppName("Another")),
+            description=UpdateAction.do_nothing(),
+        ),
+    ),
+    ArchiveAppUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: ArchiveAppArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.app
+        ),
+    ),
+    RestoreAppUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: RestoreAppArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.app
+        ),
+    ),
+    RemoveAppUseCase: Access(
+        AN_OWNER,
+        lambda _who, scene: RemoveAppArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.archived_app
+        ),
     ),
 }

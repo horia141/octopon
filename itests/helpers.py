@@ -1,6 +1,7 @@
-"""The steps that several tests take: signing up and out, and filling in a form."""
+"""The steps that several tests take, such as signing up and creating an organisation."""
 
 import os
+import re
 import uuid
 
 from playwright.sync_api import Page, expect
@@ -78,3 +79,44 @@ def sign_up_and_go_on(page: Page, name: str) -> str:
     expect(page.get_by_text("you are not in one yet")).to_be_visible()
     wait_for_hydration(page)
     return address
+
+
+def expect_apps(page: Page) -> None:
+    """The apps of an organisation, which has none yet."""
+    expect(page).to_have_url(re.compile(r"/app/organisations/\d+/apps$"))
+    expect(page.get_by_text("There are no apps here yet")).to_be_visible()
+    wait_for_hydration(page)
+
+
+def create_organisation(page: Page, name: str = "Analytical Engines") -> None:
+    """Create one, from the page that somebody starts on, up to its apps."""
+    page.get_by_role("link", name="Create an organisation").click()
+    fill(page, name=name)
+    page.get_by_role("button", name="Create", exact=True).click()
+    expect_apps(page)
+
+
+def open_members(page: Page) -> None:
+    """From the menu."""
+    page.get_by_role("navigation", name="Main").get_by_role(
+        "link", name="Members"
+    ).click()
+    expect(page.get_by_role("link", name=re.compile("You"))).to_be_visible()
+
+
+def invite(page: Page, address: str) -> str:
+    """Invite somebody, from the page of the members. Gives the link."""
+    page.get_by_role("link", name="Invite", exact=True).click()
+    page.get_by_label("Their email address").fill(address)
+    page.get_by_label("Note (optional)").fill("Come and build with us!")
+    page.get_by_role("button", name="Create", exact=True).click()
+    return page.get_by_label("Link", exact=True).input_value()
+
+
+def sign_up_with_invite(page: Page, link: str, name: str) -> None:
+    """Sign up on the page of an invite, up to the organisation."""
+    page.goto(link)
+    fill(page, name=name, password=PASSWORD, repeat_password=PASSWORD)
+    page.get_by_role("button", name="Sign up").click()
+    recovery_token(page)
+    go_on(page)
