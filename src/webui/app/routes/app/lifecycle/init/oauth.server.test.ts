@@ -1,0 +1,239 @@
+// @vitest-environment node
+import {
+  AUTH_TOKEN_NAME,
+  GOOGLE_OAUTH_STATE_COOKIE_NAME,
+  SIGN_IN_PROBLEM_NAME,
+} from "@octopon/core/infra/names";
+import {
+  makeApiError,
+  validationErrorBody,
+} from "@octopon/core/testing/api-error";
+import { apiClient } from "@octopon/core/testing/fake-api-client";
+import { locationOf } from "@octopon/core/testing/route-page";
+import { saveOauthState } from "@octopon/core/users/oauth/oauth-state.server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  goOn,
+  signInWithCode,
+  urlsOnTheWay,
+} from "~/routes/app/lifecycle/init/oauth.server";
+import { getSession } from "~/sessions";
+
+vi.mock(
+  "@octopon/core/infra/api-clients.server",
+  () => import("@octopon/core/testing/fake-api-clients-server"),
+);
+const { globalProperties } = vi.hoisted(() => ({
+  globalProperties: {
+    env: "production",
+    hostedGlobalWebUiUrl: "https://app.example.com",
+  },
+}));
+vi.mock("@octopon/core/config-server", () => ({
+  GLOBAL_PROPERTIES: globalProperties,
+}));
+vi.mock("~/logic/config.server", () => ({
+  SERVICE_PROPERTIES: {
+    webUiUrl: "https://mine.example.com",
+    sessionCookieSecure: true,
+    sessionCookieSecret: "test-secret",
+  },
+}));
+
+const INVITE = "6f1c1c57-9d1a-4b57-8f0e-0f6f3f0a1b2c";
+const LOGIN = "/app/lifecycle/login/local/login";
+
+afterEach(() => {
+  globalProperties.env = "production";
+});
+
+describe("the way to Google and back", () => {
+  function urls(query: string) {
+    return urlsOnTheWay(
+      new Request(`https://mine.example.com/prepare?${query}`),
+      "google",
+    );
+  }
+
+  it("goes by the hosted web UI, and ends here with what they left with", () => {
+    expect(urls(`timezone=Europe/Bucharest&invite=${INVITE}`)).toEqual({
+      ready_url: "https://app.example.com/app/lifecycle/init/google/ready",
+      callback_success_url: `https://mine.example.com/app/lifecycle/init/google/create-or-login-user?timezone=Europe%2FBucharest&invite=${INVITE}`,
+      callback_failure_url: `https://mine.example.com${LOGIN}?invite=${INVITE}`,
+    });
+  });
+
+  it("goes by itself for a local one", () => {
+    globalProperties.env = "local";
+
+    expect(urls("invite=nonsense")).toEqual({
+      ready_url: "https://mine.example.com/app/lifecycle/init/google/ready",
+      callback_success_url:
+        "https://mine.example.com/app/lifecycle/init/google/create-or-login-user",
+      callback_failure_url: `https://mine.example.com${LOGIN}`,
+    });
+  });
+});
+
+describe("going on from the page that everybody comes back to", () => {
+  const URLS = {
+    callback_success_url: "https://mine.example.com/success?invite=1",
+    callback_failure_url: `https://mine.example.com${LOGIN}`,
+  };
+
+  function goTo(answer: { code?: string; error?: string }, urls = URLS) {
+    return goOn({ state: "s.sig", ...answer }, () => Promise.resolve(urls));
+  }
+
+  it("takes the code along", async () => {
+    expect(locationOf(await goTo({ code: "c" }))).toBe(
+      "https://mine.example.com/success?invite=1&state=s.sig&code=c",
+    );
+  });
+
+  it.each([{ error: "access_denied" }, {}])(
+    "is back at signing in for %j",
+    async (answer) => {
+      expect(locationOf(await goTo(answer))).toBe(URLS.callback_failure_url);
+    },
+  );
+
+  it.each(["callback_success_url", "callback_failure_url"])(
+    "never goes to another site, as the %s",
+    async (name) => {
+      await expect(
+        goTo({ code: "c" }, { ...URLS, [name]: "https://example.org/steal" }),
+      ).rejects.toMatchObject({ status: 401 });
+    },
+  );
+
+  it("does not follow a state that is not ours", async () => {
+    const refuse = (status: number) =>
+      goOn({ state: "forged", code: "c" }, () =>
+        Promise.reject(makeApiError(status)),
+      );
+
+    await expect(refuse(422)).rejects.toMatchObject({ status: 401 });
+    // Anything else is a failure of the server.
+    await expect(refuse(500)).rejects.toMatchObject({ status: 500 });
+  });
+});
+
+describe("signing in with what they came back with", () => {
+  const signIn = vi.fn();
+
+  async function comeBack(query = "state=s&code=c", left: string | null = "s") {
+    const headers = new Headers();
+    if (left !== null) {
+      const cookie = await saveOauthState("google", left, true);
+      headers.set("Cookie", cookie.split(";")[0]);
+    }
+    return signInWithCode(
+      new Request(`https://mine.example.com/come-back?${query}`, { headers }),
+      "google",
+      signIn,
+    );
+  }
+
+  function itIs(user: { verified: boolean }, is_new: boolean) {
+    signIn.mockResolvedValue({ user, is_new, auth_token_ext: "t" });
+  }
+
+  async function sessionOf(response: Response) {
+    const cookies = response.headers.getSetCookie();
+    // They cannot come back with the same state again.
+    expect(cookies[1]).toMatch(
+      new RegExp(`^${GOOGLE_OAUTH_STATE_COOKIE_NAME}=.*Max-Age=0`),
+    );
+    return await getSession(cookies[0]);
+  }
+
+  it.each([
+    ["did not leave from here", "s", null],
+    ["left with another state", "s", "another"],
+  ])("refuses who %s", async (_who, state, left) => {
+    await expect(comeBack(`state=${state}&code=c`, left)).rejects.toMatchObject(
+      { status: 401 },
+    );
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it("goes to the app", async () => {
+    itIs({ verified: true }, false);
+
+    const response = await comeBack();
+
+    expect(locationOf(response)).toBe("/app");
+    expect((await sessionOf(response)).get(AUTH_TOKEN_NAME)).toBe("t");
+    expect(signIn).toHaveBeenCalledWith(apiClient, {
+      code: "c",
+      ready_url: "https://app.example.com/app/lifecycle/init/google/ready",
+      user_timezone: "UTC",
+    });
+  });
+
+  it("uses the invite that somebody new came with", async () => {
+    itIs({ verified: true }, true);
+    apiClient.useCase.acceptInvite.mockResolvedValue({
+      organisation_ref_id: "7",
+    });
+
+    expect(locationOf(await comeBack(`state=s&code=c&invite=${INVITE}`))).toBe(
+      "/app/organisations/7/apps",
+    );
+    expect(apiClient.useCase.acceptInvite).toHaveBeenCalledWith({
+      external_id: INVITE,
+    });
+  });
+
+  it.each([
+    ["was here before", true, false],
+    ["has to verify their address", false, true],
+  ])(
+    "leaves the invite to its page for who %s",
+    async (_who, verified, isNew) => {
+      itIs({ verified }, isNew);
+
+      expect(
+        locationOf(await comeBack(`state=s&code=c&invite=${INVITE}`)),
+      ).toBe(`/app/lifecycle/invite/${INVITE}`);
+      expect(apiClient.useCase.acceptInvite).not.toHaveBeenCalled();
+    },
+  );
+
+  it("leaves an invite that is for another address to its page", async () => {
+    itIs({ verified: true }, true);
+    apiClient.useCase.acceptInvite.mockRejectedValue(makeApiError(422));
+
+    expect(locationOf(await comeBack(`state=s&code=c&invite=${INVITE}`))).toBe(
+      `/app/lifecycle/invite/${INVITE}`,
+    );
+  });
+
+  it.each([
+    [
+      validationErrorBody(null, "Sign in with your password instead."),
+      "Sign in with your password instead.",
+    ],
+    [
+      validationErrorBody("user_timezone", "There is none"),
+      "Signing in did not work. Please try again.",
+    ],
+  ])("is back at signing in, which says why not: %j", async (body, problem) => {
+    signIn.mockRejectedValue(makeApiError(422, body));
+
+    const response = await comeBack(`state=s&code=c&invite=${INVITE}`);
+
+    expect(locationOf(response)).toBe(`${LOGIN}?invite=${INVITE}`);
+    const session = await sessionOf(response);
+    expect(session.get(SIGN_IN_PROBLEM_NAME)).toBe(problem);
+    expect(session.get(AUTH_TOKEN_NAME)).toBeUndefined();
+  });
+
+  it("fails if the server does", async () => {
+    signIn.mockRejectedValue(makeApiError(500));
+
+    await expect(comeBack()).rejects.toMatchObject({ status: 500 });
+  });
+});

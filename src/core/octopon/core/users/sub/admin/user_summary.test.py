@@ -3,6 +3,7 @@
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.timezone import Timezone
 from octopon.core.testing.config import make_domain_context
+from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User
@@ -18,6 +19,7 @@ def test_has_who_they_are_and_in_how_many_organisations() -> None:
         timezone=Timezone("Europe/London"),
         role=UserRole.STANDARD,
         verified=False,
+        auth_sign_up_method=UserAuthMethod.LOCAL,
     )
 
     assert AdminUserSummary.from_user(user, 2) == AdminUserSummary(
@@ -26,5 +28,6 @@ def test_has_who_they_are_and_in_how_many_organisations() -> None:
         email_address=EmailAddress("ada@example.com"),
         role=UserRole.STANDARD,
         verified=False,
+        auth_sign_up_method=UserAuthMethod.LOCAL,
         organisation_count=2,
     )

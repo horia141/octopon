@@ -10,7 +10,7 @@ import {
   recordPosts,
 } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
-import { ColorScheme, UserRole } from "@octopon/webapi-client";
+import { ColorScheme, UserAuthMethod, UserRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -33,7 +33,9 @@ const ACCOUNT = {
     email_address: "ada@example.com",
     timezone: "Europe/London",
     role: UserRole.STANDARD as UserRole,
+    auth_sign_up_method: UserAuthMethod.LOCAL,
   },
+  auth_methods: [UserAuthMethod.LOCAL, UserAuthMethod.GOOGLE],
   web_ui_settings: {
     color_scheme: ColorScheme.SYSTEM,
     use_expanded_rail: false,
@@ -154,6 +156,17 @@ describe("the account, shown", () => {
     await expect
       .poll(() => posts.last())
       .toEqual({ intent: "row", row: "name", name: "Ada L." });
+  });
+
+  it("says how they signed up, and how they sign in", async () => {
+    show();
+
+    expect(await screen.findByLabelText("Signed up with")).toHaveValue(
+      "Email and password",
+    );
+    expect(screen.getByLabelText("Signs in with")).toHaveValue(
+      "Email and password, Google",
+    );
   });
 
   it("saves the timezone that is picked", async () => {

@@ -33,6 +33,7 @@ from jupiter.framework.time_provider import PerRequestTimeProvider
 from octopon.core.backend_blend import OctoponWebApiEmailSender
 from octopon.core.config import OctoponPorts, build_global_properties
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
+from octopon.core.users.sub.auth_google.oauth_client import GoogleOauthClient
 from octopon.core.users.sub.email_verification.email_sender import EmailSender
 from octopon.core.users.sub.email_verification.impl.noop import NoOpEmailSender
 from octopon.core.users.sub.email_verification.impl.resend import ResendEmailSender
@@ -100,10 +101,19 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
     else:
         email_sender = NoOpEmailSender(env=global_properties.env)
 
+    google_oauth_client = GoogleOauthClient(
+        client_id=service_properties.google_client_id,
+        client_secret=service_properties.google_client_secret,
+        refresh_token_encryption_key=(
+            service_properties.google_refresh_token_encryption_key
+        ),
+    )
+
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
         email_sender=email_sender,
+        google_oauth_client=google_oauth_client,
     )
 
     # Build the app form
@@ -140,6 +150,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
             rich_print(f"  Universe: {global_properties.universe}")
             rich_print(f"  Environment: {global_properties.env}")
             rich_print(f"  Instance: {global_properties.instance}")
+            rich_print(f"  Auth Provider: {global_properties.auth_provider}")
             rich_print(
                 "  Email Verification Strategy: "
                 f"{global_properties.email_verification_strategy}"
@@ -163,6 +174,9 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
             )
             rich_print(f"  Database Check: {database_check.__class__.__name__}")
             rich_print(f"  Email Sender: {email_sender.__class__.__name__}")
+            rich_print(
+                f"  Google OAuth Client: {google_oauth_client.__class__.__name__}"
+            )
             rich_print("=" * 80)
 
             # Run the app form

@@ -6,6 +6,8 @@ from octopon.core.testing.world import (
     AS_GUEST,
     DEFAULT_EMAIL_ADDRESS,
     DEFAULT_PASSWORD,
+    WITH_GOOGLE_APPLE,
+    MakeWorld,
     World,
 )
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
@@ -21,6 +23,7 @@ from octopon.core.users.sub.auth_local.use_case.reset_password import (
     ResetPasswordResult,
     ResetPasswordUseCase,
 )
+from octopon.core.users.testing.google import google_user_info
 
 _NEW = "battery-staple-42"
 
@@ -100,3 +103,17 @@ async def test_the_log_never_has_the_token_or_the_password(world: World) -> None
         assert record.args["recovery_token"] == "*" * 32
         assert token.token not in str(record.args)
         assert _NEW not in str(record.args)
+
+
+async def test_who_signs_in_with_google_has_nothing_to_reset(
+    make_world: MakeWorld,
+) -> None:
+    """It says no more than for a wrong token."""
+    async with make_world(global_properties=WITH_GOOGLE_APPLE) as world:
+        await world.sign_up_with_google(google_user_info())
+        with pytest.raises(InvalidResetPasswordCredentialsError, match="User email or"):
+            await _reset(
+                world,
+                RecoveryTokenPlain.new_recovery_token(),
+                EmailAddress("bob@example.com"),
+            )

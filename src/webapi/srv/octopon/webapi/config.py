@@ -103,6 +103,9 @@ class OctoponWebApiProperties(ServiceProperties):
     email_sender_backend: OctoponWebApiEmailSender
     resend_api_key: str
     resend_from_email: str
+    google_client_id: str
+    google_client_secret: str
+    google_refresh_token_encryption_key: str
 
 
 def build_web_api_properties(
@@ -131,6 +134,12 @@ def build_web_api_properties(
     )
     resend_api_key = cast(str, os.getenv("RESEND_API_KEY"))
     resend_from_email = cast(str, os.getenv("RESEND_FROM_EMAIL"))
+
+    google_client_id = cast(str, os.getenv("GOOGLE_CLIENT_ID"))
+    google_client_secret = cast(str, os.getenv("GOOGLE_CLIENT_SECRET"))
+    google_refresh_token_encryption_key = cast(
+        str, os.getenv("GOOGLE_REFRESH_TOKEN_ENCRYPTION_KEY")
+    )
 
     # The fake key is in git, so with it anybody could sign in as anybody.
     if global_properties.env.is_live and auth_token_secret in ("", "FAKEFAKE"):
@@ -171,6 +180,9 @@ def build_web_api_properties(
         email_sender_backend=email_sender_backend,
         resend_api_key=resend_api_key,
         resend_from_email=resend_from_email,
+        google_client_id=google_client_id,
+        google_client_secret=google_client_secret,
+        google_refresh_token_encryption_key=google_refresh_token_encryption_key,
     )
 
 

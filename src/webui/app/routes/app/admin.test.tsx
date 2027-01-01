@@ -4,7 +4,7 @@ import { renderRoute } from "@octopon/core/testing/render";
 import { loaderArgs } from "@octopon/core/testing/route-args";
 import { itExplainsLoadErrors } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
-import { UserRole } from "@octopon/webapi-client";
+import { UserAuthMethod, UserRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -22,6 +22,7 @@ const ADA = {
   email_address: "ada@example.com",
   role: UserRole.ADMIN,
   verified: true,
+  auth_sign_up_method: UserAuthMethod.LOCAL,
   organisation_count: 2,
 };
 const BOB = {

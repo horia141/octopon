@@ -15,6 +15,7 @@ from jupiter.framework.base.trace_id import TraceId
 from jupiter.framework.component_properties import ComponentProperties
 from jupiter.framework.context import DomainContext
 from jupiter.framework.entity import CrownEntity
+from jupiter.framework.errors import InputValidationError
 from jupiter.framework.global_properties import GlobalProperties
 from jupiter.framework.ports import DomainPorts
 from jupiter.framework.storage.repository import (
@@ -56,13 +57,17 @@ from octopon.core.app import (
     AppShell,
     AppVersion,
 )
-from octopon.core.backend_blend import OctoponEmailVerificationStrategy
+from octopon.core.backend_blend import (
+    OctoponAuthProvider,
+    OctoponEmailVerificationStrategy,
+)
 from octopon.core.env import Env
 from octopon.core.health.database_check import DatabaseCheck
 from octopon.core.instance import Instance
 from octopon.core.universe import Universe
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserEmailNotVerifiedError
+from octopon.core.users.sub.auth_google.oauth_client import GoogleOauthClient
 from octopon.core.users.sub.email_verification.email_sender import EmailSender
 from octopon.core.users.sub.organisation.root import (
     Organisation,
@@ -82,6 +87,18 @@ class OctoponPorts(DomainPorts):
     domain_storage_engine: DomainStorageEngine
     database_check: DatabaseCheck
     email_sender: EmailSender
+    # Not there in a program where nobody signs in.
+    google_oauth_client: GoogleOauthClient | None = None
+
+    def google_oauth_client_if_on(
+        self, global_properties: "OctoponGlobalProperties"
+    ) -> GoogleOauthClient:
+        """What asks Google who somebody is, unless this instance does not have that."""
+        if global_properties.auth_provider != OctoponAuthProvider.LOCAL_GOOGLE_APPLE:
+            raise InputValidationError("Nobody signs in with Google here")
+        if self.google_oauth_client is None:
+            raise Exception("This program does not talk to Google")
+        return self.google_oauth_client
 
 
 @dataclass(frozen=True)
@@ -94,6 +111,7 @@ class OctoponGlobalProperties(GlobalProperties):
     env: Env
     instance: Instance
     version: AppVersion
+    auth_provider: OctoponAuthProvider
     email_verification_strategy: OctoponEmailVerificationStrategy
 
     def allows(
@@ -150,6 +168,7 @@ def build_global_properties() -> OctoponGlobalProperties:
     env = Env(cast(str, os.getenv("ENV")))
     instance = Instance(cast(str, os.getenv("INSTANCE")))
     version = AppVersion(cast(str, os.getenv("VERSION")))
+    auth_provider = OctoponAuthProvider(cast(str, os.getenv("AUTH_PROVIDER")))
     email_verification_strategy = OctoponEmailVerificationStrategy(
         cast(str, os.getenv("EMAIL_VERIFICATION_STRATEGY"))
     )
@@ -161,6 +180,7 @@ def build_global_properties() -> OctoponGlobalProperties:
         env=env,
         instance=instance,
         version=version,
+        auth_provider=auth_provider,
         email_verification_strategy=email_verification_strategy,
     )
 

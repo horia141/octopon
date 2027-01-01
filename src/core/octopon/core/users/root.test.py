@@ -5,6 +5,7 @@ from jupiter.framework.update_action import UpdateAction
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.timezone import Timezone
 from octopon.core.testing.config import make_domain_context
+from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User
@@ -19,6 +20,7 @@ def test_a_user_starts_with_what_they_signed_up_with() -> None:
         timezone=Timezone("Europe/London"),
         role=UserRole.STANDARD,
         verified=False,
+        auth_sign_up_method=UserAuthMethod.LOCAL,
     )
 
     assert user.email_address == EmailAddress("ada@example.com")
@@ -38,6 +40,7 @@ def test_a_user_can_verify_their_address() -> None:
         timezone=Timezone("Europe/London"),
         role=UserRole.STANDARD,
         verified=False,
+        auth_sign_up_method=UserAuthMethod.LOCAL,
     )
 
     verified = user.mark_verified(ctx)
@@ -56,6 +59,7 @@ def test_a_user_can_change_their_name_and_timezone() -> None:
         timezone=Timezone("Europe/London"),
         role=UserRole.STANDARD,
         verified=True,
+        auth_sign_up_method=UserAuthMethod.LOCAL,
     )
 
     renamed = user.update(
@@ -78,6 +82,7 @@ def test_a_user_can_become_an_admin() -> None:
         timezone=Timezone("Europe/London"),
         role=UserRole.STANDARD,
         verified=True,
+        auth_sign_up_method=UserAuthMethod.LOCAL,
     )
 
     admin = user.promote_to_admin(ctx)

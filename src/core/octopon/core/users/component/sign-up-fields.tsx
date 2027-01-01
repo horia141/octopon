@@ -1,10 +1,9 @@
 import { FormControl, InputLabel, OutlinedInput } from "@mui/material";
-import { useSyncExternalStore } from "react";
 
-import { guessTimezone } from "#/core/common/timezone";
 import type { SomeErrorNoData } from "#/core/infra/action-result";
 import { FieldError } from "#/core/infra/component/errors";
 import { Password } from "#/core/users/component/password";
+import { useGuessedTimezone } from "#/core/users/component/use-guessed-timezone";
 
 interface SignUpFieldsProps {
   inputsEnabled: boolean;
@@ -16,13 +15,7 @@ interface SignUpFieldsProps {
 /** What somebody fills in to sign up. */
 export function SignUpFields(props: SignUpFieldsProps) {
   const { inputsEnabled, actionResult } = props;
-  // Only the browser knows, so it is UTC until the page is alive in it. It does
-  // not change while somebody signs up, so there is nothing to subscribe to.
-  const timezone = useSyncExternalStore(
-    () => () => undefined,
-    guessTimezone,
-    () => "UTC",
-  );
+  const timezone = useGuessedTimezone();
 
   return (
     <>

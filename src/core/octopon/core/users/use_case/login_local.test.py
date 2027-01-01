@@ -2,8 +2,15 @@
 
 import pytest
 from octopon.core.common.email_address import EmailAddress
-from octopon.core.testing.world import AS_GUEST, DEFAULT_PASSWORD, World
+from octopon.core.testing.world import (
+    AS_GUEST,
+    DEFAULT_PASSWORD,
+    WITH_GOOGLE_APPLE,
+    MakeWorld,
+    World,
+)
 from octopon.core.users.sub.auth_local.password_plain import PasswordPlain
+from octopon.core.users.testing.google import google_user_info
 from octopon.core.users.use_case.login_local import (
     InvalidLoginCredentialsError,
     LoginLocalArgs,
@@ -39,3 +46,11 @@ async def test_a_wrong_password_or_address_is_refused(world: World) -> None:
         await _login(world, "ada@example.com", "a-Wrong-password-9")
     with pytest.raises(InvalidLoginCredentialsError, match="email or password"):
         await _login(world, "nobody@example.com")
+
+
+async def test_who_signs_in_with_google_has_no_password(make_world: MakeWorld) -> None:
+    """It says no more than for a wrong one, as anybody can type an address."""
+    async with make_world(global_properties=WITH_GOOGLE_APPLE) as world:
+        await world.sign_up_with_google(google_user_info())
+        with pytest.raises(InvalidLoginCredentialsError, match="email or password"):
+            await _login(world, "bob@example.com")

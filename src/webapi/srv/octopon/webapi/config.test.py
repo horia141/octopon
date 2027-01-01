@@ -58,6 +58,9 @@ _PROPERTIES = OctoponWebApiProperties(
     email_sender_backend=OctoponWebApiEmailSender.NOOP,
     resend_api_key="key",
     resend_from_email="us@example.com",
+    google_client_id="id",
+    google_client_secret="key",
+    google_refresh_token_encryption_key="key",
 )
 
 
@@ -69,6 +72,8 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         *("HOST", "PORT", "POSTGRES_DB_URL", "AUTH_TOKEN_SECRET"),
         *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH"),
         *("WEBAPI_EMAIL_SENDER", "RESEND_API_KEY", "RESEND_FROM_EMAIL"),
+        *("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"),
+        "GOOGLE_REFRESH_TOKEN_ENCRYPTION_KEY",
     ):
         os.environ.pop(name, None)
 

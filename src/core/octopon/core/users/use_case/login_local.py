@@ -4,6 +4,7 @@ import asyncio
 
 from jupiter.framework.auth.auth_token_ext import AuthTokenExt
 from jupiter.framework.secure import secure_class
+from jupiter.framework.storage.repository import EntityNotFoundError
 from jupiter.framework.use_case_io import (
     UseCaseArgsBase,
     UseCaseResultBase,
@@ -15,7 +16,7 @@ from octopon.core.config import (
     OctoponGuestReadonlyContext,
     OctoponGuestReadonlyUseCase,
 )
-from octopon.core.users.root import UserNotFoundError, UserRepository
+from octopon.core.users.root import UserRepository
 from octopon.core.users.sub.auth_local.password_plain import PasswordPlain
 from octopon.core.users.sub.auth_local.root import AuthLocal
 
@@ -54,11 +55,12 @@ class LoginLocalUseCase(OctoponGuestReadonlyUseCase[LoginLocalArgs, LoginLocalRe
                 user = await uow.get(UserRepository).load_by_email_address(
                     args.email_address
                 )
-            except UserNotFoundError as err:
+                auth = await uow.get_for(AuthLocal).load_by_parent(user.ref_id)
+            except EntityNotFoundError as err:
+                # Also if they only sign in with Google. That is not for just anybody to know.
                 raise InvalidLoginCredentialsError(
                     "User email or password invalid"
                 ) from err
-            auth = await uow.get_for(AuthLocal).load_by_parent(user.ref_id)
 
         if not await asyncio.to_thread(auth.check_password_against, args.password):
             raise InvalidLoginCredentialsError("User email or password invalid")

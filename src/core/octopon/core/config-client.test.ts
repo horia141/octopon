@@ -1,4 +1,4 @@
-import { Env } from "@octopon/webapi-client";
+import { Env, OctoponAuthProvider } from "@octopon/webapi-client";
 import { describe, expect, it } from "vitest";
 
 import { serverToClientGlobalProperties } from "#/core/config-client";
@@ -12,8 +12,12 @@ describe("serverToClientGlobalProperties", () => {
       env: Env.STAGING,
       instance: "ada",
       version: "1.2.3",
+      authProvider: OctoponAuthProvider.LOCAL_GOOGLE_APPLE,
     };
-    const server = { ...known, key: "a secret" };
+    const server = {
+      ...known,
+      hostedGlobalWebUiUrl: "https://app.example.com",
+    };
 
     expect(serverToClientGlobalProperties(server)).toEqual(known);
   });

@@ -2,6 +2,7 @@
 
 import pytest
 from octopon.core.testing.world import World
+from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.root import UserNotFoundError
 from octopon.core.users.sub.admin.use_case.load_user import (
     AdminLoadUserArgs,
@@ -23,6 +24,7 @@ async def test_a_user_is_there_until_they_close_their_account(world: World) -> N
     result = await world.execute(AdminLoadUserUseCase, args, as_user=admin.ref_id)
 
     assert result.user == AdminUserSummary.from_user(await world.user(), 1)
+    assert result.auth_methods == [UserAuthMethod.LOCAL]
     await world.execute(CloseAccountUseCase, CloseAccountArgs())
     with pytest.raises(UserNotFoundError):
         await world.execute(AdminLoadUserUseCase, args, as_user=admin.ref_id)

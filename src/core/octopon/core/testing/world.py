@@ -12,7 +12,8 @@ Two people have signed up already. Grace was the first, so she is the admin of t
 (`world.admin()`). The other is Ada, and a use case is run by her unless the test says who by with
 `as_user`. That is somebody else who signed up (`world.sign_up`), or nobody (`AS_GUEST`).
 
-No email leaves it. What would have been sent is in `world.email_sender`.
+No email leaves it. What would have been sent is in `world.email_sender`. It does not ask Google
+either: `world.google` says who somebody is there, once the instance has it (`WITH_GOOGLE_APPLE`).
 """
 
 import functools
@@ -64,7 +65,9 @@ from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
 from octopon.core.apps.name import AppName
 from octopon.core.apps.use_case.archive import ArchiveAppArgs, ArchiveAppUseCase
 from octopon.core.apps.use_case.create import CreateAppArgs, CreateAppUseCase
+from octopon.core.backend_blend import OctoponAuthProvider
 from octopon.core.common.email_address import EmailAddress
+from octopon.core.common.system_url import SystemUrl
 from octopon.core.common.timezone import Timezone
 from octopon.core.config import (
     OctoponGlobalProperties,
@@ -82,8 +85,10 @@ from octopon.core.testing.config import (
 )
 from octopon.core.testing.recording_email_sender import RecordingEmailSender
 from octopon.core.users.name import UserName
+from octopon.core.users.oauth.auth_code import OauthCode
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserRepository
+from octopon.core.users.sub.auth_google.user_info import GoogleUserInfo
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
 from octopon.core.users.sub.email_verification.use_case.verify import (
     VerifyEmailVerificationAttemptArgs,
@@ -102,13 +107,21 @@ from octopon.core.users.sub.organisation.use_case.create import (
     CreateOrganisationArgs,
     CreateOrganisationUseCase,
 )
+from octopon.core.users.testing.google import FakeGoogleOauthClient
 from octopon.core.users.use_case.init_create_user_local import (
     InitCreateUserLocalArgs,
     InitCreateUserLocalUseCase,
 )
+from octopon.core.users.use_case.init_create_user_or_login_google import (
+    InitCreateUserOrLoginGoogleArgs,
+    InitCreateUserOrLoginGoogleUseCase,
+)
 
 DEFAULT_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("ada@example.com")
 ADMIN_EMAIL_ADDRESS: Final[EmailAddress] = EmailAddress("grace@example.com")
+WITH_GOOGLE_APPLE: Final[OctoponGlobalProperties] = make_global_properties(
+    auth_provider=OctoponAuthProvider.LOCAL_GOOGLE_APPLE
+)
 DEFAULT_PASSWORD: Final[str] = "a-Strong-password-1"
 
 _AUTH_TOKEN_SECRET: Final[str] = "a secret that is long enough for a test"
@@ -156,6 +169,7 @@ class World:
     global_properties: Final[OctoponGlobalProperties]
     ports: Final[OctoponPorts]
     email_sender: Final[RecordingEmailSender]
+    google: Final[FakeGoogleOauthClient]
     invocation_recorder: Final[MutationInvocationRecorder]
     _realms: Final[RealmCodecRegistry]
     _user_ref_id: EntityId | None
@@ -168,6 +182,7 @@ class World:
         global_properties: OctoponGlobalProperties,
         ports: OctoponPorts,
         email_sender: RecordingEmailSender,
+        google: FakeGoogleOauthClient,
         invocation_recorder: MutationInvocationRecorder,
         realms: RealmCodecRegistry,
         user_ref_id: EntityId | None,
@@ -177,6 +192,7 @@ class World:
         self.global_properties = global_properties
         self.ports = ports
         self.email_sender = email_sender
+        self.google = google
         self.invocation_recorder = invocation_recorder
         self._realms = realms
         self._user_ref_id = user_ref_id
@@ -255,6 +271,7 @@ class World:
             realms, connection, octopon.core
         )
         email_sender = RecordingEmailSender()
+        google = FakeGoogleOauthClient()
         try:
             async with storage_engine.get_unit_of_work() as uow:
                 users = await uow.get_for(User).find_all()
@@ -265,8 +282,10 @@ class World:
                     domain_storage_engine=storage_engine,
                     database_check=database_check or PostgresDatabaseCheck(connection),
                     email_sender=email_sender,
+                    google_oauth_client=google,
                 ),
                 email_sender=email_sender,
+                google=google,
                 invocation_recorder=UniquelyStampedMutationInvocationRecorder(
                     PersistentMutationInvocationRecorder(
                         PostgresMutationInvocationStorageEngine(realms, connection)
@@ -334,6 +353,20 @@ class World:
                 as_user=result.new_user.ref_id,
             )
         return result.new_user.ref_id
+
+    async def sign_up_with_google(self, who: GoogleUserInfo) -> EntityId:
+        """Sign somebody up, or in, with Google. The instance has to have it."""
+        self.google.who = who
+        result = await self.execute(
+            InitCreateUserOrLoginGoogleUseCase,
+            InitCreateUserOrLoginGoogleArgs(
+                code=OauthCode("a-code"),
+                ready_url=SystemUrl("https://app.example.com/ready"),
+                user_timezone=Timezone("Europe/London"),
+            ),
+            as_user=AS_GUEST,
+        )
+        return result.user.ref_id
 
     async def create_organisation(
         self, name: str = "Analytical Engines", *, owner: EntityId | None = None

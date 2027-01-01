@@ -4,6 +4,7 @@
 /* eslint-disable */
 import type { EmailAddress } from './EmailAddress';
 import type { EntityId } from './EntityId';
+import type { UserAuthMethod } from './UserAuthMethod';
 import type { UserName } from './UserName';
 import type { UserRole } from './UserRole';
 /**
@@ -19,6 +20,7 @@ export type AdminUserSummary = {
     email_address: EmailAddress;
     role: UserRole;
     verified: boolean;
+    auth_sign_up_method: UserAuthMethod;
     organisation_count: number;
 };
 

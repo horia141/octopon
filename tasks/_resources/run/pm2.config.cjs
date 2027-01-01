@@ -115,6 +115,7 @@ module.exports = {
         WEBUI_URL: `http://127.0.0.1:${env.WEBUI_PORT}`,
         WEBAPI_SERVER_HOST: "127.0.0.1",
         WEBAPI_SERVER_PORT: env.WEBAPI_PORT,
+        AUTH_PROVIDER: env.AUTH_PROVIDER,
       },
     }),
     job("clear-abandoned-users", {
@@ -130,6 +131,7 @@ module.exports = {
       variables: {
         HOST: "127.0.0.1",
         PORT: env.WEBAPI_PORT,
+        AUTH_PROVIDER: env.AUTH_PROVIDER,
         EMAIL_VERIFICATION_STRATEGY: env.EMAIL_VERIFICATION_STRATEGY,
         POSTGRES_DB_URL,
       },

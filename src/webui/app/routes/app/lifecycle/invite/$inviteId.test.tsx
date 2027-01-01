@@ -10,6 +10,7 @@ import {
   locationOf,
   recordPosts,
 } from "@octopon/core/testing/route-page";
+import { WithGoogleApple } from "@octopon/core/testing/with-google-apple";
 import { InviteStatus, OrganisationRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -182,9 +183,26 @@ describe("an invite, shown", () => {
         ...changes,
       },
       action: posts.action,
+      wrapper: WithGoogleApple,
     });
     return { posts, ...rendered };
   }
+
+  it("goes on with the invite after signing up with Google", async () => {
+    show();
+
+    expect(await screen.findByRole("link", { name: "Google" })).toHaveAttribute(
+      "href",
+      expect.stringContaining(`invite=${ID}`),
+    );
+  });
+
+  it("has no Google for who is signed in", async () => {
+    show({ signedInAs: "bob@example.com", isForThem: true });
+
+    await screen.findByRole("button", { name: "Accept" });
+    expect(screen.queryByRole("link", { name: "Google" })).toBeNull();
+  });
 
   it("says who invites to what, and signs them up", async () => {
     const { posts, user } = show();

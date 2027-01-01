@@ -7,12 +7,16 @@
 #USAGE flag "--email-verification-strategy <strategy>" help="Whether whoever signs up has to enter a code, which the server prints (none if you give none)" {
 #USAGE   choices "none" "verify"
 #USAGE }
+#USAGE flag "--auth-provider <provider>" help="What people sign in with: only a password, or Google and Apple too, which needs keys (local if you give none)" {
+#USAGE   choices "local" "local-google-apple"
+#USAGE }
 
 set -euo pipefail
 
 source tasks/run/_common.sh
 
 export EMAIL_VERIFICATION_STRATEGY="${usage_email_verification_strategy:-$EMAIL_VERIFICATION_STRATEGY}"
+export AUTH_PROVIDER="${usage_auth_provider:-$AUTH_PROVIDER}"
 
 # The standard instance always has the same ports, which are not those of Thrive, so that both
 # can run at once.
@@ -57,8 +61,9 @@ export WEBUI_PORT="$webui_port"
 export LANDING_PORT="$landing_port"
 prepare_instance "$instance"
 folder="$RUN_ROOT/$instance"
-# For the browser tests, which do not see it before somebody signs up.
+# For the browser tests, which do not see them before somebody signs up.
 echo "$EMAIL_VERIFICATION_STRATEGY" >"$folder/email-verification-strategy"
+echo "$AUTH_PROVIDER" >"$folder/auth-provider"
 
 log info "Starting instance $instance"
 pm2 --silent start tasks/_resources/run/pm2.config.cjs

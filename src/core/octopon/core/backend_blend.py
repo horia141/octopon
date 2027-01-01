@@ -4,6 +4,14 @@ from jupiter.framework.value import EnumValue, enum_value
 
 
 @enum_value
+class OctoponAuthProvider(EnumValue):
+    """What people can sign in with."""
+
+    LOCAL = "local"
+    LOCAL_GOOGLE_APPLE = "local-google-apple"
+
+
+@enum_value
 class OctoponEmailVerificationStrategy(EnumValue):
     """Whether new users have to verify their email address before anything else."""
 

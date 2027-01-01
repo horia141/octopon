@@ -1,6 +1,11 @@
 import { existsSync } from "node:fs";
 
-import type { Env, Instance, Universe } from "@octopon/webapi-client";
+import type {
+  Env,
+  Instance,
+  OctoponAuthProvider,
+  Universe,
+} from "@octopon/webapi-client";
 import { config } from "dotenv";
 
 /** What is the same for every program, as in `OctoponGlobalProperties` of the Python code. */
@@ -11,6 +16,9 @@ export interface GlobalPropertiesServer {
   env: Env;
   instance: Instance;
   version: string;
+  authProvider: OctoponAuthProvider;
+  /** Where Google and Apple send people back to, unless the web UI is a local one. */
+  hostedGlobalWebUiUrl: string;
 }
 
 function loadGlobalPropertiesOnServer(): GlobalPropertiesServer {
@@ -24,6 +32,8 @@ function loadGlobalPropertiesOnServer(): GlobalPropertiesServer {
     env: process.env.ENV as Env,
     instance: process.env.INSTANCE as Instance,
     version: process.env.VERSION as string,
+    authProvider: process.env.AUTH_PROVIDER as OctoponAuthProvider,
+    hostedGlobalWebUiUrl: process.env.HOSTED_GLOBAL_WEBUI_URL as string,
   };
 }
 

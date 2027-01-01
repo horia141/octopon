@@ -23,6 +23,7 @@ from octopon.core.apps.use_case.remove import RemoveAppArgs, RemoveAppUseCase
 from octopon.core.apps.use_case.restore import RestoreAppArgs, RestoreAppUseCase
 from octopon.core.apps.use_case.update import UpdateAppArgs, UpdateAppUseCase
 from octopon.core.common.email_address import EmailAddress
+from octopon.core.common.system_url import SystemUrl
 from octopon.core.common.timezone import Timezone
 from octopon.core.health.use_case.health_check import (
     HealthCheckArgs,
@@ -30,6 +31,7 @@ from octopon.core.health.use_case.health_check import (
 )
 from octopon.core.testing.world import DEFAULT_EMAIL_ADDRESS, DEFAULT_PASSWORD
 from octopon.core.users.name import UserName
+from octopon.core.users.oauth.auth_code import OauthCode
 from octopon.core.users.root import UserEmailAlreadyVerifiedError
 from octopon.core.users.sub.admin.use_case.find_users import (
     AdminFindUsersArgs,
@@ -46,6 +48,14 @@ from octopon.core.users.sub.admin.use_case.promote_to_admin import (
 from octopon.core.users.sub.admin.use_case.remove_user import (
     AdminRemoveUserArgs,
     AdminRemoveUserUseCase,
+)
+from octopon.core.users.sub.auth_google.use_case.check_sign_in import (
+    CheckGoogleSignInArgs,
+    CheckGoogleSignInUseCase,
+)
+from octopon.core.users.sub.auth_google.use_case.start_sign_in import (
+    StartGoogleSignInArgs,
+    StartGoogleSignInUseCase,
 )
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
 from octopon.core.users.sub.auth_local.password_plain import PasswordPlain
@@ -144,6 +154,10 @@ from octopon.core.users.use_case.init_create_user_local import (
     InitCreateUserLocalArgs,
     InitCreateUserLocalUseCase,
 )
+from octopon.core.users.use_case.init_create_user_or_login_google import (
+    InitCreateUserOrLoginGoogleArgs,
+    InitCreateUserOrLoginGoogleUseCase,
+)
 from octopon.core.users.use_case.load import LoadUserArgs, LoadUserUseCase
 from octopon.core.users.use_case.load_top_level_info import (
     LoadTopLevelInfoArgs,
@@ -198,6 +212,7 @@ class Access:
     then: type[Exception] | None = None
 
 
+_URL: Final[SystemUrl] = SystemUrl("https://app.example.com")
 _NEW_PASSWORD: Final[PasswordNewPlain] = PasswordNewPlain.from_raw(DEFAULT_PASSWORD)
 
 ACCESS: Final[
@@ -215,6 +230,28 @@ ACCESS: Final[
             auth_password=_NEW_PASSWORD,
             auth_password_repeat=_NEW_PASSWORD,
         ),
+    ),
+    # The instance that these are tried on does not have Google.
+    StartGoogleSignInUseCase: Access(
+        ANYBODY,
+        lambda _who, _scene: StartGoogleSignInArgs(
+            ready_url=_URL, callback_success_url=_URL, callback_failure_url=_URL
+        ),
+        then=InputValidationError,
+    ),
+    CheckGoogleSignInUseCase: Access(
+        ANYBODY,
+        lambda _who, _scene: CheckGoogleSignInArgs(state="a-state"),
+        then=InputValidationError,
+    ),
+    InitCreateUserOrLoginGoogleUseCase: Access(
+        ANYBODY,
+        lambda _who, _scene: InitCreateUserOrLoginGoogleArgs(
+            code=OauthCode("a-code"),
+            ready_url=_URL,
+            user_timezone=Timezone("Europe/London"),
+        ),
+        then=InputValidationError,
     ),
     LoadTopLevelInfoUseCase: Access(
         ANYBODY, lambda _who, _scene: LoadTopLevelInfoArgs()

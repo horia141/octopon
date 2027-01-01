@@ -1,4 +1,9 @@
-import { Env, type Instance, type Universe } from "@octopon/webapi-client";
+import {
+  Env,
+  type Instance,
+  OctoponAuthProvider,
+  type Universe,
+} from "@octopon/webapi-client";
 import { createContext } from "react";
 
 import type { GlobalPropertiesServer } from "#/core/config-server";
@@ -11,6 +16,7 @@ export interface GlobalPropertiesClient {
   env: Env;
   instance: Instance;
   version: string;
+  authProvider: OctoponAuthProvider;
 }
 
 export const GlobalPropertiesContext = createContext<GlobalPropertiesClient>({
@@ -20,6 +26,7 @@ export const GlobalPropertiesContext = createContext<GlobalPropertiesClient>({
   env: Env.LOCAL,
   instance: "dev",
   version: "FAKE-FAKE",
+  authProvider: OctoponAuthProvider.LOCAL,
 });
 
 // Names each one, so that what is added for the server is not sent to browsers.
@@ -33,5 +40,6 @@ export function serverToClientGlobalProperties(
     env: globalPropertiesServer.env,
     instance: globalPropertiesServer.instance,
     version: globalPropertiesServer.version,
+    authProvider: globalPropertiesServer.authProvider,
   };
 }

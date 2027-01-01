@@ -15,6 +15,7 @@ import {
 import { SmartAppBar } from "@octopon/core/infra/component/smart-appbar";
 import { Title } from "@octopon/core/infra/component/title";
 import { handleActionApiError } from "@octopon/core/infra/errors.server";
+import { OauthProviderButtons } from "@octopon/core/users/component/oauth-provider-buttons";
 import { SignUpFields } from "@octopon/core/users/component/sign-up-fields";
 import { SHOW_RECOVERY_TOKEN_PATH } from "@octopon/core/users/recovery-token.server";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
@@ -86,6 +87,7 @@ export default function InitCreateUser() {
             actionResult={actionData}
           />
         </SectionCard>
+        <OauthProviderButtons inviteId={null} />
       </LifecyclePanel>
     </StandaloneContainer>
   );

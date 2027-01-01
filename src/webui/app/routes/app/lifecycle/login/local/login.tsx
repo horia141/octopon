@@ -1,4 +1,4 @@
-import { FormControl, InputLabel, OutlinedInput } from "@mui/material";
+import { Alert, FormControl, InputLabel, OutlinedInput } from "@mui/material";
 import { getGuestApiClient } from "@octopon/core/infra/api-clients.server";
 import { makeRootErrorBoundary } from "@octopon/core/infra/component/error-boundary";
 import { FieldError, GlobalError } from "@octopon/core/infra/component/errors";
@@ -16,7 +16,11 @@ import {
 import { SmartAppBar } from "@octopon/core/infra/component/smart-appbar";
 import { Title } from "@octopon/core/infra/component/title";
 import { handleActionApiError } from "@octopon/core/infra/errors.server";
-import { AUTH_TOKEN_NAME } from "@octopon/core/infra/names";
+import {
+  AUTH_TOKEN_NAME,
+  SIGN_IN_PROBLEM_NAME,
+} from "@octopon/core/infra/names";
+import { OauthProviderButtons } from "@octopon/core/users/component/oauth-provider-buttons";
 import { Password } from "@octopon/core/users/component/password";
 import {
   afterTheWay,
@@ -25,6 +29,7 @@ import {
 } from "@octopon/core/users/sub/organisation/sub/invite/link";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import {
+  data,
   redirectDocument,
   useActionData,
   useLoaderData,
@@ -48,7 +53,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
     return redirectDocument(afterTheWay(inviteId));
   }
 
-  return { inviteId };
+  // What they come back from Google with, if that did not work. It is shown once.
+  const session = await getSession(request.headers.get("Cookie"));
+  const signInProblem: string | null =
+    session.get(SIGN_IN_PROBLEM_NAME) ?? null;
+  return data(
+    { inviteId, signInProblem },
+    signInProblem === null
+      ? {}
+      : { headers: { "Set-Cookie": await commitSession(session) } },
+  );
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -73,7 +87,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Login() {
-  const { inviteId } = useLoaderData<typeof loader>();
+  const { inviteId, signInProblem } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const inputsEnabled = navigation.state === "idle";
@@ -85,6 +99,9 @@ export default function Login() {
       </SmartAppBar>
 
       <LifecyclePanel narrow>
+        {signInProblem !== null && actionData === undefined && (
+          <Alert severity="error">{signInProblem}</Alert>
+        )}
         <GlobalError actionResult={actionData} />
         <SectionCard
           title="Sign in"
@@ -140,6 +157,7 @@ export default function Login() {
             <FieldError actionResult={actionData} fieldName="/password" />
           </FormControl>
         </SectionCard>
+        <OauthProviderButtons inviteId={inviteId} />
       </LifecyclePanel>
     </StandaloneContainer>
   );

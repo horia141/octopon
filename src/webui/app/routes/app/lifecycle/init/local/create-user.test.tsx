@@ -11,6 +11,7 @@ import {
   locationOf,
   recordPosts,
 } from "@octopon/core/testing/route-page";
+import { WithGoogleApple } from "@octopon/core/testing/with-google-apple";
 import { saveRecoveryToken } from "@octopon/core/users/recovery-token.server";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -134,6 +135,14 @@ describe("signing up, shown", () => {
         authPassword: "secret",
         authPasswordRepeat: "secret",
       });
+  });
+
+  it("can be done with Google too, where there is that", async () => {
+    renderRoute(page, { path: PATH, wrapper: WithGoogleApple });
+
+    expect(
+      await screen.findByRole("link", { name: "Google" }),
+    ).toBeInTheDocument();
   });
 
   it("says what is wrong with what was filled in", async () => {
