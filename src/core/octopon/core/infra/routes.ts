@@ -61,7 +61,17 @@ export function organisationHome(refId: string): string {
   return `/app/organisations/${refId}/apps`;
 }
 
+/** The places about the organisation itself. */
+export function organisationAbout(refId: string): string {
+  return `/app/organisations/${refId}/about`;
+}
+
+/** What an organisation says about itself, such as its name. */
+export function organisationGeneral(refId: string): string {
+  return `${organisationAbout(refId)}/general`;
+}
+
 /** Who is in an organisation, and who is invited. */
 export function organisationMembers(refId: string): string {
-  return `/app/organisations/${refId}/members`;
+  return `${organisationAbout(refId)}/members`;
 }

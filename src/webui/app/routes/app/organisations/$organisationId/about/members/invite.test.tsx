@@ -15,14 +15,14 @@ import { OrganisationRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import * as page from "~/routes/app/organisations/$organisationId/members/invite";
+import * as page from "~/routes/app/organisations/$organisationId/about/members/invite";
 
 vi.mock(
   "@octopon/core/infra/api-clients.server",
   () => import("@octopon/core/testing/fake-api-clients-server"),
 );
 
-const PATH = "/app/organisations/12/members/invite";
+const PATH = "/app/organisations/12/about/members/invite";
 const PARAMS = { organisationId: "12" };
 const FORM = {
   emailAddress: "bob@example.com",
@@ -49,7 +49,9 @@ describe("inviting somebody", () => {
       role: OrganisationRole.OWNER,
       note: sent,
     });
-    expect(locationOf(result)).toBe("/app/organisations/12/members/invites/7");
+    expect(locationOf(result)).toBe(
+      "/app/organisations/12/about/members/invites/7",
+    );
   });
 
   it("says what the server refused", async () => {

@@ -165,6 +165,7 @@ export type { TurnOnNotificationsArgs } from './models/TurnOnNotificationsArgs';
 export type { Universe } from './models/Universe';
 export type { UnlinkAuthMethodArgs } from './models/UnlinkAuthMethodArgs';
 export type { UpdateAppArgs } from './models/UpdateAppArgs';
+export type { UpdateOrganisationArgs } from './models/UpdateOrganisationArgs';
 export type { UpdateUserArgs } from './models/UpdateUserArgs';
 export type { UpdateWebUiSettingsArgs } from './models/UpdateWebUiSettingsArgs';
 export type { UrlPath } from './models/UrlPath';

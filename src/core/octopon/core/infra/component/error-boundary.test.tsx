@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { GlobalPropertiesContext } from "#/core/config-client";
 import {
+  makeBranchErrorBoundary,
   makeLeafErrorBoundary,
   makeRootErrorBoundary,
   makeTrunkErrorBoundary,
@@ -98,6 +99,23 @@ describe("makeTrunkErrorBoundary", () => {
 
     expect(await screen.findByText("There is no such place")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Apps" })).toBeTruthy();
+  });
+});
+
+describe("makeBranchErrorBoundary", () => {
+  const BranchErrorBoundary = makeBranchErrorBoundary(
+    (params) => `/teams/${params.teamId ?? "none"}`,
+    { error: () => "Could not find the members" },
+  );
+
+  it("says it in a column that can be closed", async () => {
+    show(new Error("a bug"), Env.PRODUCTION, BranchErrorBoundary);
+
+    expect(await screen.findByText("Could not find the members")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Close" })).toHaveAttribute(
+      "href",
+      "/teams/none",
+    );
   });
 });
 

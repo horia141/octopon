@@ -31,6 +31,8 @@ def test_somebody_signs_up_and_can_come_back_without_their_password(page: Page) 
 
     page.goto("/")
     page.get_by_role("link", name="Sign up").click()
+    # The page before this one has a field for the address too.
+    expect(page.get_by_role("button", name="Sign up")).to_be_visible()
     fill(
         page,
         email_address=address,

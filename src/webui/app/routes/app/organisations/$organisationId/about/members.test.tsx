@@ -8,14 +8,14 @@ import { InviteStatus, OrganisationRole } from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import * as page from "~/routes/app/organisations/$organisationId/members";
+import * as page from "~/routes/app/organisations/$organisationId/about/members";
 
 vi.mock(
   "@octopon/core/infra/api-clients.server",
   () => import("@octopon/core/testing/fake-api-clients-server"),
 );
 
-const PATH = "/app/organisations/12/members";
+const PATH = "/app/organisations/12/about/members";
 const MEMBERS = [
   {
     ref_id: "31",

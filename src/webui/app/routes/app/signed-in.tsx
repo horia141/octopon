@@ -1,7 +1,7 @@
 import AccountCircleIcon from "@mui/icons-material/AccountCircleOutlined";
 import AdminIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 import AppsIcon from "@mui/icons-material/AppsOutlined";
-import PeopleIcon from "@mui/icons-material/PeopleOutlined";
+import OrganisationIcon from "@mui/icons-material/TuneOutlined";
 import { Box, useMediaQuery, useTheme } from "@mui/material";
 import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
 import { makeRootErrorBoundary } from "@octopon/core/infra/component/error-boundary";
@@ -26,8 +26,8 @@ import { handleLoaderApiError } from "@octopon/core/infra/errors.server";
 import {
   ACCOUNT_PATH,
   ADMIN_PATH,
+  organisationAbout,
   organisationHome,
-  organisationMembers,
 } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import {
@@ -117,14 +117,18 @@ function shellMenuOf(
               to: organisationHome(organisation.ref_id),
               icon: AppsIcon,
             },
-            {
-              label: "Members",
-              to: organisationMembers(organisation.ref_id),
-              icon: PeopleIcon,
-            },
           ],
     ownEntries: [
       { label: "Account", to: ACCOUNT_PATH, icon: AccountCircleIcon },
+      ...(organisation === null
+        ? []
+        : [
+            {
+              label: "Organisation",
+              to: organisationAbout(organisation.ref_id),
+              icon: OrganisationIcon,
+            },
+          ]),
       ...(role === UserRole.ADMIN
         ? [{ label: "Admin", to: ADMIN_PATH, icon: AdminIcon }]
         : []),

@@ -15,14 +15,14 @@ import { OrganisationRole, UserRole } from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import * as page from "~/routes/app/organisations/$organisationId/members/$memberId";
+import * as page from "~/routes/app/organisations/$organisationId/about/members/$memberId";
 
 vi.mock(
   "@octopon/core/infra/api-clients.server",
   () => import("@octopon/core/testing/fake-api-clients-server"),
 );
 
-const MEMBERS = "/app/organisations/12/members";
+const MEMBERS = "/app/organisations/12/about/members";
 const PATH = `${MEMBERS}/31`;
 const PARAMS = { organisationId: "12", memberId: "31" };
 const ABOUT = { organisation_ref_id: "12", ref_id: "31" };

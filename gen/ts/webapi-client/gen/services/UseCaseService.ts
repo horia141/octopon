@@ -93,6 +93,7 @@ import type { SwitchDeviceNotificationsArgs } from '../models/SwitchDeviceNotifi
 import type { TurnOnNotificationsArgs } from '../models/TurnOnNotificationsArgs';
 import type { UnlinkAuthMethodArgs } from '../models/UnlinkAuthMethodArgs';
 import type { UpdateAppArgs } from '../models/UpdateAppArgs';
+import type { UpdateOrganisationArgs } from '../models/UpdateOrganisationArgs';
 import type { UpdateUserArgs } from '../models/UpdateUserArgs';
 import type { UpdateWebUiSettingsArgs } from '../models/UpdateWebUiSettingsArgs';
 import type { VerifyEmailVerificationAttemptArgs } from '../models/VerifyEmailVerificationAttemptArgs';
@@ -1489,6 +1490,34 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/load-organisation',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Change the properties of an organisation.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public updateOrganisation(
+        requestBody?: UpdateOrganisationArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/update-organisation',
             body: requestBody,
             mediaType: 'application/json',
             errors: {
