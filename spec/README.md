@@ -20,6 +20,7 @@ What users have to understand. Each has a file, which says how far it is.
 - [Member](concepts/member.md)
 - [Invite](concepts/invite.md)
 - [App](concepts/app.md)
+- [Template](concepts/template.md)
 - [Device](concepts/device.md)
 
 ## Features
@@ -29,6 +30,7 @@ What users can do. Each has a file too.
 - [Signing up and in](features/sign-up-and-sign-in.md)
 - [Organisations and members](features/organisations-and-members.md)
 - [Apps](features/apps.md)
+- [App source](features/app-source.md)
 - [Account](features/account.md)
 - [Devices](features/devices.md)
 - [Notifications](features/notifications.md)
@@ -43,6 +45,7 @@ What must always be true.
 - An organisation always has an owner. The last one cannot leave, be removed or become a member,
   also when two people try at the same moment
 - Someone who is not in an organisation cannot tell that it, or anything in it, exists
+- An app is never deleted because making it failed (planned, 0009)
 - An address cannot be invited if it is a member already, or has a pending invite to the same
   organisation
 - An invite can only be used by an account with its email address, and a verified one where

@@ -17,13 +17,14 @@ components:
     connections: []
 
   core:
-    status: built
-    change: "0006"
+    status: changing
+    change: "0009"
     type: library
     path: src/core
     description: >-
       The product itself, with its use cases, entities and migrations. The module users has
-      accounts, devices and organisations, the module apps has apps, and the module notifications
+      accounts, devices and organisations, the module apps has apps with
+      their source and templates, and the module notifications
       sends to devices. Also the TypeScript that the sites share, with the design system.
     tech:
       language: python
@@ -37,6 +38,10 @@ components:
         how: keeps everything in it
       - to: webapi-client
         how: calls the web API through it, for the sites
+      - to: templates
+        how: makes the source of an app from one
+      - to: git
+        how: keeps the source of apps with it
       - to: resend
         how: sends the codes that verify an address, where that is on
       - to: google
@@ -47,10 +52,13 @@ components:
         how: sends notifications through them, where that is on
 
   webapi:
-    status: built
+    status: changing
+    change: "0009"
     type: server
     path: src/webapi/srv
-    description: The one server process, which serves the use cases of the core.
+    description: >-
+      The one server process, which serves the use cases of the core. The source of apps is in a
+      folder on its disk.
     tech:
       language: python
       server: fastapi
@@ -96,10 +104,24 @@ components:
         how: runs its use case
 
   webapi-gc:
-    status: built
+    status: changing
+    change: "0009"
     type: job
     path: src/webapi/gc-do-all
     description: Deletes what nobody needs any more, and stops. It is started once a day.
+    tech:
+      language: python
+    connections:
+      - to: core
+        how: runs its use case
+
+  webapi-finish-apps:
+    status: planned
+    change: "0009"
+    type: job
+    path: src/webapi/finish-apps-do-all
+    description: >-
+      Makes the source of apps where that failed, and stops. It is started every hour.
     tech:
       language: python
     connections:
@@ -208,6 +230,16 @@ components:
       - to: webui
         how: uses it as a person would
 
+  templates:
+    status: planned
+    change: "0009"
+    type: files
+    path: templates
+    description: What apps start from, with a folder for each. Nothing in it runs in ThoughtForge.
+    tech:
+      described-in: yaml
+    connections: []
+
 # What the components use, but is not part of ThoughtForge.
 external:
   postgres:
@@ -217,6 +249,10 @@ external:
   redis:
     type: message-broker
     description: Runs locally with the rest. Nothing uses it before there are agent runs.
+
+  git:
+    type: version-control
+    description: Keeps the source of each app in a repository of its own, on the disk of the server.
 
   resend:
     type: email

@@ -1,0 +1,11 @@
+---
+status: approved
+approved:
+  on: 2027-01-01
+  documents:
+    prd.md: ff005c8c993d430055f9c944f07d6f9f260b3c1727da99fc8d2e2079dd298d50
+    design.md: b500e90c3e06cba0415c43068eb0c9d74d79cdbc223a58ac5f415ce218c1e4e7
+    adrs/git-on-disk.md: 983f2a8c6cf6d15578ba5306088baf29d3da638faaa61008e59720ab51f1a42a
+    adrs/saved-first-ready-later.md: 8b37e56bb0d50ee22b250671e13010fec144ce770efe277f7d1b808b21d293a0
+    adrs/templates-are-plain-copies.md: 00fd141abc6c30c32bd4e23031539258913d18a619337e98bdb38e00910167c9
+    adrs/what-an-app-gets-is-free.md: 3739fe27f372f083fcbc28bfc1580828b4cdd3b7597d5f72c54d3a7d97864dd9

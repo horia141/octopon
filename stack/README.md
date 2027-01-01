@@ -16,6 +16,8 @@ browser ── landing
 
 - There is one server process. The parts of the product are modules in `core`, which call each
   other only through their public interfaces.
+- The source of each app is a git repository in a folder of the server, next to the database. The two
+  are backed up together (planned, 0009).
 - A job that runs by the clock is a program of its own, which does its work and stops. pm2 starts
   it on a developer's machine.
 - The desktop and mobile apps are wrappers around the web UI, and have only the pages for when it is not
