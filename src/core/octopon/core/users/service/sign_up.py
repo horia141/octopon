@@ -68,7 +68,7 @@ class SignUpService:
 
         `is_theirs` is whether somebody whom we trust says that the address is.
         """
-        await self._check_address(uow, email_address, is_theirs)
+        await self._check_address(uow, email_address, method, is_theirs)
         user = await uow.get_for(User).create(
             User.new_user(
                 ctx,
@@ -113,7 +113,11 @@ class SignUpService:
             LOGGER.exception("Could not send the code of a new user")
 
     async def _check_address(
-        self, uow: DomainUnitOfWork, email_address: EmailAddress, is_theirs: bool
+        self,
+        uow: DomainUnitOfWork,
+        email_address: EmailAddress,
+        method: UserAuthMethod,
+        is_theirs: bool,
     ) -> None:
         """Fail if there is an account with the address, open or closed."""
         try:
@@ -133,5 +137,6 @@ class SignUpService:
         methods = await LoadAuthMethodsService().do_it(uow, user.ref_id)
         raise InputValidationError(
             f"You have an account with the address {email_address} already. "
-            f"Sign in with {' or '.join(_SIGN_IN_WITH[it] for it in methods)} instead."
+            f"Sign in with {' or '.join(_SIGN_IN_WITH[it] for it in methods)} instead. "
+            f"You can then connect {_SIGN_IN_WITH[method]} on your account page."
         )

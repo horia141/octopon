@@ -8,7 +8,9 @@ export default [
   ...prefix("app", [
     layout("routes/app/signed-in.tsx", [
       index("routes/app/index.tsx"),
-      route("account", "routes/app/account.tsx"),
+      route("account", "routes/app/account.tsx", [
+        route("password", "routes/app/account/password.tsx"),
+      ]),
       route("admin", "routes/app/admin.tsx", [
         route(":userId", "routes/app/admin/$userId.tsx"),
       ]),
@@ -77,6 +79,14 @@ export default [
         ),
       ]),
       route("invite/:inviteId", "routes/app/lifecycle/invite/$inviteId.tsx"),
+      ...prefix("link/apple", [
+        route("prepare", "routes/app/lifecycle/link/apple/prepare.tsx"),
+        route("link-auth", "routes/app/lifecycle/link/apple/link-auth.tsx"),
+      ]),
+      ...prefix("link/google", [
+        route("prepare", "routes/app/lifecycle/link/google/prepare.tsx"),
+        route("link-auth", "routes/app/lifecycle/link/google/link-auth.tsx"),
+      ]),
       route("login/local/login", "routes/app/lifecycle/login/local/login.tsx"),
       route("logout", "routes/app/lifecycle/logout.tsx"),
       route(

@@ -108,7 +108,10 @@ async def test_after_that_it_is_the_same_account(make_world: MakeWorld) -> None:
 async def test_the_same_address_is_not_enough(make_world: MakeWorld) -> None:
     """They hear how to get into the account that has it, and nothing is made."""
     async with make_world(global_properties=WITH_GOOGLE_APPLE) as world:
-        with pytest.raises(InputValidationError, match="with your password instead"):
+        with pytest.raises(
+            InputValidationError,
+            match="with your password instead. You can then connect Apple on your account",
+        ):
             await _come_back(world, apple_user_info(email_address="Ada@example.com"))
 
         await _come_back(world, apple_user_info())

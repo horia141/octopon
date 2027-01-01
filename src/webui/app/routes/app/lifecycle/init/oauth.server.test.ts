@@ -14,9 +14,11 @@ import { saveOauthState } from "@octopon/core/users/oauth/oauth-state.server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  connectWithCode,
   goOn,
   signInWithCode,
   urlsOnTheWay,
+  urlsToConnect,
 } from "~/routes/app/lifecycle/init/oauth.server";
 import { getSession } from "~/sessions";
 
@@ -85,6 +87,15 @@ describe("the way to Google and back", () => {
         "https://mine.example.com/app/lifecycle/init/google/create-or-login-user",
       callback_failure_url: `https://mine.example.com${LOGIN}`,
     });
+  });
+});
+
+it("goes the same way to connect it, and ends at the account", () => {
+  expect(urlsToConnect("apple")).toEqual({
+    ready_url: "https://app.example.com/app/lifecycle/init/apple/ready",
+    callback_success_url:
+      "https://mine.example.com/app/lifecycle/link/apple/link-auth",
+    callback_failure_url: "https://mine.example.com/app/account",
   });
 });
 
@@ -248,7 +259,7 @@ describe("signing in with what they came back with", () => {
     ],
     [
       validationErrorBody("user_timezone", "There is none"),
-      "Signing in did not work. Please try again.",
+      "That did not work. Please try again.",
     ],
   ])("is back at signing in, which says why not: %j", async (body, problem) => {
     signIn.mockRejectedValue(makeApiError(422, body));
@@ -263,6 +274,62 @@ describe("signing in with what they came back with", () => {
 
   it("fails if the server does", async () => {
     signIn.mockRejectedValue(makeApiError(500));
+
+    await expect(comeBack()).rejects.toMatchObject({ status: 500 });
+  });
+});
+
+describe("connecting what they came back with", () => {
+  const connect = vi.fn();
+
+  async function comeBack(left = "s") {
+    const cookie = await saveOauthState("google", left, true);
+    return connectWithCode(
+      new Request("https://mine.example.com/come-back?state=s&code=c", {
+        headers: { Cookie: cookie.split(";")[0] },
+      }),
+      "google",
+      connect,
+    );
+  }
+
+  it("is back at the account", async () => {
+    connect.mockResolvedValue(undefined);
+
+    const response = await comeBack();
+
+    expect(locationOf(response)).toBe("/app/account");
+    expect(connect).toHaveBeenCalledWith(apiClient, {
+      code: "c",
+      ready_url: "https://app.example.com/app/lifecycle/init/google/ready",
+    });
+    // Only the state is forgotten. Who is signed in stays as it is.
+    expect(response.headers.getSetCookie()).toEqual([
+      expect.stringMatching(
+        new RegExp(`^${GOOGLE_OAUTH_STATE_COOKIE_NAME}=.*Max-Age=0`),
+      ),
+    ]);
+  });
+
+  it("refuses who left with another state", async () => {
+    await expect(comeBack("another")).rejects.toMatchObject({ status: 401 });
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it("is back at the account, which says why not", async () => {
+    connect.mockRejectedValue(
+      makeApiError(422, validationErrorBody(null, "Somebody else has it")),
+    );
+
+    const response = await comeBack();
+
+    expect(locationOf(response)).toBe("/app/account");
+    const session = await getSession(response.headers.getSetCookie()[1]);
+    expect(session.get(SIGN_IN_PROBLEM_NAME)).toBe("Somebody else has it");
+  });
+
+  it("fails if the server does", async () => {
+    connect.mockRejectedValue(makeApiError(500));
 
     await expect(comeBack()).rejects.toMatchObject({ status: 500 });
   });

@@ -17,5 +17,5 @@ export const APPLE_OAUTH_STATE_COOKIE_NAME = "_octopon_apple_oauth_state";
 /** What the token of whoever is signed in is called in their session. */
 export const AUTH_TOKEN_NAME = "authTokenExt";
 
-/** What went wrong with signing in elsewhere is called this there, until it is shown. */
+/** What went wrong with signing in elsewhere, or connecting that, until it is shown. */
 export const SIGN_IN_PROBLEM_NAME = "signInProblem";

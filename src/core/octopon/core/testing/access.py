@@ -30,6 +30,7 @@ from octopon.core.health.use_case.health_check import (
     HealthCheckUseCase,
 )
 from octopon.core.testing.world import DEFAULT_EMAIL_ADDRESS, DEFAULT_PASSWORD
+from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
 from octopon.core.users.oauth.auth_code import OauthCode
 from octopon.core.users.root import UserEmailAlreadyVerifiedError
@@ -53,6 +54,10 @@ from octopon.core.users.sub.auth_apple.use_case.check_sign_in import (
     CheckAppleSignInArgs,
     CheckAppleSignInUseCase,
 )
+from octopon.core.users.sub.auth_apple.use_case.link import (
+    LinkAppleArgs,
+    LinkAppleUseCase,
+)
 from octopon.core.users.sub.auth_apple.use_case.start_sign_in import (
     StartAppleSignInArgs,
     StartAppleSignInUseCase,
@@ -60,6 +65,10 @@ from octopon.core.users.sub.auth_apple.use_case.start_sign_in import (
 from octopon.core.users.sub.auth_google.use_case.check_sign_in import (
     CheckGoogleSignInArgs,
     CheckGoogleSignInUseCase,
+)
+from octopon.core.users.sub.auth_google.use_case.link import (
+    LinkGoogleArgs,
+    LinkGoogleUseCase,
 )
 from octopon.core.users.sub.auth_google.use_case.start_sign_in import (
     StartGoogleSignInArgs,
@@ -69,6 +78,14 @@ from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlai
 from octopon.core.users.sub.auth_local.password_plain import PasswordPlain
 from octopon.core.users.sub.auth_local.sub.recovery_token.plain import (
     RecoveryTokenPlain,
+)
+from octopon.core.users.sub.auth_local.use_case.add import (
+    AddLocalAuthArgs,
+    AddLocalAuthUseCase,
+)
+from octopon.core.users.sub.auth_local.use_case.change_password import (
+    ChangePasswordArgs,
+    ChangePasswordUseCase,
 )
 from octopon.core.users.sub.auth_local.use_case.reset_password import (
     InvalidResetPasswordCredentialsError,
@@ -176,6 +193,10 @@ from octopon.core.users.use_case.load_top_level_info import (
     LoadTopLevelInfoUseCase,
 )
 from octopon.core.users.use_case.login_local import LoginLocalArgs, LoginLocalUseCase
+from octopon.core.users.use_case.unlink_auth_method import (
+    UnlinkAuthMethodArgs,
+    UnlinkAuthMethodUseCase,
+)
 from octopon.core.users.use_case.update import UpdateUserArgs, UpdateUserUseCase
 
 
@@ -326,6 +347,37 @@ ACCESS: Final[
             name=UpdateAction.change_to(UserName("Another")),
             timezone=UpdateAction.do_nothing(),
         ),
+    ),
+    # Everybody here has a password, and nothing else.
+    ChangePasswordUseCase: Access(
+        A_USER,
+        lambda _who, _scene: ChangePasswordArgs(
+            current_password=PasswordPlain(DEFAULT_PASSWORD),
+            new_password=_NEW_PASSWORD,
+            new_password_repeat=_NEW_PASSWORD,
+        ),
+    ),
+    AddLocalAuthUseCase: Access(
+        A_USER,
+        lambda _who, _scene: AddLocalAuthArgs(
+            new_password=_NEW_PASSWORD, new_password_repeat=_NEW_PASSWORD
+        ),
+        then=InputValidationError,
+    ),
+    LinkGoogleUseCase: Access(
+        A_USER,
+        lambda _who, _scene: LinkGoogleArgs(code=OauthCode("a-code"), ready_url=_URL),
+        then=InputValidationError,
+    ),
+    LinkAppleUseCase: Access(
+        A_USER,
+        lambda _who, _scene: LinkAppleArgs(code=OauthCode("a-code"), ready_url=_URL),
+        then=InputValidationError,
+    ),
+    UnlinkAuthMethodUseCase: Access(
+        A_USER,
+        lambda _who, _scene: UnlinkAuthMethodArgs(auth_method=UserAuthMethod.LOCAL),
+        then=InputValidationError,
     ),
     CloseAccountUseCase: Access(
         A_USER,

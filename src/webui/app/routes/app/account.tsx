@@ -1,13 +1,17 @@
 import {
+  Alert,
   Autocomplete,
+  Button,
   FormControlLabel,
   MenuItem,
   Select,
+  Stack,
   Switch,
   TextField,
   Typography,
 } from "@mui/material";
 import { allTimezones } from "@octopon/core/common/timezone";
+import { GlobalPropertiesContext } from "@octopon/core/config-client";
 import { noErrorNoData } from "@octopon/core/infra/action-result";
 import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
 import { ConfirmDialog } from "@octopon/core/infra/component/confirm-dialog";
@@ -19,6 +23,7 @@ import {
   needsText,
 } from "@octopon/core/infra/component/inline-text-row";
 import { EntityPanel } from "@octopon/core/infra/component/layout/entity-panel";
+import { NestedOutlet } from "@octopon/core/infra/component/layout/nested-outlet";
 import { ReadOnlyField } from "@octopon/core/infra/component/read-only-field";
 import {
   ButtonSingle,
@@ -34,18 +39,31 @@ import {
   handleActionApiError,
   handleLoaderApiError,
 } from "@octopon/core/infra/errors.server";
-import { ACCOUNT_PATH } from "@octopon/core/infra/routes";
+import { SIGN_IN_PROBLEM_NAME } from "@octopon/core/infra/names";
+import { ACCOUNT_PATH, PASSWORD_PATH } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
 import { authMethodName } from "@octopon/core/users/auth-method";
-import { ColorScheme, UserRole } from "@octopon/webapi-client";
-import { useMemo, useState } from "react";
+import {
+  ColorScheme,
+  OctoponAuthProvider,
+  UserAuthMethod,
+  UserRole,
+} from "@octopon/webapi-client";
+import { useContext, useMemo, useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { useActionData, useLoaderData, useNavigation } from "react-router";
+import {
+  data,
+  Link,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+} from "react-router";
 import { z } from "zod";
 import { parseForm } from "zodix";
 
 import { logoutAndRedirect } from "~/routes/app/lifecycle/logout.server";
+import { commitSession, getSession } from "~/sessions";
 
 const KEEP = { should_change: false } as const;
 
@@ -71,6 +89,10 @@ const AccountFormSchema = z.union([
     row: z.literal("expanded-rail"),
     useExpandedRail: z.enum(["true", "false"]),
   }),
+  z.object({
+    intent: z.literal("unlink"),
+    authMethod: z.nativeEnum(UserAuthMethod),
+  }),
   z.object({ intent: z.literal("close-account") }),
 ]);
 
@@ -88,7 +110,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
       apiClient.useCase.loadUser({}),
       apiClient.useCase.loadWebUiSettings({}),
     ]);
-    return { ...user, web_ui_settings };
+
+    // What they come back from Google or Apple with, if connecting that did not
+    // work. It is shown once.
+    const session = await getSession(request.headers.get("Cookie"));
+    const connectProblem: string | null =
+      session.get(SIGN_IN_PROBLEM_NAME) ?? null;
+    return data(
+      { ...user, web_ui_settings, connectProblem },
+      connectProblem === null
+        ? {}
+        : { headers: { "Set-Cookie": await commitSession(session) } },
+    );
   } catch (error) {
     handleLoaderApiError(error);
   }
@@ -96,12 +129,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export async function action({ request }: ActionFunctionArgs) {
   const apiClient = await getLoggedInApiClient(request);
+  const form = await parseForm(request, AccountFormSchema);
 
   try {
-    const form = await parseForm(request, AccountFormSchema);
     if (form.intent === "close-account") {
       await apiClient.useCase.closeAccount({});
       return await logoutAndRedirect(request);
+    }
+    if (form.intent === "unlink") {
+      await apiClient.useCase.unlinkAuthMethod({
+        auth_method: form.authMethod,
+      });
+      return noErrorNoData();
     }
 
     switch (form.row) {
@@ -135,7 +174,7 @@ export async function action({ request }: ActionFunctionArgs) {
     }
     return noErrorNoData();
   } catch (error) {
-    return handleActionApiError(error);
+    return handleActionApiError(error, form.intent);
   }
 }
 
@@ -146,6 +185,82 @@ function namesOf(organisations: readonly { name: string }[]): string {
   return organisations.map(({ name }) => name).join(", ");
 }
 
+/** Where to go to connect one, for those that are an account elsewhere. */
+const CONNECT_PATHS: Partial<Record<UserAuthMethod, string>> = {
+  [UserAuthMethod.GOOGLE]: "/app/lifecycle/link/google/prepare",
+  [UserAuthMethod.APPLE]: "/app/lifecycle/link/apple/prepare",
+};
+
+/** A way to sign in that they have, or could add, and what to do about it. */
+function WayToSignIn(props: {
+  method: UserAuthMethod;
+  /** All that they have. */
+  has: readonly UserAuthMethod[];
+  inputsEnabled: boolean;
+}) {
+  const { method, has, inputsEnabled } = props;
+  const [asks, setAsks] = useState(false);
+  const isPassword = method === UserAuthMethod.LOCAL;
+  const name = authMethodName(method);
+  const others = has.filter((it) => it !== method);
+
+  return (
+    <Stack
+      role="group"
+      aria-label={name}
+      direction="row"
+      spacing={1}
+      useFlexGap
+      sx={{ alignItems: "center", flexWrap: "wrap" }}
+    >
+      <Typography sx={{ flexGrow: 1 }}>{name}</Typography>
+      {!has.includes(method) ? (
+        isPassword ? (
+          <Button component={Link} to={PASSWORD_PATH} disabled={!inputsEnabled}>
+            Add a password
+          </Button>
+        ) : (
+          // Not a link inside the app, as it leaves it.
+          <Button href={CONNECT_PATHS[method]} disabled={!inputsEnabled}>
+            Connect
+          </Button>
+        )
+      ) : (
+        <>
+          {isPassword ? (
+            <Button
+              component={Link}
+              to={PASSWORD_PATH}
+              disabled={!inputsEnabled}
+            >
+              Change password
+            </Button>
+          ) : (
+            <Typography color="text.secondary">Connected</Typography>
+          )}
+          {others.length > 0 && (
+            <Button onClick={() => setAsks(true)} disabled={!inputsEnabled}>
+              {isPassword ? "Remove" : "Disconnect"}
+            </Button>
+          )}
+        </>
+      )}
+
+      <ConfirmDialog
+        open={asks}
+        onClose={() => setAsks(false)}
+        title={isPassword ? "Remove your password?" : `Disconnect ${name}?`}
+        confirm={isPassword ? "Remove" : "Disconnect"}
+        intent="unlink"
+      >
+        <input type="hidden" name="authMethod" value={method} />
+        What is left to sign in with: {others.map(authMethodName).join(", ")}.
+        {isPassword && " Your recovery token stops working too."}
+      </ConfirmDialog>
+    </Stack>
+  );
+}
+
 /** What somebody looks after about themselves. */
 export default function Account() {
   const {
@@ -154,12 +269,25 @@ export default function Account() {
     web_ui_settings,
     organisations_that_go,
     organisations_without_owner,
+    connectProblem,
   } = useLoaderData<typeof loader>();
+  const { authProvider } = useContext(GlobalPropertiesContext);
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const inputsEnabled = navigation.state === "idle";
   const canClose =
     user.role !== UserRole.ADMIN && organisations_without_owner.length === 0;
+  // Also what they have and cannot use here now, to be able to take it off.
+  const waysToSignIn = [
+    UserAuthMethod.LOCAL,
+    UserAuthMethod.GOOGLE,
+    UserAuthMethod.APPLE,
+  ].filter(
+    (it) =>
+      it === UserAuthMethod.LOCAL ||
+      authProvider === OctoponAuthProvider.LOCAL_GOOGLE_APPLE ||
+      auth_methods.includes(it),
+  );
   const [asksToClose, setAsksToClose] = useState(false);
 
   const timezone = useInlineRow({
@@ -224,16 +352,23 @@ export default function Account() {
       </SectionCard>
 
       <SectionCard title="Ways to sign in" lends={false}>
+        {connectProblem !== null && actionData === undefined && (
+          <Alert severity="error">{connectProblem}</Alert>
+        )}
+        <GlobalError intent="unlink" actionResult={actionData} />
         <ReadOnlyField
           id="account-sign-up-method"
           label="Signed up with"
           value={authMethodName(user.auth_sign_up_method)}
         />
-        <ReadOnlyField
-          id="account-auth-methods"
-          label="Signs in with"
-          value={auth_methods.map(authMethodName).join(", ")}
-        />
+        {waysToSignIn.map((method) => (
+          <WayToSignIn
+            key={method}
+            method={method}
+            has={auth_methods}
+            inputsEnabled={inputsEnabled}
+          />
+        ))}
       </SectionCard>
 
       <SectionCard title="Appearance" lends={false}>
@@ -283,7 +418,7 @@ export default function Account() {
           ) : undefined
         }
       >
-        <GlobalError actionResult={actionData} />
+        <GlobalError intent="close-account" actionResult={actionData} />
         {user.role === UserRole.ADMIN ? (
           <Typography>
             You are an admin of this instance, and an admin cannot close their
@@ -316,6 +451,8 @@ export default function Account() {
             ` ${namesOf(organisations_that_go)} and the apps there are gone too.`}
         </ConfirmDialog>
       </SectionCard>
+
+      <NestedOutlet />
     </EntityPanel>
   );
 }
