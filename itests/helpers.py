@@ -108,15 +108,14 @@ def create_organisation(page: Page, name: str = "Analytical Engines") -> None:
 
 
 def open_organisation(page: Page) -> None:
-    """From the menu. It opens on what is general about it."""
-    page.get_by_role("navigation", name="Main").get_by_role(
-        "link", name="Organisation"
-    ).click()
+    """From the menu of the account. It opens on what is general about it."""
+    page.get_by_role("button", name="Account").click()
+    page.get_by_role("menuitem", name="Organisation").click()
     expect(page.get_by_label("Created")).to_be_visible()
 
 
 def open_members(page: Page) -> None:
-    """From the menu."""
+    """Beside what is general about the organisation."""
     open_organisation(page)
     page.get_by_role("link", name="Members").click()
     expect(page.get_by_role("link", name=re.compile("You"))).to_be_visible()

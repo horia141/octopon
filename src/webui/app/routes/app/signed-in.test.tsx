@@ -208,10 +208,18 @@ describe("what is around a page", () => {
       "href",
       "/app/organisations/12/apps",
     );
-    expect(screen.getByRole("link", { name: "Organisation" })).toHaveAttribute(
-      "href",
-      "/app/organisations/12/about",
-    );
+  });
+
+  it("has the organisation itself next to the account, and not among them", async () => {
+    const { user } = show({ path: "/app/organisations/12/apps" });
+
+    const account = await screen.findByRole("button", { name: "Account" });
+    expect(screen.queryByRole("link", { name: "Organisation" })).toBeNull();
+    await user.click(account);
+
+    expect(
+      screen.getByRole("menuitem", { name: "Organisation" }),
+    ).toHaveAttribute("href", "/app/organisations/12/about");
   });
 
   it("leads to those of the last one from a page that is in none", async () => {

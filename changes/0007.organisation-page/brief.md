@@ -12,3 +12,8 @@ What was approved first called the place for the properties "Properties". Later 
 
 > Really look at the admin panel in Thrive. It has a trunk that has two buttons for "general" and
 > "members", and the general and members are branches.
+
+And then, about where it is:
+
+> The "organisation" tab on the left menu shouldn't take up such a proeminent spot. […] But rather from
+> the "account" button we should reach both account and "organisation" sections

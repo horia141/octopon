@@ -117,14 +117,18 @@ function shellMenuOf(
               to: organisationHome(organisation.ref_id),
               icon: AppsIcon,
             },
+          ],
+    ownEntries: [
+      { label: "Account", to: ACCOUNT_PATH, icon: AccountCircleIcon },
+      ...(organisation === null
+        ? []
+        : [
             {
               label: "Organisation",
               to: organisationAbout(organisation.ref_id),
               icon: OrganisationIcon,
             },
-          ],
-    ownEntries: [
-      { label: "Account", to: ACCOUNT_PATH, icon: AccountCircleIcon },
+          ]),
       ...(role === UserRole.ADMIN
         ? [{ label: "Admin", to: ADMIN_PATH, icon: AdminIcon }]
         : []),
