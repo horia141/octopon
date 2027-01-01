@@ -13,6 +13,7 @@ import {
 } from "@octopon/core/config-client";
 import { GLOBAL_PROPERTIES } from "@octopon/core/config-server";
 import { inferFrontDoorInfo } from "@octopon/core/frontdoor.server";
+import { getGuestApiClient } from "@octopon/core/infra/api-clients.server";
 import { ApplyColorSchemeScript } from "@octopon/core/infra/component/apply-color-scheme-script";
 import { makeRootErrorBoundary } from "@octopon/core/infra/component/error-boundary";
 import { StrataColorVariables } from "@octopon/core/infra/component/strata-color-variables";
@@ -24,9 +25,15 @@ import { useColorScheme } from "@octopon/core/infra/component/use-color-scheme";
 import { FrontDoorInfoContext } from "@octopon/core/infra/frontdoor-info-context";
 import { readOsColorScheme } from "@octopon/core/infra/os-color-scheme";
 import { refuseCrossSiteActions } from "@octopon/core/infra/refuse-cross-site-actions";
+import { isSignedInPath } from "@octopon/core/infra/routes";
+import { ColorScheme } from "@octopon/webapi-client";
 import { SnackbarProvider } from "notistack";
 import { StrictMode, useContext, useEffect, type ReactNode } from "react";
-import type { LoaderFunctionArgs, MiddlewareFunction } from "react-router";
+import type {
+  LoaderFunctionArgs,
+  MiddlewareFunction,
+  ShouldRevalidateFunction,
+} from "react-router";
 import {
   Links,
   Meta,
@@ -45,16 +52,37 @@ export const middleware: MiddlewareFunction<Response>[] = [
   refuseCrossSiteActions,
 ];
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request, url }: LoaderFunctionArgs) {
+  let colorScheme: ColorScheme = ColorScheme.SYSTEM;
+  let useExpandedRail = false;
+
+  if (isSignedInPath(url.pathname)) {
+    try {
+      const apiClient = await getGuestApiClient(request);
+      const { web_ui_settings } = await apiClient.useCase.loadWebUiSettings({});
+      colorScheme = web_ui_settings.color_scheme;
+      useExpandedRail = web_ui_settings.use_expanded_rail;
+    } catch {
+      // Nobody is signed in. What the page itself loads says where that leads.
+    }
+  }
+
   return {
     globalProperties: serverToClientGlobalProperties(GLOBAL_PROPERTIES),
     frontDoor: inferFrontDoorInfo(
       GLOBAL_PROPERTIES.version,
       request.headers.get("User-Agent"),
     ),
+    colorScheme,
     osColorScheme: readOsColorScheme(request.headers.get("Cookie")),
+    useExpandedRail,
   };
 }
+
+/** The settings of the user are only here on the pages for who is signed in. */
+export const shouldRevalidate: ShouldRevalidateFunction = (args) =>
+  isSignedInPath(args.currentUrl.pathname) !==
+    isSignedInPath(args.nextUrl.pathname) || args.defaultShouldRevalidate;
 
 export function meta(props: {
   loaderData?: Awaited<ReturnType<typeof loader>>;
@@ -84,7 +112,8 @@ export function Layout(props: { children: ReactNode }) {
   const loaderData = useRouteLoaderData<typeof loader>("root");
   const defaultGlobalProperties = useContext(GlobalPropertiesContext);
   const defaultFrontDoor = useContext(FrontDoorInfoContext);
-  const scheme = useColorScheme(loaderData?.osColorScheme ?? null);
+  const colorScheme = loaderData?.colorScheme ?? ColorScheme.SYSTEM;
+  const scheme = useColorScheme(colorScheme, loaderData?.osColorScheme ?? null);
 
   // Effects only run once hydration has committed, so this tells the browser
   // tests when clicks and fills stop getting lost to it.
@@ -110,7 +139,9 @@ export function Layout(props: { children: ReactNode }) {
           content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
         <StrataColorVariables />
-        <ApplyColorSchemeScript />
+        <ApplyColorSchemeScript
+          followDevice={colorScheme === ColorScheme.SYSTEM}
+        />
         <Meta />
         <Links />
       </head>

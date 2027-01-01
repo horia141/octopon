@@ -1,6 +1,7 @@
 """Tests for a user."""
 
 from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
+from jupiter.framework.update_action import UpdateAction
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.timezone import Timezone
 from octopon.core.testing.config import make_domain_context
@@ -40,3 +41,24 @@ def test_a_user_can_verify_their_address() -> None:
 
     assert verified.verified
     assert verified.email_address == user.email_address
+
+
+def test_a_user_can_change_their_name_and_timezone() -> None:
+    """One without the other."""
+    ctx = make_domain_context()
+    user = User.new_user(
+        ctx,
+        email_address=EmailAddress("ada@example.com"),
+        name=UserName("Ada"),
+        timezone=Timezone("Europe/London"),
+        verified=True,
+    )
+
+    renamed = user.update(
+        ctx,
+        name=UpdateAction.change_to(UserName("Ada Lovelace")),
+        timezone=UpdateAction.do_nothing(),
+    )
+
+    assert renamed.name == UserName("Ada Lovelace")
+    assert renamed.timezone == user.timezone

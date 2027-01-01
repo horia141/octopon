@@ -1,6 +1,7 @@
 """The users, in Postgres."""
 
 from jupiter.framework.realm.realm import RealmCodecRegistry
+from jupiter.framework.storage.archived_filter import archived_filter
 from jupiter.framework.storage.postgres.repository import (
     PostgresRootEntityRepository,
 )
@@ -33,11 +34,14 @@ class PostgresUserRepository(PostgresRootEntityRepository[User], UserRepository)
             not_found_err_cls=UserNotFoundError,
         )
 
-    async def load_by_email_address(self, email_address: EmailAddress) -> User:
+    async def load_by_email_address(
+        self, email_address: EmailAddress, *, allow_archived: bool = False
+    ) -> User:
         """Load a user given their email address, in capitals or not."""
         query_stmt = select(self._table).where(
             func.lower(self._table.c.email_address)
-            == func.lower(email_address.the_address)
+            == func.lower(email_address.the_address),
+            archived_filter(self._table, allow_archived),
         )
         result = (await self._connection.execute(query_stmt)).first()
         if result is None:

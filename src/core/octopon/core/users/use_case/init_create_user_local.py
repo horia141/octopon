@@ -5,6 +5,7 @@ import logging
 from jupiter.framework.auth.auth_token_ext import AuthTokenExt
 from jupiter.framework.progress_reporter.reporter import ProgressReporter
 from jupiter.framework.secure import secure_class
+from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.use_case_io import (
     UseCaseArgsBase,
     UseCaseResultBase,
@@ -19,7 +20,12 @@ from octopon.core.config import (
     OctoponGuestMutationUseCase,
 )
 from octopon.core.users.name import UserName
-from octopon.core.users.root import User
+from octopon.core.users.root import (
+    User,
+    UserAlreadyExistsButIsArchivedError,
+    UserNotFoundError,
+    UserRepository,
+)
 from octopon.core.users.sub.auth_local.password_new_plain import PasswordNewPlain
 from octopon.core.users.sub.auth_local.root import AuthLocal
 from octopon.core.users.sub.auth_local.sub.recovery_token.plain import (
@@ -30,6 +36,7 @@ from octopon.core.users.sub.email_verification.email_sender import EmailSendErro
 from octopon.core.users.sub.email_verification.service.create_email_verification_attempt import (
     CreateEmailVerificationAttemptService,
 )
+from octopon.core.users.sub.web_ui_settings.root import WebUiSettings
 
 LOGGER = logging.getLogger(__name__)
 
@@ -73,6 +80,7 @@ class InitCreateUserLocalUseCase(
     ) -> InitCreateUserLocalResult:
         """Execute the command's action."""
         async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+            await self._check_not_closed(uow, args.user_email_address)
             new_user = await uow.get_for(User).create(
                 User.new_user(
                     context.domain_context,
@@ -97,6 +105,11 @@ class InitCreateUserLocalUseCase(
                 context.domain_context, auth_local_ref_id=new_auth.ref_id
             )
             await uow.get_for(RecoveryToken).create(new_recovery_token)
+            await uow.get_for(WebUiSettings).create(
+                WebUiSettings.new_web_ui_settings(
+                    context.domain_context, user_ref_id=new_user.ref_id
+                )
+            )
 
         if not new_user.verified:
             try:
@@ -121,3 +134,18 @@ class InitCreateUserLocalUseCase(
             auth_token_ext=auth_token.to_ext(),
             recovery_token=recovery_token,
         )
+
+    async def _check_not_closed(
+        self, uow: DomainUnitOfWork, email_address: EmailAddress
+    ) -> None:
+        """Fail if the address is of a closed account, which it stays with."""
+        try:
+            user = await uow.get(UserRepository).load_by_email_address(
+                email_address, allow_archived=True
+            )
+        except UserNotFoundError:
+            return
+        if user.archived:
+            raise UserAlreadyExistsButIsArchivedError(
+                f"The account with email {email_address} was closed"
+            )

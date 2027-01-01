@@ -29,18 +29,11 @@ def test_somebody_finds_their_way_without_a_mouse(page: Page) -> None:
             break
     expect(account).to_be_focused()
     page.keyboard.press("Enter")
+    expect(page.get_by_role("menuitem", name="Account")).to_be_focused()
+    page.keyboard.press("ArrowDown")
     expect(page.get_by_role("menuitem", name="Sign out")).to_be_focused()
     page.keyboard.press("Enter")
     expect(page.get_by_role("button", name="Sign in")).to_be_visible()
-
-
-def test_the_menu_stays_as_wide_as_it_was_left(page: Page) -> None:
-    """After loading the page again too."""
-    sign_up_and_go_on(page, "Dora")
-
-    page.get_by_role("button", name="Expand menu").click()
-    page.reload()
-    expect(page.get_by_role("button", name="Collapse menu")).to_be_visible()
 
 
 def test_on_a_phone_the_menu_is_a_drawer(

@@ -1,3 +1,4 @@
+import AccountCircleIcon from "@mui/icons-material/AccountCircleOutlined";
 import AppsIcon from "@mui/icons-material/AppsOutlined";
 import PeopleIcon from "@mui/icons-material/PeopleOutlined";
 import { Box, useMediaQuery, useTheme } from "@mui/material";
@@ -19,12 +20,10 @@ import { SmartAppBar } from "@octopon/core/infra/component/smart-appbar";
 import { strataSize } from "@octopon/core/infra/component/strata-tokens";
 import { Title } from "@octopon/core/infra/component/title";
 import { useBigScreen } from "@octopon/core/infra/component/use-big-screen";
-import {
-  readExpandedRail,
-  useExpandedRail,
-} from "@octopon/core/infra/component/use-expanded-rail";
+import { useExpandedRail } from "@octopon/core/infra/component/use-expanded-rail";
 import { handleLoaderApiError } from "@octopon/core/infra/errors.server";
 import {
+  ACCOUNT_PATH,
   organisationHome,
   organisationMembers,
 } from "@octopon/core/infra/routes";
@@ -54,7 +53,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   try {
     const { entries } = await apiClient.useCase.findOrganisations({});
-    const cookies = request.headers.get("Cookie");
     return {
       user: {
         ref_id: user.ref_id,
@@ -67,8 +65,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
         name: organisation.name,
         role,
       })),
-      lastOrganisationId: await loadLastOrganisation(cookies),
-      expandedRail: readExpandedRail(cookies),
+      lastOrganisationId: await loadLastOrganisation(
+        request.headers.get("Cookie"),
+      ),
     };
   } catch (error) {
     handleLoaderApiError(error);
@@ -95,7 +94,9 @@ function shellMenuOf(organisation: OwnOrganisation | null): ShellMenu {
               icon: PeopleIcon,
             },
           ],
-    ownEntries: [],
+    ownEntries: [
+      { label: "Account", to: ACCOUNT_PATH, icon: AccountCircleIcon },
+    ],
     newEntries: [
       ...(organisation === null
         ? []
@@ -112,7 +113,7 @@ function shellMenuOf(organisation: OwnOrganisation | null): ShellMenu {
 
 /** What is around every page of somebody who is signed in. */
 export default function SignedIn() {
-  const { user, organisations, lastOrganisationId, expandedRail } =
+  const { user, organisations, lastOrganisationId } =
     useLoaderData<typeof loader>();
   const { pathname } = useLocation();
   const theme = useTheme();
@@ -136,7 +137,7 @@ export default function SignedIn() {
   const roomForExpandedRail = useMediaQuery(theme.breakpoints.up("lg"), {
     defaultMatches: true,
   });
-  const [wantsExpandedRail, toggleRailExpanded] = useExpandedRail(expandedRail);
+  const [wantsExpandedRail, toggleRailExpanded] = useExpandedRail();
   const railExpanded = wantsExpandedRail && roomForExpandedRail;
   const railWidth = railExpanded ? strataSize.railExpanded : strataSize.rail;
 

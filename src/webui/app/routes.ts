@@ -8,6 +8,7 @@ export default [
   ...prefix("app", [
     layout("routes/app/signed-in.tsx", [
       index("routes/app/index.tsx"),
+      route("account", "routes/app/account.tsx"),
       route("organisations", "routes/app/organisations.tsx", [
         route("new", "routes/app/organisations/new.tsx"),
       ]),

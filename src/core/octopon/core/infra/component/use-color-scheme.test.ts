@@ -1,3 +1,4 @@
+import { ColorScheme } from "@octopon/webapi-client";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -30,10 +31,22 @@ describe("useColorScheme", () => {
 
   it("follows the device, at once when it changes", () => {
     const change = deviceIs(false);
-    const { result } = renderHook(() => useColorScheme("dark"));
+    const { result } = renderHook(() =>
+      useColorScheme(ColorScheme.SYSTEM, "dark"),
+    );
 
     expect(result.current).toBe("light");
     act(() => change(true));
     expect(result.current).toBe("dark");
+  });
+
+  it.each([
+    [ColorScheme.LIGHT, "light", true],
+    [ColorScheme.DARK, "dark", false],
+  ])("is %s when somebody picked that", (preference, scheme, deviceIsDark) => {
+    deviceIs(deviceIsDark);
+    const { result } = renderHook(() => useColorScheme(preference, null));
+
+    expect(result.current).toBe(scheme);
   });
 });

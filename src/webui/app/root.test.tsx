@@ -1,5 +1,8 @@
 // @vitest-environment node
 import { OS_COLOR_SCHEME_COOKIE_NAME } from "@octopon/core/infra/names";
+import { makeApiError } from "@octopon/core/testing/api-error";
+import { apiClient } from "@octopon/core/testing/fake-api-client";
+import { ColorScheme } from "@octopon/webapi-client";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   createStaticHandler,
@@ -8,7 +11,14 @@ import {
 } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
-import Root, { ErrorBoundary, Layout, links, loader, meta } from "~/root";
+import Root, {
+  ErrorBoundary,
+  Layout,
+  links,
+  loader,
+  meta,
+  shouldRevalidate,
+} from "~/root";
 
 vi.mock("@octopon/core/config-server", () => ({
   GLOBAL_PROPERTIES: { publicName: "The Product", version: "1.2.3" },
@@ -21,6 +31,15 @@ vi.mock("react-router", async (importOriginal) => ({
   ScrollRestoration: () => null,
 }));
 
+vi.mock(
+  "@octopon/core/infra/api-clients.server",
+  () => import("@octopon/core/testing/fake-api-clients-server"),
+);
+
+function argsOf(request: Request) {
+  return { request, url: new URL(request.url) } as Parameters<typeof loader>[0];
+}
+
 /** The document that the server gives for a page, as the site is put together. */
 async function open(
   options: { headers?: HeadersInit; path?: string } = {},
@@ -28,7 +47,7 @@ async function open(
   const routes = [
     {
       id: "root",
-      loader: () => loader({ request } as Parameters<typeof loader>[0]),
+      loader: () => loader(argsOf(request)),
       element: (
         <Layout>
           <Root />
@@ -61,9 +80,7 @@ async function open(
 
 describe("the root of the web UI", () => {
   it("is titled after the product", async () => {
-    const loaderData = await loader({
-      request: new Request("http://site/"),
-    } as Parameters<typeof loader>[0]);
+    const loaderData = await loader(argsOf(new Request("http://site/")));
 
     expect(meta({ loaderData })).toEqual([{ title: "The Product" }]);
     // When the loader itself failed.
@@ -92,6 +109,43 @@ describe("the root of the web UI", () => {
         headers: { Cookie: `${OS_COLOR_SCHEME_COOKIE_NAME}=light` },
       }),
     ).toContain('data-color-scheme="light"');
+  });
+
+  it("is as the user has it, on the pages for who is signed in", async () => {
+    apiClient.useCase.loadWebUiSettings.mockResolvedValue({
+      web_ui_settings: {
+        color_scheme: ColorScheme.LIGHT,
+        use_expanded_rail: true,
+      },
+    } as never);
+
+    expect(
+      await loader(argsOf(new Request("http://site/app/account"))),
+    ).toMatchObject({ colorScheme: "light", useExpandedRail: true });
+    expect(
+      await loader(argsOf(new Request("http://site/app/lifecycle/login"))),
+    ).toMatchObject({ colorScheme: "system", useExpandedRail: false });
+  });
+
+  it("does without that when nobody is signed in", async () => {
+    apiClient.useCase.loadWebUiSettings.mockRejectedValue(makeApiError(401));
+
+    expect(await loader(argsOf(new Request("http://site/app")))).toMatchObject({
+      colorScheme: "system",
+      useExpandedRail: false,
+    });
+  });
+
+  it("looks at that again when somebody gets to those pages", () => {
+    const go = (from: string, to: string) =>
+      shouldRevalidate({
+        currentUrl: new URL(from, "http://site"),
+        nextUrl: new URL(to, "http://site"),
+        defaultShouldRevalidate: false,
+      } as Parameters<typeof shouldRevalidate>[0]);
+
+    expect(go("/app/lifecycle/login", "/app")).toBe(true);
+    expect(go("/app", "/app/account")).toBe(false);
   });
 
   it("says when there is nothing at an address", async () => {

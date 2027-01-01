@@ -8,7 +8,7 @@ import type { Timestamp } from './Timestamp';
 import type { Timezone } from './Timezone';
 import type { UserName } from './UserName';
 /**
- * A person with an account.
+ * A person with an account. One that is closed is archived.
  */
 export type User = {
     ref_id: EntityId;

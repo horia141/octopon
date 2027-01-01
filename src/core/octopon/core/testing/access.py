@@ -111,15 +111,30 @@ from octopon.core.users.sub.organisation.use_case.load import (
     LoadOrganisationArgs,
     LoadOrganisationUseCase,
 )
+from octopon.core.users.sub.web_ui_settings.color_scheme import ColorScheme
+from octopon.core.users.sub.web_ui_settings.use_case.load import (
+    LoadWebUiSettingsArgs,
+    LoadWebUiSettingsUseCase,
+)
+from octopon.core.users.sub.web_ui_settings.use_case.update import (
+    UpdateWebUiSettingsArgs,
+    UpdateWebUiSettingsUseCase,
+)
+from octopon.core.users.use_case.close_account import (
+    CloseAccountArgs,
+    CloseAccountUseCase,
+)
 from octopon.core.users.use_case.init_create_user_local import (
     InitCreateUserLocalArgs,
     InitCreateUserLocalUseCase,
 )
+from octopon.core.users.use_case.load import LoadUserArgs, LoadUserUseCase
 from octopon.core.users.use_case.load_top_level_info import (
     LoadTopLevelInfoArgs,
     LoadTopLevelInfoUseCase,
 )
 from octopon.core.users.use_case.login_local import LoginLocalArgs, LoginLocalUseCase
+from octopon.core.users.use_case.update import UpdateUserArgs, UpdateUserUseCase
 
 
 class Who(StrEnum):
@@ -211,6 +226,30 @@ ACCESS: Final[
             code=VerificationCodePlain("123456")
         ),
         then=UserEmailAlreadyVerifiedError,
+    ),
+    LoadUserUseCase: Access(A_USER, lambda _who, _scene: LoadUserArgs()),
+    UpdateUserUseCase: Access(
+        A_USER,
+        lambda _who, _scene: UpdateUserArgs(
+            name=UpdateAction.change_to(UserName("Another")),
+            timezone=UpdateAction.do_nothing(),
+        ),
+    ),
+    CloseAccountUseCase: Access(
+        A_USER,
+        lambda _who, _scene: CloseAccountArgs(),
+        # The only owner, where others are too.
+        then=InputValidationError,
+    ),
+    LoadWebUiSettingsUseCase: Access(
+        A_USER, lambda _who, _scene: LoadWebUiSettingsArgs()
+    ),
+    UpdateWebUiSettingsUseCase: Access(
+        A_USER,
+        lambda _who, _scene: UpdateWebUiSettingsArgs(
+            color_scheme=UpdateAction.change_to(ColorScheme.DARK),
+            use_expanded_rail=UpdateAction.do_nothing(),
+        ),
     ),
     # Organisations.
     CreateOrganisationUseCase: Access(

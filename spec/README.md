@@ -45,10 +45,11 @@ What must always be true.
 - An invite can only be used by an account with its email address, and a verified one where
   addresses are verified
 - Losing a role or a membership takes effect with the next request
-- An account cannot be closed while it is the last owner of an organisation with other members.
-  If an admin removes such a user, the member who joined first becomes the owner (planned, 0003)
+- An account cannot be closed while it is the last owner of an organisation with other members
+- If an admin removes such a user, the member who joined first becomes the owner
+  (planned, 0003)
 - An admin cannot be removed, or close their account (planned, 0003)
-- The address of a closed account cannot sign up again, or be invited (planned, 0003)
+- The address of a closed account cannot sign up again, or be invited
 
 ## What it does not do
 

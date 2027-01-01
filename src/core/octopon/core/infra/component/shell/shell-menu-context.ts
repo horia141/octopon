@@ -11,7 +11,7 @@ import type { RailEntry } from "#/core/infra/component/shell/rail-entry";
 export interface ShellMenu {
   /** The places of the organisation, at the top. */
   entries: readonly RailEntry[];
-  /** The places that are not of an organisation, at the bottom. */
+  /** The places that are not of an organisation, in the menu of the account. */
   ownEntries: readonly RailEntry[];
   /** The kinds of things they can make. */
   newEntries: readonly NewEntityEntry[];
