@@ -14,11 +14,9 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from jupiter.framework.testing.fixed_time_provider import FixedTimeProvider
-from octopon.core.notifications.impl.web_push import WebPushNotificationSender
+from octopon.core.notifications.impl.web_push import WebPush
 from octopon.core.notifications.impl.web_push_key import WebPushKey
-from octopon.core.notifications.push_address import PushAddress
 from octopon.core.notifications.push_answer import PushAnswer
-from octopon.core.notifications.push_channel import PushChannel
 from octopon.core.notifications.testing.builders import (
     A_BROWSERS_KEY,
     A_BROWSERS_SECRET,
@@ -32,10 +30,8 @@ _KEY: Final[WebPushKey] = WebPushKey.generate()
 
 def _sender(
     answer: Callable[[httpx.Request], httpx.Response], time: FixedTimeProvider
-) -> WebPushNotificationSender:
-    return WebPushNotificationSender(
-        _KEY, "https://example.com", time, httpx.MockTransport(answer)
-    )
+) -> WebPush:
+    return WebPush(_KEY, "https://example.com", time, httpx.MockTransport(answer))
 
 
 def _bytes(raw: str) -> bytes:
@@ -107,9 +103,8 @@ async def test_a_browser_is_posted_to(caplog: pytest.LogCaptureFixture) -> None:
     time = FixedTimeProvider()
     sender = _sender(answer, time)
     with caplog.at_level(logging.DEBUG):
-        sent = await sender.send(an_address(), a_notification())
+        sent = await sender.send(an_address().target, a_notification())
     assert sent == PushAnswer.SENT
-    assert sender.channels == [PushChannel.WEB_PUSH]
     # No library we call it with writes the address down either.
     assert "/fcm/send/one" not in caplog.text
 
@@ -128,7 +123,7 @@ async def test_a_browser_is_posted_to(caplog: pytest.LogCaptureFixture) -> None:
 
     scheme, _, rest = request.headers["authorization"].partition(" ")
     token, key = (part.split("=", 1)[1] for part in rest.split(", "))
-    assert (scheme, key) == ("vapid", sender.web_push_public_key)
+    assert (scheme, key) == ("vapid", sender.public_key)
     claims = jwt.decode(
         token,
         _KEY.private_key.public_key(),
@@ -150,11 +145,11 @@ async def test_no_two_pushes_look_the_same() -> None:
         return httpx.Response(201)
 
     sender = _sender(answer, FixedTimeProvider())
-    await sender.send(an_address(), a_notification(text=""))
+    await sender.send(an_address().target, a_notification(text=""))
     room = 3993 - len(_read(asked.pop()))
     longest = a_notification(text="a" * room)
-    await sender.send(an_address(), longest)
-    await sender.send(an_address(), longest)
+    await sender.send(an_address().target, longest)
+    await sender.send(an_address().target, longest)
 
     one, two = asked
     assert one != two
@@ -162,7 +157,7 @@ async def test_no_two_pushes_look_the_same() -> None:
     # No push service minds this size, and any may mind a longer one.
     assert len(one) == 4096
     with pytest.raises(Exception, match="cannot be longer"):
-        await sender.send(an_address(), a_notification(text="a" * (room + 1)))
+        await sender.send(an_address().target, a_notification(text="a" * (room + 1)))
     assert len(asked) == 2
 
 
@@ -176,7 +171,7 @@ async def test_one_that_is_over_is_not_kept_for_later() -> None:
 
     time = FixedTimeProvider()
     time.advance(hours=2)
-    await _sender(answer, time).send(an_address(), a_notification())
+    await _sender(answer, time).send(an_address().target, a_notification())
 
     assert ttls == ["0"]
 
@@ -206,7 +201,7 @@ async def test_what_the_push_service_answers_is_told(
     )
 
     with caplog.at_level(logging.WARNING, logger="octopon"):
-        assert await sender.send(an_address(), a_notification()) == answer
+        assert await sender.send(an_address().target, a_notification()) == answer
 
     levels = [r.levelno for r in caplog.records if r.name.startswith("octopon")]
     assert levels == ([] if logged is None else [logged])
@@ -223,7 +218,7 @@ async def test_a_push_service_that_is_not_there_is_tried_again(
 
     with caplog.at_level(logging.WARNING, logger="octopon"):
         answer = await _sender(fail, FixedTimeProvider()).send(
-            an_address(), a_notification()
+            an_address().target, a_notification()
         )
 
     assert answer == PushAnswer.TRY_AGAIN
@@ -238,7 +233,7 @@ async def test_an_address_of_a_service_we_stopped_knowing_is_gone() -> None:
         raise AssertionError("Nothing should be sent")
 
     answer = await _sender(fail, FixedTimeProvider()).send(
-        PushAddress(PushChannel.WEB_PUSH, a_subscription(host="push.example.com")),
+        a_subscription(host="push.example.com"),
         a_notification(),
     )
 

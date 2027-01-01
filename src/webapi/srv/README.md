@@ -40,8 +40,15 @@ of its own, such as `/health-check`. Outside of production and staging it descri
   [clears abandoned sign-ups](../clear-abandoned-users-do-all/README.md), need the same keys, each in
   a `Config.project.secret` of its own.
 - `/healthz` says that the process is up. `/health-check` says whether the database works, too.
-- With `NOTIFICATIONS=push`, people can be sent notifications on their devices. They go through the
-  push service of their browser, each signed with a key of ours. `mise run generate-web-push-key`
-  makes one, for `Config.project.secret`, and it needs no account anywhere. Without one the server
-  does not start. Keep it: with another, everybody has to turn notifications on again. With `noop`
-  the use cases about notifications are not there.
+- With `NOTIFICATIONS=push`, people can be sent notifications on their devices. There are three ways to
+  reach those, each with keys in `Config.project.secret`. People are offered the ones that have theirs,
+  which the server says when it starts. Without any it does not start. With `noop` the use cases about
+  notifications are not there.
+  - Browsers take `WEB_PUSH_PRIVATE_KEY`. `mise run generate-web-push-key` makes one, and it needs no
+    account anywhere. Keep it: with another, everybody has to turn notifications on again.
+  - Our apps on the devices of Apple take `APPLE_PUSH_KEY_ID` and `APPLE_PUSH_PRIVATE_KEY`, with the
+    `APPLE_TEAM_ID` from above. Make a key with the "Apple Push Notifications service", for both
+    sandbox and production. The second is what its file says. An instance with `ENV=local` sends
+    to the sandbox, which is what knows an app that is started from Xcode, and others to production.
+  - Our app on Android takes `FIREBASE_SERVICE_ACCOUNT`. In the settings of a project in Firebase, make a
+    key for a service account, and put the file on one line, in single quotes.

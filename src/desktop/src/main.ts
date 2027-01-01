@@ -18,4 +18,4 @@ if (!app.isPackaged) {
 
 app.on("window-all-closed", () => app.quit());
 
-void app.whenReady().then(openWindow);
+app.once("ready", (_event, launchInfo) => openWindow(launchInfo));

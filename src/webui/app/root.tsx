@@ -151,9 +151,12 @@ export function Layout(props: { children: ReactNode }) {
             missing, which happens before hydration and makes it fail. Render it
             ourselves so the server and client markup match. */}
         <meta name="emotion-insertion-point" content="" />
+        {/* An iPhone zooms in on a field with small text when it is tapped, and
+            stays there, unless the page can't be zoomed. Safari still lets
+            people zoom in themselves. */}
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1, viewport-fit=cover"
+          content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
         />
         <StrataColorVariables />
         <ApplyColorSchemeScript

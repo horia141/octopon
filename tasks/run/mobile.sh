@@ -41,6 +41,13 @@ if [[ "$platform" == ios ]]; then
   echo "GOOGLE_IOS_URL_SCHEME = $google_url_scheme" >src/mobile/ios/App/App/App.local.xcconfig
 fi
 
+# Without it, the app on Android has no notifications, and says so to the web UI.
+if [[ -f secrets/google-services.json ]]; then
+  cp secrets/google-services.json src/mobile/android/app/google-services.json
+else
+  rm -f src/mobile/android/app/google-services.json
+fi
+
 # CocoaPods fails without a UTF-8 locale.
 export LANG="${LANG:-en_US.UTF-8}"
 export LC_ALL="${LC_ALL:-en_US.UTF-8}"

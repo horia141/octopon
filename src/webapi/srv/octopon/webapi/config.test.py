@@ -73,6 +73,9 @@ _PROPERTIES = OctoponWebApiProperties(
     apple_refresh_token_encryption_key="key",
     web_push_private_key="key",
     web_push_contact_url="https://example.com",
+    apple_push_key_id=None,
+    apple_push_private_key=None,
+    firebase_service_account=None,
 )
 
 
@@ -89,6 +92,7 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         *("APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICES_ID", "APPLE_PRIVATE_KEY"),
         "APPLE_REFRESH_TOKEN_ENCRYPTION_KEY",
         *("WEB_PUSH_PRIVATE_KEY", "HOSTED_GLOBAL_WEBUI_URL"),
+        *("APPLE_PUSH_KEY_ID", "APPLE_PUSH_PRIVATE_KEY", "FIREBASE_SERVICE_ACCOUNT"),
     ):
         os.environ.pop(name, None)
 
@@ -169,13 +173,52 @@ def test_sends_notifications_only_with_a_real_key(
         notifications_backend=OctoponNotificationsBackend.PUSH
     )
     os.environ["WEB_PUSH_PRIVATE_KEY"] = fake
-    with pytest.raises(Exception, match="A real WEB_PUSH_PRIVATE_KEY is required"):
+    with pytest.raises(Exception, match="A real WEB_PUSH_PRIVATE_KEY, "):
         build_web_api_properties(push)
     build_web_api_properties(make_global_properties())
     os.environ["WEB_PUSH_PRIVATE_KEY"] = " real "
     properties = build_web_api_properties(push)
     assert properties.web_push_private_key == "real"
     assert properties.web_push_contact_url == "https://app.example.com"
+    assert properties.apple_push_key_id is None
+    assert properties.firebase_service_account is None
+
+
+@pytest.mark.usefixtures("_clean_environment")
+def test_can_send_notifications_to_only_some_devices() -> None:
+    """Such as to those with Android alone, or with Apple's alone."""
+    push = make_global_properties(
+        notifications_backend=OctoponNotificationsBackend.PUSH
+    )
+    os.environ["FIREBASE_SERVICE_ACCOUNT"] = "{}"
+    properties = build_web_api_properties(push)
+    assert properties.firebase_service_account == "{}"
+    assert properties.web_push_private_key is None
+
+    del os.environ["FIREBASE_SERVICE_ACCOUNT"]
+    os.environ["APPLE_TEAM_ID"] = "team"
+    os.environ["APPLE_PUSH_KEY_ID"] = "id"
+    os.environ["APPLE_PUSH_PRIVATE_KEY"] = "real"
+    properties = build_web_api_properties(push)
+    assert properties.apple_push_key_id == "id"
+    assert properties.apple_push_private_key == "real"
+
+
+@pytest.mark.usefixtures("_clean_environment")
+@pytest.mark.parametrize(
+    "missing", ["APPLE_TEAM_ID", "APPLE_PUSH_KEY_ID", "APPLE_PUSH_PRIVATE_KEY"]
+)
+def test_half_of_what_apple_wants_is_a_mistake(missing: str) -> None:
+    """Rather than a channel that is quietly not there, even next to another."""
+    os.environ["WEB_PUSH_PRIVATE_KEY"] = "real"
+    for name in ("APPLE_TEAM_ID", "APPLE_PUSH_KEY_ID", "APPLE_PUSH_PRIVATE_KEY"):
+        os.environ[name] = "FAKEFAKE" if name == missing else "real"
+    with pytest.raises(Exception, match="go together"):
+        build_web_api_properties(
+            make_global_properties(
+                notifications_backend=OctoponNotificationsBackend.PUSH
+            )
+        )
 
 
 def _request(headers: dict[str, str]) -> Request:

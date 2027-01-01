@@ -169,7 +169,7 @@ export default function AccountDevice() {
               (it) => it.device_ref_id === device.ref_id,
             )}
             isCurrent={isCurrent}
-            publicKey={notifications.publicKey}
+            offering={notifications}
             inputsEnabled={inputsEnabled}
           />
         </SectionCard>

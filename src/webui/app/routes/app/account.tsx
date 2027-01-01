@@ -461,7 +461,7 @@ export default function Account() {
             <Typography>They are on for this device.</Typography>
           ) : (
             <TurnOnNotifications
-              publicKey={notifications.publicKey}
+              offering={notifications}
               inputsEnabled={inputsEnabled}
             />
           )}

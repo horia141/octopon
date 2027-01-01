@@ -24,7 +24,7 @@ _WIRING = re.compile(r"^(#|//) Wiring: \S", re.MULTILINE)
 # A TypeScript file of which all that starts a line is one of these only has types, and is gone
 # once it is compiled.
 _NOT_OF_A_TYPE = re.compile(
-    r"^(?!import type |export type |export interface |interface |type |//|/\*| |}|$)",
+    r"^(?!import type |export type |export interface |interface |type |declare |//|/\*| |}|$)",
     re.MULTILINE,
 )
 

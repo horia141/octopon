@@ -5,10 +5,7 @@ import { useFetcher } from "react-router";
 import { GlobalPropertiesContext } from "#/core/config-client";
 import { FrontDoorInfoContext } from "#/core/infra/frontdoor-info-context";
 import { DEVICE_NOTIFICATIONS_PATH } from "#/core/infra/routes";
-import {
-  currentPushAddress,
-  pushAddressMark,
-} from "#/core/notifications/web-push";
+import { currentPushAddress, pushAddressMark } from "#/core/notifications/push";
 
 interface PushAddressKeeperProps {
   userRefId: string;
@@ -24,7 +21,7 @@ interface PushAddressKeeperProps {
 export function PushAddressKeeper(props: PushAddressKeeperProps) {
   const { userRefId, lastMark } = props;
   const { notificationsBackend } = useContext(GlobalPropertiesContext);
-  const { appShell } = useContext(FrontDoorInfoContext);
+  const frontDoor = useContext(FrontDoorInfoContext);
   const { submit } = useFetcher();
 
   useEffect(() => {
@@ -34,7 +31,7 @@ export function PushAddressKeeper(props: PushAddressKeeperProps) {
     let cancelled = false;
 
     async function tellIfNew() {
-      const pushAddress = await currentPushAddress(appShell);
+      const pushAddress = await currentPushAddress(frontDoor);
       if (pushAddress === undefined) {
         return;
       }
@@ -53,7 +50,7 @@ export function PushAddressKeeper(props: PushAddressKeeperProps) {
     return () => {
       cancelled = true;
     };
-  }, [appShell, lastMark, notificationsBackend, submit, userRefId]);
+  }, [frontDoor, lastMark, notificationsBackend, submit, userRefId]);
 
   return null;
 }

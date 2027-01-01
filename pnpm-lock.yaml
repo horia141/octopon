@@ -79,6 +79,12 @@ importers:
 
   src/core:
     dependencies:
+      '@capacitor/core':
+        specifier: ^8.7.2
+        version: 8.7.2
+      '@capacitor/push-notifications':
+        specifier: ^8.1.4
+        version: 8.1.4(@capacitor/core@8.7.2)
       '@emotion/react':
         specifier: ^11.14.0
         version: 11.14.0(@types/react@19.3.4)(react@19.3.0)
@@ -125,6 +131,9 @@ importers:
 
   src/desktop:
     devDependencies:
+      '@octopon/core':
+        specifier: workspace:*
+        version: link:../core
       '@octopon/shell':
         specifier: workspace:*
         version: link:../shell
@@ -186,6 +195,9 @@ importers:
       '@capacitor/keyboard':
         specifier: ^8.0.6
         version: 8.0.7(@capacitor/core@8.7.2)
+      '@capacitor/push-notifications':
+        specifier: ^8.1.4
+        version: 8.1.4(@capacitor/core@8.7.2)
       '@capacitor/splash-screen':
         specifier: ^8.0.2
         version: 8.0.3(@capacitor/core@8.7.2)
@@ -405,6 +417,11 @@ packages:
 
   '@capacitor/keyboard@8.0.7':
     resolution: {integrity: sha512-FRNTa327FMv2BGxnXTjoIv5LBI5N0ITsFTGG53yF90zC+TdUBPUsB5IyH/73+Du4Xq0Xn42y5AbZ8FllshLiNg==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@capacitor/push-notifications@8.1.4':
+    resolution: {integrity: sha512-IX4xB+CW2TFnXLuPvhp6bqUc2sX7PEi3ePEu4A5lIyRaLU1p+XkU4qXE4oVy+CZVLoZidqyR7XixKmjNP/Cpyg==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -3589,6 +3606,10 @@ snapshots:
       '@capacitor/core': 8.7.2
 
   '@capacitor/keyboard@8.0.7(@capacitor/core@8.7.2)':
+    dependencies:
+      '@capacitor/core': 8.7.2
+
+  '@capacitor/push-notifications@8.1.4(@capacitor/core@8.7.2)':
     dependencies:
       '@capacitor/core': 8.7.2
 

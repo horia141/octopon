@@ -11,7 +11,8 @@ mise run run:mobile --instance <instance> --platform android
 ```
 
 The first takes Xcode and [CocoaPods](https://cocoapods.org), and the second Android Studio. mise
-installs neither.
+installs none of them. On a Mac it does have the Ruby for CocoaPods, which goes into that with
+`gem install cocoapods -v 1.16.2`.
 
 - `src/adapter.ts` is what the pages from [`src/shell`](../shell/README.md) need of it. They show until the
   web UI is there, and when it can't be opened.
@@ -49,6 +50,24 @@ mise run run:mobile --platform ios --hosted-global-webui-url https://<domain>
 ```
 
 If Google fails on Android, that SHA-1 is the first thing to check.
+
+## Notifications
+
+They come through Apple on an iPhone or an iPad, and through Firebase on Android. The server needs
+[its keys](../webapi/srv/README.md) for each, and the app needs this:
+
+- **iPhones and iPads**: the app id has to have "Push Notifications" at Apple, and the app your team in
+  Xcode. A simulator gets them only on a Mac with Apple silicon. They take https, as above.
+- **Android**: add an app named as `BUNDLE_ID` to the project in Firebase, and put its
+  `google-services.json` into `secrets`. Without that file the app is built without notifications, and the
+  page of the device says so. An emulator needs Google Play.
+
+```bash
+mise run run:srv --notifications push
+mise run run:mobile --platform android
+```
+
+Then open the device in the account, turn its notifications on, and send a test.
 
 Good to know:
 

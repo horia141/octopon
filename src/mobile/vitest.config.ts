@@ -6,6 +6,7 @@ import { defineConfig } from "vitest/config";
 const TEST_MOBILE: typeof __MOBILE__ = {
   clientVersion: "1.2.3",
   webUiUrl: "https://app.example.com",
+  hasFirebase: true,
 };
 
 export default defineConfig({

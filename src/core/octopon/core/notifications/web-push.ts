@@ -1,31 +1,10 @@
 // What the browser does for a notification to reach it. Only for a page that runs in one.
 
-import { AppShell } from "@octopon/webapi-client";
+import { PushSupport } from "#/core/notifications/push-support";
 
 const SERVICE_WORKER_PATH = "/service-worker.js";
 
-/** Whether a browser can get notifications from us, and if not, why. */
-export enum PushSupport {
-  READY = "ready",
-  // The user said no, which only they can take back, in the browser.
-  BLOCKED = "blocked",
-  NONE = "none",
-  // The desktop and mobile apps, which the push services of browsers don't reach.
-  NOT_IN_APP = "not-in-app",
-}
-
-/** What came of asking to get them. */
-export type PushSubscribed =
-  // The address as the web API takes it: the channel, and how to reach the device.
-  | { outcome: "subscribed"; pushAddress: string }
-  // They closed the question with no answer, or answered no.
-  | { outcome: "not-allowed" }
-  | { outcome: "failed" };
-
-export function pushSupport(appShell: AppShell): PushSupport {
-  if (appShell !== AppShell.BROWSER) {
-    return PushSupport.NOT_IN_APP;
-  }
+export function webPushSupport(): PushSupport {
   if (
     !("serviceWorker" in navigator) ||
     !("PushManager" in window) ||
@@ -39,37 +18,30 @@ export function pushSupport(appShell: AppShell): PushSupport {
 }
 
 /**
- * Asks the user to allow notifications, if they have not yet, and has the browser
- * take ours. It has to come from a click, or browsers don't ask.
+ * Asks the user to allow notifications, if they have not yet, and has the browser take
+ * ours. Gives where to push to, or null if they did not allow it.
  */
-export async function subscribeToPush(
+export async function subscribeToWebPush(
   publicKey: string,
-): Promise<PushSubscribed> {
-  try {
-    if ((await Notification.requestPermission()) !== "granted") {
-      return { outcome: "not-allowed" };
-    }
-    await navigator.serviceWorker.register(SERVICE_WORKER_PATH);
-    const { pushManager } = await navigator.serviceWorker.ready;
-    // One from before may be dead at the push service, or for another key.
-    await (await pushManager.getSubscription())?.unsubscribe();
-    const subscription = await pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: fromBase64Url(publicKey),
-    });
-    return { outcome: "subscribed", pushAddress: pushAddressOf(subscription) };
-  } catch (error) {
-    console.error("Could not subscribe to web push", error);
-    return { outcome: "failed" };
+): Promise<string | null> {
+  if ((await Notification.requestPermission()) !== "granted") {
+    return null;
   }
+  await navigator.serviceWorker.register(SERVICE_WORKER_PATH);
+  const { pushManager } = await navigator.serviceWorker.ready;
+  // One from before may be dead at the push service, or for another key.
+  await (await pushManager.getSubscription())?.unsubscribe();
+  const subscription = await pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: fromBase64Url(publicKey),
+  });
+  return pushAddressOf(subscription);
 }
 
 /** Where this browser gets our notifications now, if it does. It asks nothing. */
-export async function currentPushAddress(
-  appShell: AppShell,
-): Promise<string | undefined> {
+export async function currentWebPushAddress(): Promise<string | undefined> {
   if (
-    pushSupport(appShell) !== PushSupport.READY ||
+    webPushSupport() !== PushSupport.READY ||
     Notification.permission !== "granted"
   ) {
     return undefined;
@@ -80,20 +52,24 @@ export async function currentPushAddress(
 }
 
 /**
- * What a browser keeps to tell whether the server knows its address, for the user
- * who is signed in now. The address is a secret, so this is only good for comparing.
- *
- * It is a 64 bit FNV-1a, far too short to get the long random address back from.
+ * Calls back with what a notification opens, when one is clicked and the service worker
+ * picks this tab for it. Gives what stops it.
  */
-export function pushAddressMark(
-  userRefId: string,
-  pushAddress: string,
-): string {
-  let hash = 0xcbf29ce484222325n;
-  for (const byte of new TextEncoder().encode(`${userRefId}:${pushAddress}`)) {
-    hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+export function onWebPushClick(onClick: (path: unknown) => void): () => void {
+  // A browser has none on a page that is not over https.
+  if (!("serviceWorker" in navigator)) {
+    return () => {};
   }
-  return hash.toString(16).padStart(16, "0");
+  const { serviceWorker } = navigator;
+
+  function listener({ data }: MessageEvent) {
+    if (data?.type === "open-page") {
+      onClick(data.path);
+    }
+  }
+
+  serviceWorker.addEventListener("message", listener);
+  return () => serviceWorker.removeEventListener("message", listener);
 }
 
 function pushAddressOf(subscription: PushSubscription): string {

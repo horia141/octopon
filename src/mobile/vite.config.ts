@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseEnv } from "node:util";
 
@@ -17,6 +17,7 @@ const CONFIG = {
 const MOBILE: typeof __MOBILE__ = {
   clientVersion: CONFIG.VERSION,
   webUiUrl: CONFIG.HOSTED_GLOBAL_WEBUI_URL,
+  hasFirebase: existsSync(path.join(HERE, "android/app/google-services.json")),
 };
 
 export default shellViteConfig({

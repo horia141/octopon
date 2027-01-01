@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<resources>
+    <!-- That of the logo, for the icon of a notification. -->
+    <color name="notification">#F0B43C</color>
+</resources>

@@ -27,12 +27,29 @@ def test_an_address_names_its_channel() -> None:
     )
 
 
+def test_an_address_of_an_app_is_its_token() -> None:
+    """Written the same way each time, as far as its channel lets us."""
+    apple = PushAddress.from_client(f"apple {'0A' * 32}")
+    assert (apple.channel, apple.target) == (PushChannel.APPLE, "0a" * 32)
+
+    firebase = PushAddress.from_client(f"firebase {'aB' * 20}")
+    assert (firebase.channel, firebase.target) == (PushChannel.FIREBASE, "aB" * 20)
+
+
 @pytest.mark.parametrize(
     "raw",
-    ["", "web-push", "web-push {}", "pigeon {}"],
+    [
+        "",
+        "web-push",
+        "web-push {}",
+        "apple",
+        "apple 0a/..",
+        "firebase a b",
+        "pigeon {}",
+    ],
 )
 def test_what_is_no_address_is_refused(raw: str) -> None:
-    """Of a channel that we have, and as a browser gives it."""
+    """Of a channel that we have, and as a browser or an app gives it."""
     with pytest.raises(InputValidationError):
         PushAddress.from_client(raw)
 

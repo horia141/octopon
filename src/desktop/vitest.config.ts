@@ -22,6 +22,10 @@ export default defineConfig({
         find: /^#\/shell\//,
         replacement: `${path.resolve(HERE, "../shell")}/`,
       },
+      {
+        find: /^@octopon\/core\//,
+        replacement: `${path.resolve(HERE, "../core/octopon/core")}/`,
+      },
     ],
   },
   test: {

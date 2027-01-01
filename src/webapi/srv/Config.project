@@ -30,7 +30,14 @@ APPLE_SERVICES_ID=FAKEFAKE
 APPLE_PRIVATE_KEY=FAKEFAKE
 # What we encrypt the refresh tokens of Apple with. It is made as that of Google is
 APPLE_REFRESH_TOKEN_ENCRYPTION_KEY=FAKEFAKE
-# What we sign notifications with. Only used with NOTIFICATIONS=push. A browser only takes those that
-# are signed with the key that it was turned on with, so everybody has to turn them on again after it
-# changes. To make one: mise run generate-web-push-key
+# What sends notifications. Only used with NOTIFICATIONS=push, which takes at least one of these three.
+# The first is for browsers. One only takes those that are signed with the key that it was turned on
+# with, so everybody has to turn them on again after it changes. To make one:
+# mise run generate-web-push-key
 WEB_PUSH_PRIVATE_KEY=FAKEFAKE
+# For the apps on the devices of Apple, together with APPLE_TEAM_ID: a key for "Apple Push Notifications
+# service", and what is in its .p8 file, as above
+APPLE_PUSH_KEY_ID=FAKEFAKE
+APPLE_PUSH_PRIVATE_KEY=FAKEFAKE
+# For the app on Android: the JSON of a service account of Firebase, on one line and in single quotes
+FIREBASE_SERVICE_ACCOUNT=FAKEFAKE

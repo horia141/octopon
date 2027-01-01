@@ -10,6 +10,7 @@ src/*/dist/
 src/mobile/android/.gradle/
 src/mobile/android/build/
 src/mobile/android/app/build/
+src/mobile/android/app/google-services.json
 src/mobile/android/app/src/main/assets/
 src/mobile/android/app/src/main/res/xml/config.xml
 src/mobile/android/capacitor-cordova-android-plugins/

@@ -108,6 +108,10 @@ describe("the root of the web UI", () => {
     expect(html).toMatch(/<body>.*Hi.*<\/body>/u);
   });
 
+  it("stays at its size when a field is tapped on an iPhone", async () => {
+    expect(await open()).toMatch(/name="viewport"[^>]*user-scalable=no/u);
+  });
+
   it("is drawn in the scheme the device had last, and dark before that", async () => {
     expect(await open()).toContain('data-color-scheme="dark"');
     expect(

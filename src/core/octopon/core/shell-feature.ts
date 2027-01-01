@@ -7,6 +7,8 @@ import type { FrontDoorInfo } from "#/core/frontdoor.server";
 export enum ShellFeature {
   /** Signing in with Google and Apple through the phone. */
   NATIVE_SIGN_IN = "native-sign-in",
+  /** Getting notifications from Apple or Google, and saying which one was opened. */
+  PUSH_NOTIFICATIONS = "push-notifications",
 }
 
 export function hasShellFeature(

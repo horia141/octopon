@@ -24,6 +24,7 @@ import {
   useInlineRow,
 } from "#/core/infra/component/use-inline-row";
 import { useTurnOnNotifications } from "#/core/notifications/component/turn-on-notifications";
+import type { PushOffering } from "#/core/notifications/push-offering";
 
 interface DeviceNotificationsProps {
   /** The page of the device, whose action takes what is chosen here. */
@@ -32,8 +33,7 @@ interface DeviceNotificationsProps {
   notifications: DeviceNotificationsData | undefined;
   /** Whether it is the one that the page is open on. */
   isCurrent: boolean;
-  /** What a browser subscribes with. */
-  publicKey: string;
+  offering: PushOffering;
   inputsEnabled: boolean;
 }
 
@@ -70,7 +70,7 @@ function SwitchThisDevice(props: DeviceNotificationsProps) {
   const isOn = notifications !== undefined && isNotified(notifications);
   const row = useSwitchRow(props.action, isOn);
   const { canTurnOn, whyNot, problem, busy, turnOn } = useTurnOnNotifications(
-    props.publicKey,
+    props.offering,
   );
 
   return (
@@ -192,7 +192,7 @@ function SendTest(props: {
 function answerText(answer: PushAnswer): string {
   switch (answer) {
     case PushAnswer.SENT:
-      return "Sent. It should show up on the device in a moment. If it doesn't, check that the device lets the browser show notifications.";
+      return "Sent. It should show up on the device in a moment. If it doesn't, check that its settings allow notifications.";
     case PushAnswer.DEVICE_GONE:
       return "The device no longer takes notifications. Turn them on again from it.";
     case PushAnswer.TRY_AGAIN:
