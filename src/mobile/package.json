@@ -12,10 +12,12 @@
     "@capacitor/device": "^8.0.3",
     "@capacitor/ios": "^8.7.2",
     "@capacitor/keyboard": "^8.0.6",
-    "@capacitor/splash-screen": "^8.0.2"
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capgo/capacitor-social-login": "^8.7.13"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.7.2",
+    "@octopon/core": "workspace:*",
     "@octopon/shell": "workspace:*",
     "@octopon/webapi-client": "workspace:*",
     "vite": "^8.3.2"

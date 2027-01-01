@@ -20,14 +20,42 @@ installs neither.
 - `ios` is the project for Xcode. `ShellViewController.swift` has what we do differently from Capacitor:
   which links open where, and our own page when the server answers with an error.
 - `android` is the project for Android Studio. `MainActivity.java` has the same, and the back button.
-- The web UI knows what it is in, as the app opens its page `/frontdoor` first.
+- The web UI knows what it is in, and what the phone can do for it, as the app opens its page `/frontdoor`
+  first.
+
+## Google and Apple
+
+The app asks for them through the phone, with a
+[plugin](https://github.com/Cap-go/capacitor-social-login), and the server gets a code from it. An instance
+has them with the flags and keys that [the server](../webapi/srv/README.md) needs, and these:
+
+- Google wants to know each app. Make a client of the kind "iOS" for the `BUNDLE_ID`, and one of the kind
+  "Android" for the same name, in the same project as that of the server. The second also takes the SHA-1
+  of what signs the app, which for a build of your own is in
+  `keytool -list -v -keystore ~/.android/debug.keystore -storepass android`.
+- `src/webui/Config.project.secret` has the `GOOGLE_CLIENT_ID` of the server, and the one for iOS as
+  `GOOGLE_IOS_CLIENT_ID`. That for Android goes nowhere.
+- `mise run run:mobile` puts the one for iOS into the project for Xcode too, in `App.local.xcconfig`, as
+  Google comes back to an address that is made from it.
+- Apple goes by the app id that the services id of the server belongs to. It has to be the `BUNDLE_ID`.
+- Apple is not there on Android.
+
+On iPhones and iPads they only work over https, as Capacitor lets no other page use the phone. So a local
+instance takes a tunnel to its web UI, and the buttons are off without one:
+
+```bash
+mise run run:srv --auth-provider local-google-apple --hosted-global-webui-url https://<domain>
+mise run run:mobile --platform ios --hosted-global-webui-url https://<domain>
+```
+
+If Google fails on Android, that SHA-1 is the first thing to check.
 
 Good to know:
 
 - `BUNDLE_ID`, `PUBLIC_NAME` and `VERSION` in `src/Config.global` are also in the two projects. Change them
   there too.
 - To try it on a phone of your own, Xcode needs your team in "Signing & Capabilities". Don't commit that.
-  The phone also needs a tunnel to the instance, as it does not reach your computer.
+  The phone also needs a tunnel to the instance, as above, as it does not reach your computer.
 - On an Android emulator, the buttons that copy something do nothing with a local instance. Android only
   lets a page do that over https.
 

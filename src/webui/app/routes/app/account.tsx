@@ -47,6 +47,10 @@ import { isNotified } from "@octopon/core/notifications/component/device-notific
 import { TurnOnNotifications } from "@octopon/core/notifications/component/turn-on-notifications";
 import { loadNotifications } from "@octopon/core/notifications/notifications.server";
 import { authMethodName } from "@octopon/core/users/auth-method";
+import {
+  type NativeSignInHandlers,
+  useNativeSignIn,
+} from "@octopon/core/users/component/use-native-sign-in";
 import { DeviceList } from "@octopon/core/users/sub/device/component/device-list";
 import { loadDeviceCookie } from "@octopon/core/users/sub/device/device-cookie.server";
 import {
@@ -67,6 +71,7 @@ import {
 import { z } from "zod";
 import { parseForm } from "zodix";
 
+import { useOauthProviderButtonProps } from "~/logic/native-sign-in";
 import { logoutAndRedirect } from "~/routes/app/lifecycle/logout.server";
 import { commitSession, getSession } from "~/sessions";
 
@@ -208,9 +213,19 @@ function namesOf(organisations: readonly { name: string }[]): string {
 
 /** Where to go to connect one, for those that are an account elsewhere. */
 const CONNECT_PATHS: Partial<Record<UserAuthMethod, string>> = {
-  [UserAuthMethod.GOOGLE]: "/app/lifecycle/link/google/prepare",
-  [UserAuthMethod.APPLE]: "/app/lifecycle/link/apple/prepare",
+  [UserAuthMethod.GOOGLE]: "/app/lifecycle/link/google",
+  [UserAuthMethod.APPLE]: "/app/lifecycle/link/apple",
 };
+
+/** What the phone asks for it with, if it does. */
+function nativeSignInOf(
+  method: UserAuthMethod,
+  nativeSignIn: NativeSignInHandlers | undefined,
+) {
+  return method === UserAuthMethod.APPLE
+    ? nativeSignIn?.signInWithApple
+    : nativeSignIn?.signInWithGoogle;
+}
 
 /** A way to sign in that they have, or could add, and what to do about it. */
 function WayToSignIn(props: {
@@ -218,8 +233,12 @@ function WayToSignIn(props: {
   /** All that they have. */
   has: readonly UserAuthMethod[];
   inputsEnabled: boolean;
+  /** Whether what they have elsewhere can be connected from here. */
+  canConnect: boolean;
+  /** Connects it through the phone, where that is what asks. */
+  onConnect?: () => void;
 }) {
-  const { method, has, inputsEnabled } = props;
+  const { method, has, inputsEnabled, canConnect, onConnect } = props;
   const [asks, setAsks] = useState(false);
   const isPassword = method === UserAuthMethod.LOCAL;
   const name = authMethodName(method);
@@ -241,8 +260,13 @@ function WayToSignIn(props: {
             Add a password
           </Button>
         ) : (
-          // Not a link inside the app, as it leaves it.
-          <Button href={CONNECT_PATHS[method]} disabled={!inputsEnabled}>
+          <Button
+            disabled={!inputsEnabled || !canConnect}
+            {...(onConnect
+              ? { onClick: onConnect }
+              : // Not a link inside the app, as it leaves it.
+                { href: `${CONNECT_PATHS[method]}/prepare` })}
+          >
             Connect
           </Button>
         )
@@ -298,7 +322,10 @@ export default function Account() {
   const { authProvider, publicName } = useContext(GlobalPropertiesContext);
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
-  const inputsEnabled = navigation.state === "idle";
+  const native = useNativeSignIn();
+  const { nativeSignIn, disabled: cannotConnect } =
+    useOauthProviderButtonProps();
+  const inputsEnabled = navigation.state === "idle" && !native.isAsking;
   const canClose =
     user.role !== UserRole.ADMIN && organisations_without_owner.length === 0;
   // Also what they have and cannot use here now, to be able to take it off.
@@ -309,8 +336,10 @@ export default function Account() {
   ].filter(
     (it) =>
       it === UserAuthMethod.LOCAL ||
-      authProvider === OctoponAuthProvider.LOCAL_GOOGLE_APPLE ||
-      auth_methods.includes(it),
+      auth_methods.includes(it) ||
+      (authProvider === OctoponAuthProvider.LOCAL_GOOGLE_APPLE &&
+        // A phone that has nothing for it cannot connect it.
+        nativeSignInOf(it, nativeSignIn) !== null),
   );
   const notifiedRefIds = (notifications?.devices ?? [])
     .filter(isNotified)
@@ -380,6 +409,11 @@ export default function Account() {
       </SectionCard>
 
       <SectionCard title="Ways to sign in" lends={false}>
+        {native.hasFailed && (
+          <Alert severity="error">
+            Could not connect it. Please try again.
+          </Alert>
+        )}
         {connectProblem !== null && actionData === undefined && (
           <Alert severity="error">{connectProblem}</Alert>
         )}
@@ -389,14 +423,24 @@ export default function Account() {
           label="Signed up with"
           value={authMethodName(user.auth_sign_up_method)}
         />
-        {waysToSignIn.map((method) => (
-          <WayToSignIn
-            key={method}
-            method={method}
-            has={auth_methods}
-            inputsEnabled={inputsEnabled}
-          />
-        ))}
+        {waysToSignIn.map((method) => {
+          const ask = nativeSignInOf(method, nativeSignIn);
+          return (
+            <WayToSignIn
+              key={method}
+              method={method}
+              has={auth_methods}
+              inputsEnabled={inputsEnabled}
+              canConnect={!cannotConnect}
+              onConnect={
+                ask
+                  ? () =>
+                      void native.signIn(ask, `${CONNECT_PATHS[method]}/native`)
+                  : undefined
+              }
+            />
+          );
+        })}
       </SectionCard>
 
       <SectionCard title="Devices" lends={false}>

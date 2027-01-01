@@ -2,7 +2,8 @@
 // leave from, one that they come back to, and one that signs them in. The second
 // can be on another instance than the other two, as they send people back only to
 // addresses that they know. Connecting them to an account goes the same way, with
-// a first and last page of its own.
+// a first and last page of its own. In the mobile app the phone asks them instead,
+// and there is only the last page, which it posts to.
 import { GLOBAL_PROPERTIES } from "@octopon/core/config-server";
 import {
   getApiClientWithToken,
@@ -27,11 +28,11 @@ import {
   withInvite,
 } from "@octopon/core/users/sub/organisation/sub/invite/link";
 import { ApiError, Env } from "@octopon/webapi-client";
-import type { ApiClient, User } from "@octopon/webapi-client";
+import type { ApiClient, InviteExternalId, User } from "@octopon/webapi-client";
 import { ReasonPhrases, StatusCodes } from "http-status-codes";
-import { redirect } from "react-router";
+import { redirect, redirectDocument } from "react-router";
 import { z } from "zod";
-import { parseQuery } from "zodix";
+import { parseForm, parseQuery } from "zodix";
 
 import { SERVICE_PROPERTIES } from "~/logic/config.server";
 import { joinAfterSigningUp } from "~/routes/app/lifecycle/invite/join.server";
@@ -50,8 +51,15 @@ export const AnswerSchema = z.object({
 
 const ConnectSchema = z.object({ state: z.string(), code: z.string() });
 
-const SignInSchema = ConnectSchema.extend({
-  timezone: z.string().default("UTC"),
+const TimezoneSchema = z.object({ timezone: z.string().default("UTC") });
+
+const SignInSchema = ConnectSchema.merge(TimezoneSchema);
+
+/** What the phone gave, when it asked them. */
+const NativeSchema = z.object({
+  code: z.string(),
+  /** As in what they come back with. */
+  user: z.string().optional(),
 });
 
 function unauthorized(): Response {
@@ -204,33 +212,35 @@ export interface SignInArgs extends ConnectArgs {
   user_timezone: string;
 }
 
-/**
- * Signs in whoever came back to the browser that they left from, and up if they
- * are new. If that does not work, the page to sign in says why.
- */
-export async function signInWithCode(
-  request: Request,
-  provider: OauthProvider,
-  signIn: (
-    apiClient: ApiClient,
-    args: SignInArgs,
-  ) => Promise<{ user: User; is_new: boolean; auth_token_ext: string }>,
-): Promise<Response> {
-  const query = parseQuery(request, SignInSchema);
-  const cookie = request.headers.get("Cookie");
-  await checkLeftFromHere(provider, cookie, query.state);
+/** The same, when the phone asked them. They came back to no page then. */
+export interface ConnectNativelyArgs {
+  code: string;
+}
 
-  const session = await getSession(cookie);
-  const inviteId = inviteOnTheWay(request.url);
+export interface SignInNativelyArgs extends ConnectNativelyArgs {
+  user_timezone: string;
+}
+
+interface SignedIn {
+  user: User;
+  is_new: boolean;
+  auth_token_ext: string;
+}
+
+/**
+ * Signs somebody in, and up if they are new, and gives where they go then and with
+ * which session. If that does not work, the page to sign in says why.
+ */
+async function signInAs(
+  request: Request,
+  inviteId: InviteExternalId | null,
+  signIn: (apiClient: ApiClient) => Promise<SignedIn>,
+): Promise<{ to: string; sessionCookie: string }> {
+  const session = await getSession(request.headers.get("Cookie"));
   let to: string;
   try {
     const { user, is_new, auth_token_ext } = await signIn(
       await getGuestApiClient(request),
-      {
-        code: query.code,
-        ready_url: readyUrlOf(provider),
-        user_timezone: query.timezone,
-      },
     );
     session.set(AUTH_TOKEN_NAME, auth_token_ext);
     // As for whoever signs up on the page of the invite. Others accept it there.
@@ -249,14 +259,78 @@ export async function signInWithCode(
     session.flash(SIGN_IN_PROBLEM_NAME, problemOf(error));
     to = withInvite(LOGIN_PATH, inviteId);
   }
+  return { to, sessionCookie: await commitSession(session) };
+}
+
+/** Signs in whoever came back to the browser that they left from. */
+export async function signInWithCode(
+  request: Request,
+  provider: OauthProvider,
+  signIn: (apiClient: ApiClient, args: SignInArgs) => Promise<SignedIn>,
+): Promise<Response> {
+  const query = parseQuery(request, SignInSchema);
+  await checkLeftFromHere(provider, request.headers.get("Cookie"), query.state);
+
+  const { to, sessionCookie } = await signInAs(
+    request,
+    inviteOnTheWay(request.url),
+    (apiClient) =>
+      signIn(apiClient, {
+        code: query.code,
+        ready_url: readyUrlOf(provider),
+        user_timezone: query.timezone,
+      }),
+  );
 
   const headers = new Headers();
-  headers.append("Set-Cookie", await commitSession(session));
+  headers.append("Set-Cookie", sessionCookie);
   headers.append(
     "Set-Cookie",
     await clearOauthState(provider, SERVICE_PROPERTIES.sessionCookieSecure),
   );
   return redirect(to, { headers });
+}
+
+/**
+ * Signs in whom the phone asked. They never left, so there is no state to check. That
+ * another site has somebody post a code of its own is refused for all that we have
+ * posted to us.
+ */
+export async function signInNatively(
+  request: Request,
+  signIn: (
+    apiClient: ApiClient,
+    args: SignInNativelyArgs,
+    userJson: string | null,
+  ) => Promise<SignedIn>,
+): Promise<Response> {
+  const { timezone } = parseQuery(request, TimezoneSchema);
+  const inviteId = inviteOnTheWay(request.url);
+  const form = await parseForm(request, NativeSchema);
+
+  const { to, sessionCookie } = await signInAs(request, inviteId, (apiClient) =>
+    signIn(
+      apiClient,
+      { code: form.code, user_timezone: timezone },
+      form.user ?? null,
+    ),
+  );
+  return redirectDocument(to, { headers: { "Set-Cookie": sessionCookie } });
+}
+
+/** The `Set-Cookie` with why it could not be connected, or null if it was. */
+async function connectOrSayWhyNot(
+  request: Request,
+  connect: () => Promise<unknown>,
+): Promise<string | null> {
+  try {
+    await connect();
+    return null;
+  } catch (error) {
+    const session = await getSession(request.headers.get("Cookie"));
+    session.flash(SIGN_IN_PROBLEM_NAME, problemOf(error));
+    return await commitSession(session);
+  }
 }
 
 /**
@@ -270,24 +344,40 @@ export async function connectWithCode(
   connect: (apiClient: ApiClient, args: ConnectArgs) => Promise<unknown>,
 ): Promise<Response> {
   const query = parseQuery(request, ConnectSchema);
-  const cookie = request.headers.get("Cookie");
-  await checkLeftFromHere(provider, cookie, query.state);
+  await checkLeftFromHere(provider, request.headers.get("Cookie"), query.state);
   const apiClient = await getLoggedInApiClient(request);
+
+  const problemCookie = await connectOrSayWhyNot(request, () =>
+    connect(apiClient, { code: query.code, ready_url: readyUrlOf(provider) }),
+  );
 
   const headers = new Headers();
   headers.append(
     "Set-Cookie",
     await clearOauthState(provider, SERVICE_PROPERTIES.sessionCookieSecure),
   );
-  try {
-    await connect(apiClient, {
-      code: query.code,
-      ready_url: readyUrlOf(provider),
-    });
-  } catch (error) {
-    const session = await getSession(cookie);
-    session.flash(SIGN_IN_PROBLEM_NAME, problemOf(error));
-    headers.append("Set-Cookie", await commitSession(session));
+  if (problemCookie !== null) {
+    headers.append("Set-Cookie", problemCookie);
   }
   return redirect(ACCOUNT_PATH, { headers });
+}
+
+/** The same for what the phone gave. */
+export async function connectNatively(
+  request: Request,
+  connect: (
+    apiClient: ApiClient,
+    args: ConnectNativelyArgs,
+  ) => Promise<unknown>,
+): Promise<Response> {
+  const { code } = await parseForm(request, NativeSchema);
+  const apiClient = await getLoggedInApiClient(request);
+
+  const problemCookie = await connectOrSayWhyNot(request, () =>
+    connect(apiClient, { code }),
+  );
+  return redirect(
+    ACCOUNT_PATH,
+    problemCookie === null ? {} : { headers: { "Set-Cookie": problemCookie } },
+  );
 }

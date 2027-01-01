@@ -68,6 +68,7 @@ _PROPERTIES = OctoponWebApiProperties(
     apple_team_id="id",
     apple_key_id="id",
     apple_services_id="id",
+    apple_native_client_id="com.example.mobile",
     apple_private_key="key",
     apple_refresh_token_encryption_key="key",
     web_push_private_key="key",
@@ -96,11 +97,14 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_the_properties_are_what_the_config_says() -> None:
     """And it says where the migrations are, wherever the server runs."""
     os.environ["AUTH_TOKEN_SECRET"] = "mine"
+    os.environ["BUNDLE_ID"] = "com.example.mobile"
     properties = build_web_api_properties(make_global_properties())
     assert (properties.host, properties.port) == ("127.0.0.1", 8104)
     assert properties.postgres_db_url.startswith("postgresql+asyncpg://octopon:")
     assert properties.alembic_ini_path.is_file()
     assert (properties.alembic_migrations_path / "versions").is_dir()
+    # Apple knows the mobile app by what the phones do.
+    assert properties.apple_native_client_id == "com.example.mobile"
 
 
 @pytest.mark.usefixtures("_clean_environment")

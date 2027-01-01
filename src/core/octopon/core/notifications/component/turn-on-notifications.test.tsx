@@ -88,6 +88,7 @@ describe("turning notifications on for this device", () => {
           appShell: AppShell.DESKTOP_ELECTRON,
           appPlatform: AppPlatform.DESKTOP_MACOS,
           appDistribution: AppDistribution.MAC_WEB,
+          shellFeatures: [],
         }}
       >
         <TurnOnNotifications publicKey={PUBLIC_KEY} inputsEnabled />

@@ -16,6 +16,10 @@ export default defineConfig({
         find: /^~\//,
         replacement: `${path.join(import.meta.dirname, "src")}/`,
       },
+      {
+        find: /^(#\/core|@octopon\/core)\//,
+        replacement: `${path.join(import.meta.dirname, "../core/octopon/core")}/`,
+      },
     ],
   },
   test: {

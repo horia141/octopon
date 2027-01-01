@@ -15,6 +15,7 @@ describe("how somebody came in a browser", () => {
       appShell: AppShell.BROWSER,
       appPlatform: AppPlatform.DESKTOP_MACOS,
       appDistribution: AppDistribution.WEB,
+      shellFeatures: [],
     });
   });
 
@@ -54,7 +55,23 @@ describe("how somebody came through the front door", () => {
       Cookie: cookie!.split(";")[0],
       "User-Agent": "X11",
     });
-    expect(await loadFrontDoorInfo("1.2.3", request)).toEqual(SAID);
+    expect(await loadFrontDoorInfo("1.2.3", request)).toEqual({
+      ...SAID,
+      shellFeatures: [],
+    });
+  });
+
+  it("says what the app can do, and asks no more of one that does not", async () => {
+    const cookie = await saveFrontDoorInfo(
+      new URLSearchParams({ ...SAID, shellFeatures: "native-sign-in,newer" }),
+      true,
+    );
+    const request = requestWith({ Cookie: cookie!.split(";")[0] });
+
+    expect(await loadFrontDoorInfo("1.2.3", request)).toEqual({
+      ...SAID,
+      shellFeatures: ["native-sign-in", "newer"],
+    });
   });
 
   it.each([

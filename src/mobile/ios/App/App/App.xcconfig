@@ -1,0 +1,4 @@
+// Where Google comes back to the app: GOOGLE_IOS_CLIENT_ID with its parts the other way around. The real one
+// is in App.local.xcconfig, which `mise run run:mobile` makes, and is not in git.
+GOOGLE_IOS_URL_SCHEME = FAKEFAKE
+#include? "App.local.xcconfig"

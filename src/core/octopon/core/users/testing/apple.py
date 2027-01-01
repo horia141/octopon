@@ -55,8 +55,9 @@ class FakeAppleOauthClient(AppleOauthClient):
 
     # Who comes back, whatever their code is.
     who: AppleUserInfo
-    # Each code that was exchanged, with where Apple sent whoever has it, and what it said.
-    exchanged: list[tuple[str, SystemUrl, str | None]]
+    # Each code that was exchanged, with where Apple sent whoever has it, if it did not come from
+    # their phone, and what it said.
+    exchanged: list[tuple[str, SystemUrl | None, str | None]]
     # What Apple says about a token later on: the one that replaces it, or none.
     by_now: dict[str, OauthRefreshTokenEncrypted | Exception | None]
     # What Apple took back.
@@ -70,6 +71,7 @@ class FakeAppleOauthClient(AppleOauthClient):
             team_id="TEAM",
             key_id="KEY",
             services_id="com.example.app",
+            native_client_id="com.example.mobile",
             private_key=_PRIVATE_KEY,
             refresh_token_encryption_key=REFRESH_TOKEN_KEY,
         )
@@ -84,6 +86,13 @@ class FakeAppleOauthClient(AppleOauthClient):
     ) -> AppleUserInfo:
         """Who the test says."""
         self.exchanged.append((code.code_raw, ready_url, user_json))
+        return self.who
+
+    async def get_user_info_from_native_code(
+        self, code: OauthCode, user_json: str | None
+    ) -> AppleUserInfo:
+        """Who the test says."""
+        self.exchanged.append((code.code_raw, None, user_json))
         return self.who
 
     async def check_again(

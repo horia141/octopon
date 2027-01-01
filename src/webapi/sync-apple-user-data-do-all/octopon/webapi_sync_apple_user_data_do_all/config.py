@@ -33,6 +33,7 @@ class OctoponWebApiProperties(ServiceProperties):
     apple_team_id: str
     apple_key_id: str
     apple_services_id: str
+    apple_native_client_id: str
     apple_private_key: str
     apple_refresh_token_encryption_key: str
 
@@ -56,6 +57,8 @@ def build_web_api_properties() -> OctoponWebApiProperties:
     apple_team_id = cast(str, os.getenv("APPLE_TEAM_ID"))
     apple_key_id = cast(str, os.getenv("APPLE_KEY_ID"))
     apple_services_id = cast(str, os.getenv("APPLE_SERVICES_ID"))
+    # The mobile app signs in with Apple as itself.
+    apple_native_client_id = cast(str, os.getenv("BUNDLE_ID"))
     apple_private_key = cast(str, os.getenv("APPLE_PRIVATE_KEY"))
     apple_refresh_token_encryption_key = cast(
         str, os.getenv("APPLE_REFRESH_TOKEN_ENCRYPTION_KEY")
@@ -76,6 +79,7 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         apple_team_id=apple_team_id,
         apple_key_id=apple_key_id,
         apple_services_id=apple_services_id,
+        apple_native_client_id=apple_native_client_id,
         apple_private_key=apple_private_key,
         apple_refresh_token_encryption_key=apple_refresh_token_encryption_key,
     )

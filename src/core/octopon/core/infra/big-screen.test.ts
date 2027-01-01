@@ -10,6 +10,7 @@ function big(appPlatform: AppPlatform, wideWindow: boolean): boolean {
       appShell: AppShell.BROWSER,
       appPlatform,
       appDistribution: AppDistribution.WEB,
+      shellFeatures: [],
     },
     wideWindow,
   );

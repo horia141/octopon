@@ -12,6 +12,7 @@ export function OnAPhone(props: { children: ReactNode }) {
         appShell: AppShell.BROWSER,
         appPlatform: AppPlatform.MOBILE_IOS,
         appDistribution: AppDistribution.WEB,
+        shellFeatures: [],
       }}
     >
       {props.children}

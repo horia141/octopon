@@ -14,6 +14,7 @@ def capacitor_pods
   pod 'CapacitorDevice', :path => '../../../../node_modules/@capacitor/device'
   pod 'CapacitorKeyboard', :path => '../../../../node_modules/@capacitor/keyboard'
   pod 'CapacitorSplashScreen', :path => '../../../../node_modules/@capacitor/splash-screen'
+  pod 'CapgoCapacitorSocialLogin', :path => '../../../../node_modules/@capgo/capacitor-social-login'
 end
 
 target 'App' do

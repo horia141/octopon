@@ -8,3 +8,6 @@ WEBUI_URL=http://127.0.0.1:8107
 SESSION_COOKIE_SECURE=false
 # What the session of whoever is signed in is signed with
 SESSION_COOKIE_SECRET=FAKEFAKE
+# What the mobile app asks Google as: the client of the server, and one of its own for iPhones and iPads
+GOOGLE_CLIENT_ID=FAKEFAKE
+GOOGLE_IOS_CLIENT_ID=FAKEFAKE

@@ -40,12 +40,16 @@ import type { FindOrganisationsResult } from '../models/FindOrganisationsResult'
 import type { InitCreateUserLocalArgs } from '../models/InitCreateUserLocalArgs';
 import type { InitCreateUserLocalResult } from '../models/InitCreateUserLocalResult';
 import type { InitCreateUserOrLoginAppleArgs } from '../models/InitCreateUserOrLoginAppleArgs';
+import type { InitCreateUserOrLoginAppleNativeArgs } from '../models/InitCreateUserOrLoginAppleNativeArgs';
 import type { InitCreateUserOrLoginAppleResult } from '../models/InitCreateUserOrLoginAppleResult';
 import type { InitCreateUserOrLoginGoogleArgs } from '../models/InitCreateUserOrLoginGoogleArgs';
+import type { InitCreateUserOrLoginGoogleNativeArgs } from '../models/InitCreateUserOrLoginGoogleNativeArgs';
 import type { InitCreateUserOrLoginGoogleResult } from '../models/InitCreateUserOrLoginGoogleResult';
 import type { LeaveOrganisationArgs } from '../models/LeaveOrganisationArgs';
 import type { LinkAppleArgs } from '../models/LinkAppleArgs';
+import type { LinkAppleNativeArgs } from '../models/LinkAppleNativeArgs';
 import type { LinkGoogleArgs } from '../models/LinkGoogleArgs';
+import type { LinkGoogleNativeArgs } from '../models/LinkGoogleNativeArgs';
 import type { LoadAppArgs } from '../models/LoadAppArgs';
 import type { LoadAppResult } from '../models/LoadAppResult';
 import type { LoadDeviceArgs } from '../models/LoadDeviceArgs';
@@ -656,6 +660,38 @@ export class UseCaseService {
         });
     }
     /**
+     * Let whoever asks also sign in with the account at Apple that their phone has.
+     *
+     * They never left the mobile app, so unlike in a browser there is no address that they came back
+     * to.
+     *
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public linkAppleNative(
+        requestBody?: LinkAppleNativeArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/link-apple-native',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
      * Find out which page of Apple to go to, to sign in.
      * @param requestBody The input data
      * @returns StartAppleSignInResult Successful response
@@ -729,6 +765,38 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/link-google',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Let whoever asks also sign in with the account at Google that their phone has.
+     *
+     * They never left the mobile app, so unlike in a browser there is no address that they came back
+     * to.
+     *
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public linkGoogleNative(
+        requestBody?: LinkGoogleNativeArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/link-google-native',
             body: requestBody,
             mediaType: 'application/json',
             errors: {
@@ -1590,6 +1658,38 @@ export class UseCaseService {
         });
     }
     /**
+     * Sign somebody in who said yes to Apple on their phone, and up if it is their first time.
+     *
+     * They never left the mobile app, so unlike in a browser there is no address that they came back
+     * to.
+     *
+     * @param requestBody The input data
+     * @returns InitCreateUserOrLoginAppleResult Successful response
+     * @throws ApiError
+     */
+    public initCreateUserOrLoginAppleNative(
+        requestBody?: InitCreateUserOrLoginAppleNativeArgs,
+    ): CancelablePromise<InitCreateUserOrLoginAppleResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/init-create-user-or-login-apple-native',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
      * Sign somebody in who said yes at Google, and up if it is their first time.
      *
      * Only what Google calls them says which user they are. An account with the same address is
@@ -1605,6 +1705,38 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/init-create-user-or-login-google',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Sign somebody in who said yes to Google on their phone, and up if it is their first time.
+     *
+     * They never left the mobile app, so unlike in a browser there is no address that they came back
+     * to.
+     *
+     * @param requestBody The input data
+     * @returns InitCreateUserOrLoginGoogleResult Successful response
+     * @throws ApiError
+     */
+    public initCreateUserOrLoginGoogleNative(
+        requestBody?: InitCreateUserOrLoginGoogleNativeArgs,
+    ): CancelablePromise<InitCreateUserOrLoginGoogleResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/init-create-user-or-login-google-native',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

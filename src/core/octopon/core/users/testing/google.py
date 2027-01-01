@@ -45,8 +45,9 @@ class FakeGoogleOauthClient(GoogleOauthClient):
 
     # Who comes back, whatever their code is.
     who: GoogleUserInfo
-    # Each code that was exchanged, with where Google sent whoever has it.
-    exchanged: list[tuple[str, SystemUrl]]
+    # Each code that was exchanged, with where Google sent whoever has it, if it did not come from
+    # their phone.
+    exchanged: list[tuple[str, SystemUrl | None]]
     # What Google says about somebody later on, by the token that we have for them.
     by_now: dict[str, GoogleUserInfo | Exception]
 
@@ -66,6 +67,11 @@ class FakeGoogleOauthClient(GoogleOauthClient):
     ) -> GoogleUserInfo:
         """Who the test says."""
         self.exchanged.append((code.code_raw, ready_url))
+        return self.who
+
+    async def get_user_info_from_native_code(self, code: OauthCode) -> GoogleUserInfo:
+        """Who the test says."""
+        self.exchanged.append((code.code_raw, None))
         return self.who
 
     async def get_user_info_again(

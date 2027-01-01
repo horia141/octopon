@@ -47,7 +47,21 @@ describe("what the shared pages need of the mobile app", () => {
       appShell: "mobile-capacitor",
       appPlatform,
       appDistribution: "app-store",
+      shellFeatures: "native-sign-in",
     });
+  });
+
+  it.each([
+    ["ios", "http://localhost:8107", null],
+    ["ios", "https://app.example.com", "native-sign-in"],
+    ["android", "http://10.0.2.2:8107", "native-sign-in"],
+  ])("says what the phone can do on %s at %s", async (is, webUiUrl, can) => {
+    phone.platform = is;
+    vi.stubGlobal("__MOBILE__", { ...__MOBILE__, webUiUrl });
+
+    const said = new URL(await frontDoorUrl()).searchParams;
+
+    expect(said.get("shellFeatures")).toBe(can);
   });
 
   it.each([

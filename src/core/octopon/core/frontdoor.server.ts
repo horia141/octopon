@@ -10,6 +10,8 @@ export interface FrontDoorInfo {
   appShell: AppShell;
   appPlatform: AppPlatform;
   appDistribution: AppDistribution;
+  /** What the desktop or mobile app can do that a browser can't: see `ShellFeature`. */
+  shellFeatures: string[];
 }
 
 // What the desktop and mobile apps say of themselves. Only those do: what the API
@@ -19,6 +21,11 @@ const FRONT_DOOR_INFO_SCHEMA = z.object({
   appShell: z.enum([AppShell.DESKTOP_ELECTRON, AppShell.MOBILE_CAPACITOR]),
   appPlatform: z.nativeEnum(AppPlatform),
   appDistribution: z.nativeEnum(AppDistribution),
+  // With commas between them in the address, and a list in our cookie. One that we don't
+  // know is of a newer app, and one that says nothing is from before there were any.
+  shellFeatures: z
+    .union([z.string().transform((it) => it.split(",")), z.array(z.string())])
+    .default([]),
 });
 
 // They open the front door each time they start, so it goes when they close.
@@ -64,6 +71,7 @@ export async function loadFrontDoorInfo(
     appShell: AppShell.BROWSER,
     appPlatform: inferPlatform(request.headers.get("User-Agent") ?? ""),
     appDistribution: AppDistribution.WEB,
+    shellFeatures: [],
   };
 }
 

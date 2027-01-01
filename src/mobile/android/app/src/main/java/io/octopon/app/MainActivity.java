@@ -1,5 +1,6 @@
 package io.octopon.app;
 
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebBackForwardList;
@@ -11,10 +12,14 @@ import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
+import com.getcapacitor.PluginHandle;
+import ee.forgr.capacitor.social.login.GoogleProvider;
+import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
+import ee.forgr.capacitor.social.login.SocialLoginPlugin;
 import java.util.Arrays;
 import java.util.List;
 
-public class MainActivity extends BridgeActivity {
+public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,6 +50,27 @@ public class MainActivity extends BridgeActivity {
             webView.goBack();
         }
     }
+
+    /**
+     * Gives the plugin what somebody answered to Google. It takes a code from Google, which our server needs, only if the
+     * activity says with the method below that it does this.
+     */
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        PluginHandle socialLogin = bridge.getPlugin("SocialLogin");
+        if (
+            socialLogin != null &&
+            requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN &&
+            requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX
+        ) {
+            ((SocialLoginPlugin) socialLogin.getInstance()).handleGoogleLoginIntent(requestCode, data);
+        }
+    }
+
+    @Override
+    public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {}
 
     /**
      * Capacitor's client, plus two rules of the app shell. What is not for the web UI goes to the phone only if it is for

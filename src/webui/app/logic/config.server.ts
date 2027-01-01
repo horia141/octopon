@@ -5,12 +5,15 @@ import {
 } from "@octopon/core/config-server";
 import { Env } from "@octopon/webapi-client";
 
+import type { NativeSignInConfig } from "~/logic/config";
+
 export interface ServicePropertiesServer {
   webApiServerUrl: string;
   /** Where people reach this site, for the links that they send each other. */
   webUiUrl: string;
   sessionCookieSecure: boolean;
   sessionCookieSecret: string;
+  nativeSignIn: NativeSignInConfig;
 }
 
 function loadServicePropertiesOnServer(): ServicePropertiesServer {
@@ -38,6 +41,10 @@ function loadServicePropertiesOnServer(): ServicePropertiesServer {
     webUiUrl: (process.env.WEBUI_URL as string).replace(/\/+$/, ""),
     sessionCookieSecure: process.env.SESSION_COOKIE_SECURE === "true",
     sessionCookieSecret,
+    nativeSignIn: {
+      googleWebClientId: process.env.GOOGLE_CLIENT_ID as string,
+      googleIosClientId: process.env.GOOGLE_IOS_CLIENT_ID as string,
+    },
   };
 }
 

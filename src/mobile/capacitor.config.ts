@@ -10,6 +10,8 @@ const CONFIG = {
   ...process.env,
 } as Record<string, string>;
 
+const WEB_UI = new URL(CONFIG.HOSTED_GLOBAL_WEBUI_URL);
+
 const config: CapacitorConfig = {
   appId: CONFIG.BUNDLE_ID,
   appName: CONFIG.PUBLIC_NAME,
@@ -17,8 +19,10 @@ const config: CapacitorConfig = {
   server: {
     cleartext: CONFIG.ENV === "local",
     // Only the web UI opens inside of the app, next to its own pages. Capacitor gives the rest to
-    // the phone, as far as `ShellViewController.swift` and `MainActivity.java` let it.
-    allowNavigation: [new URL(CONFIG.HOSTED_GLOBAL_WEBUI_URL).hostname],
+    // the phone, as far as `ShellViewController.swift` and `MainActivity.java` let it. The first is
+    // what it knows a page by, and the second is what may use the plugins on Android, which is
+    // otherwise only a page over https.
+    allowNavigation: [WEB_UI.hostname, WEB_UI.origin],
     errorPath: "error.html",
   },
   ios: {
@@ -31,6 +35,10 @@ const config: CapacitorConfig = {
     },
     Keyboard: {
       resize: KeyboardResize.Body,
+    },
+    SocialLogin: {
+      // What is left out is not built into the app.
+      providers: { google: true, apple: true, facebook: false, twitter: false },
     },
   },
 };

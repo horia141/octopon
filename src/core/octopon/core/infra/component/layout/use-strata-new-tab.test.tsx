@@ -19,6 +19,7 @@ function on(appShell: AppShell, phone = false) {
           appShell,
           appPlatform: AppPlatform.DESKTOP_MACOS,
           appDistribution: AppDistribution.WEB,
+          shellFeatures: [],
         }}
       >
         <StrataColumnsContext.Provider

@@ -84,6 +84,10 @@ from octopon.core.users.sub.auth_apple.use_case.link import (
     LinkAppleArgs,
     LinkAppleUseCase,
 )
+from octopon.core.users.sub.auth_apple.use_case.link_native import (
+    LinkAppleNativeArgs,
+    LinkAppleNativeUseCase,
+)
 from octopon.core.users.sub.auth_apple.use_case.start_sign_in import (
     StartAppleSignInArgs,
     StartAppleSignInUseCase,
@@ -95,6 +99,10 @@ from octopon.core.users.sub.auth_google.use_case.check_sign_in import (
 from octopon.core.users.sub.auth_google.use_case.link import (
     LinkGoogleArgs,
     LinkGoogleUseCase,
+)
+from octopon.core.users.sub.auth_google.use_case.link_native import (
+    LinkGoogleNativeArgs,
+    LinkGoogleNativeUseCase,
 )
 from octopon.core.users.sub.auth_google.use_case.start_sign_in import (
     StartGoogleSignInArgs,
@@ -227,9 +235,17 @@ from octopon.core.users.use_case.init_create_user_or_login_apple import (
     InitCreateUserOrLoginAppleArgs,
     InitCreateUserOrLoginAppleUseCase,
 )
+from octopon.core.users.use_case.init_create_user_or_login_apple_native import (
+    InitCreateUserOrLoginAppleNativeArgs,
+    InitCreateUserOrLoginAppleNativeUseCase,
+)
 from octopon.core.users.use_case.init_create_user_or_login_google import (
     InitCreateUserOrLoginGoogleArgs,
     InitCreateUserOrLoginGoogleUseCase,
+)
+from octopon.core.users.use_case.init_create_user_or_login_google_native import (
+    InitCreateUserOrLoginGoogleNativeArgs,
+    InitCreateUserOrLoginGoogleNativeUseCase,
 )
 from octopon.core.users.use_case.load import LoadUserArgs, LoadUserUseCase
 from octopon.core.users.use_case.load_top_level_info import (
@@ -332,6 +348,14 @@ ACCESS: Final[
         ),
         then=InputValidationError,
     ),
+    InitCreateUserOrLoginGoogleNativeUseCase: Access(
+        ANYBODY,
+        lambda _who, _scene: InitCreateUserOrLoginGoogleNativeArgs(
+            code=OauthCode("a-code"),
+            user_timezone=Timezone("Europe/London"),
+        ),
+        then=InputValidationError,
+    ),
     StartAppleSignInUseCase: Access(
         ANYBODY,
         lambda _who, _scene: StartAppleSignInArgs(
@@ -349,6 +373,15 @@ ACCESS: Final[
         lambda _who, _scene: InitCreateUserOrLoginAppleArgs(
             code=OauthCode("a-code"),
             ready_url=_URL,
+            user_timezone=Timezone("Europe/London"),
+            apple_user_json=None,
+        ),
+        then=InputValidationError,
+    ),
+    InitCreateUserOrLoginAppleNativeUseCase: Access(
+        ANYBODY,
+        lambda _who, _scene: InitCreateUserOrLoginAppleNativeArgs(
+            code=OauthCode("a-code"),
             user_timezone=Timezone("Europe/London"),
             apple_user_json=None,
         ),
@@ -415,9 +448,19 @@ ACCESS: Final[
         lambda _who, _scene: LinkGoogleArgs(code=OauthCode("a-code"), ready_url=_URL),
         then=InputValidationError,
     ),
+    LinkGoogleNativeUseCase: Access(
+        A_USER,
+        lambda _who, _scene: LinkGoogleNativeArgs(code=OauthCode("a-code")),
+        then=InputValidationError,
+    ),
     LinkAppleUseCase: Access(
         A_USER,
         lambda _who, _scene: LinkAppleArgs(code=OauthCode("a-code"), ready_url=_URL),
+        then=InputValidationError,
+    ),
+    LinkAppleNativeUseCase: Access(
+        A_USER,
+        lambda _who, _scene: LinkAppleNativeArgs(code=OauthCode("a-code")),
         then=InputValidationError,
     ),
     UnlinkAuthMethodUseCase: Access(
