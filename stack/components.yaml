@@ -17,7 +17,7 @@ components:
     connections: []
 
   core:
-    status: changing
+    status: built
     change: "0009"
     type: library
     path: src/core
@@ -52,7 +52,7 @@ components:
         how: sends notifications through them, where that is on
 
   webapi:
-    status: changing
+    status: built
     change: "0009"
     type: server
     path: src/webapi/srv

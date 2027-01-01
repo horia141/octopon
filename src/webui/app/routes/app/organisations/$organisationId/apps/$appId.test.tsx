@@ -196,6 +196,10 @@ describe("an app, shown", () => {
       "href",
       `${PATH}/files`,
     );
+    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+      "href",
+      `${PATH}/history`,
+    );
   });
 
   it.each([false, true])(
