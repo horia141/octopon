@@ -57,7 +57,6 @@ import {
   ColorScheme,
   OctoponAuthProvider,
   UserAuthMethod,
-  UserRole,
 } from "@octopon/webapi-client";
 import { useContext, useMemo, useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
@@ -326,8 +325,7 @@ export default function Account() {
   const { nativeSignIn, disabled: cannotConnect } =
     useOauthProviderButtonProps();
   const inputsEnabled = navigation.state === "idle" && !native.isAsking;
-  const canClose =
-    user.role !== UserRole.ADMIN && organisations_without_owner.length === 0;
+  const canClose = organisations_without_owner.length === 0;
   // Also what they have and cannot use here now, to be able to take it off.
   const waysToSignIn = [
     UserAuthMethod.LOCAL,
@@ -516,12 +514,7 @@ export default function Account() {
         }
       >
         <GlobalError intent="close-account" actionResult={actionData} />
-        {user.role === UserRole.ADMIN ? (
-          <Typography>
-            You are an admin of this instance, and an admin cannot close their
-            account.
-          </Typography>
-        ) : organisations_without_owner.length > 0 ? (
+        {organisations_without_owner.length > 0 ? (
           <Typography>
             You are the only owner in {namesOf(organisations_without_owner)},
             and others are there too. To close your account, make one of them an

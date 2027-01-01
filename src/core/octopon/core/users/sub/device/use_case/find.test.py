@@ -26,7 +26,7 @@ async def test_the_last_seen_is_first(world: World) -> None:
 
 async def test_only_their_own_are_there(world: World) -> None:
     """The same browser is a device for each user who signs in from it."""
-    grace = (await world.admin()).ref_id
+    grace = (await world.grace()).ref_id
     of_ada = await register(world)
     of_grace = await register(world, as_user=grace)
 

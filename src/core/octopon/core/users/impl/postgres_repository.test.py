@@ -7,7 +7,7 @@ import pytest
 from jupiter.framework.update_action import UpdateAction
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.timezone import Timezone
-from octopon.core.testing.world import MakeWorld, World
+from octopon.core.testing.world import World
 from octopon.core.users.name import UserName
 from octopon.core.users.root import User, UserNotFoundError, UserRepository
 from octopon.core.users.use_case.close_account import (
@@ -83,13 +83,3 @@ async def test_a_closed_account_cannot_be_changed(world: World) -> None:
     with pytest.raises(UserNotFoundError):
         async with world.uow() as uow:
             await uow.get(UserRepository).load_to_change(world.user_ref_id)
-
-
-async def test_knows_whether_anybody_signed_up(
-    world: World, make_world: MakeWorld
-) -> None:
-    """On an instance that nobody has used, nobody did."""
-    async with world.uow() as uow:
-        assert await uow.get(UserRepository).has_any()
-    async with make_world(bare=True) as bare, bare.uow() as uow:
-        assert not await uow.get(UserRepository).has_any()

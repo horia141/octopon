@@ -62,14 +62,14 @@ interface EntityPanelCommonProps {
   /**
    * Whether the panel has a place among the items of the column before it, with
    * `o` and `p` to move along them. Leave it on for an item of a list. Turn it
-   * off for a place that is not an item, such as a page of the admin pages, which
+   * off for a place that is not an item, such as a page of an organisation, which
    * the column before it only links to.
    */
   showPosition?: boolean;
   /**
    * Whether what is drawn selected in the panel is the item whose page is open
    * beside it, and not the item `j` and `k` were last on. Turn it on for a panel
-   * that is a menu of places, such as the admin pages, where the open one is the
+   * that is a menu of places, such as an organisation, where the open one is the
    * only one that means anything and a stale pick would say the wrong place.
    */
   selectionFollowsPage?: boolean;

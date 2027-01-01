@@ -33,7 +33,6 @@ What users can do. Each has a file too.
 - [Devices](features/devices.md)
 - [Notifications](features/notifications.md)
 - [Desktop and mobile](features/desktop-and-mobile.md)
-- [Administration](features/administration.md)
 - [Clearing abandoned sign-ups](features/clearing-abandoned-sign-ups.md)
 - [Keeping up with Google and Apple](features/keeping-up-with-google-and-apple.md)
 

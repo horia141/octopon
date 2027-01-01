@@ -47,7 +47,7 @@ describe("handleLoaderApiError", () => {
   });
 
   it("reads a place that is off for the user as not found", () => {
-    // What a user gets for an admin page.
+    // What a member gets for a page that is for owners.
     const thrown = thrownBy(() =>
       handleLoaderApiError(apiError(406)),
     ) as Response;

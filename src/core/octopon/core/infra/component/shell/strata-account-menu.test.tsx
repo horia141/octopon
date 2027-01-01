@@ -1,5 +1,4 @@
 import PersonIcon from "@mui/icons-material/PersonOutlined";
-import { UserRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
@@ -17,7 +16,6 @@ it("says who is signed in, and signs them out", async () => {
           name: "Ada",
           email_address: "ada@example.com",
           timezone: "Europe/London",
-          role: UserRole.STANDARD,
         },
         organisations: [],
         organisation: null,
@@ -50,21 +48,23 @@ it("leads to the places of their own, and is marked while on one", async () => {
     <ShellMenuContext.Provider
       value={{
         entries: [],
-        ownEntries: [{ label: "Admin", to: "/app/admin", icon: PersonIcon }],
+        ownEntries: [
+          { label: "Devices", to: "/app/devices", icon: PersonIcon },
+        ],
         newEntries: [],
       }}
     >
       <StrataAccountMenu expanded={false} onNavigate={onNavigate} />
     </ShellMenuContext.Provider>,
-    { path: "/app/admin/users" },
+    { path: "/app/devices/3" },
   );
 
   const account = await screen.findByRole("button", { name: "Account" });
   expect(account).toHaveAttribute("aria-current", "page");
   await user.click(account);
-  const admin = screen.getByRole("menuitem", { name: "Admin" });
-  expect(admin).toHaveAttribute("href", "/app/admin");
-  await user.click(admin);
+  const devices = screen.getByRole("menuitem", { name: "Devices" });
+  expect(devices).toHaveAttribute("href", "/app/devices");
+  await user.click(devices);
 
   expect(onNavigate).toHaveBeenCalledOnce();
 });

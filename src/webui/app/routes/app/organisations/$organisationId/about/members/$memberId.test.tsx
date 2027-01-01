@@ -11,7 +11,7 @@ import {
   recordPosts,
 } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
-import { OrganisationRole, UserRole } from "@octopon/webapi-client";
+import { OrganisationRole } from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -121,7 +121,6 @@ describe("a member, shown", () => {
           name: "",
           email_address: "",
           timezone: "UTC",
-          role: UserRole.STANDARD,
         },
         organisation: { ref_id: "12", name: "Looms", role: by.role },
       }),

@@ -16,7 +16,7 @@ an app from a template, and improves it together with an agent.
 | Devices and notifications | Seeing the devices of an account, and what it takes to notify somebody on one | [0005](0005.devices-and-notifications/prd.md), approved |
 | Desktop and mobile | ThoughtForge as an app on a Mac, on iPhones and iPads, and on Android | [0006](0006.desktop-and-mobile/prd.md), approved |
 | A page for the organisation | Seeing its properties and changing its name, next to its members and invites | [0007](0007.organisation-page/prd.md), done |
-| No admin | Owners look after their people, and nobody after all users | [0008](0008.no-admin/prd.md), approved |
+| No admin | Owners look after their people, and nobody after all users | [0008](0008.no-admin/prd.md), done |
 | In the stores | Packaging and signing those, and a place where ThoughtForge is hosted for them to open | |
 | C. App source and templates | An app has a git repository, made from a template. Its files and history can be browsed | |
 | D. Quick edit | Somebody asks an agent for a change, watches it work, and accepts or discards the result. They are notified when it is done or needs them | |

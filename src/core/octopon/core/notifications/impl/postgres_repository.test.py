@@ -64,7 +64,7 @@ async def test_a_device_has_them_once(world: World) -> None:
 
 async def test_they_are_found_by_user_and_by_address(world: World) -> None:
     """The same browser can be at one address for two users, for a moment."""
-    grace = (await world.admin()).ref_id
+    grace = (await world.grace()).ref_id
     ctx = world.domain_context()
     mine = await register(world)
     my_other = await register(world, a_browser_registering(ANOTHER_BROWSER))

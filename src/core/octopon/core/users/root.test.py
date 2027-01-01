@@ -10,7 +10,6 @@ from octopon.core.common.timezone import Timezone
 from octopon.core.testing.config import make_domain_context
 from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
-from octopon.core.users.role import UserRole
 from octopon.core.users.root import User
 
 
@@ -21,7 +20,6 @@ def test_a_user_starts_with_what_they_signed_up_with() -> None:
         email_address=EmailAddress("ada@example.com"),
         name=UserName("Ada"),
         timezone=Timezone("Europe/London"),
-        role=UserRole.STANDARD,
         verified=False,
         auth_sign_up_method=UserAuthMethod.LOCAL,
     )
@@ -41,7 +39,6 @@ def test_a_user_can_verify_their_address() -> None:
         email_address=EmailAddress("ada@example.com"),
         name=UserName("Ada"),
         timezone=Timezone("Europe/London"),
-        role=UserRole.STANDARD,
         verified=False,
         auth_sign_up_method=UserAuthMethod.LOCAL,
     )
@@ -60,7 +57,6 @@ def test_a_user_can_change_their_name_and_timezone() -> None:
         email_address=EmailAddress("ada@example.com"),
         name=UserName("Ada"),
         timezone=Timezone("Europe/London"),
-        role=UserRole.STANDARD,
         verified=True,
         auth_sign_up_method=UserAuthMethod.LOCAL,
     )
@@ -75,25 +71,6 @@ def test_a_user_can_change_their_name_and_timezone() -> None:
     assert renamed.timezone == user.timezone
 
 
-def test_a_user_can_become_an_admin() -> None:
-    """Which changes nothing else about them."""
-    ctx = make_domain_context()
-    user = User.new_user(
-        ctx,
-        email_address=EmailAddress("ada@example.com"),
-        name=UserName("Ada"),
-        timezone=Timezone("Europe/London"),
-        role=UserRole.STANDARD,
-        verified=True,
-        auth_sign_up_method=UserAuthMethod.LOCAL,
-    )
-
-    admin = user.promote_to_admin(ctx)
-
-    assert admin.role == UserRole.ADMIN
-    assert admin.name == user.name
-
-
 def test_google_has_a_say_in_their_address_only_if_it_knows_that_it_is_theirs() -> None:
     """Otherwise they could take over an invite of somebody else. The name is theirs to choose."""
     ctx = make_domain_context()
@@ -102,7 +79,6 @@ def test_google_has_a_say_in_their_address_only_if_it_knows_that_it_is_theirs() 
         email_address=EmailAddress("ada@example.com"),
         name=UserName("Ada"),
         timezone=Timezone("Europe/London"),
-        role=UserRole.STANDARD,
         verified=False,
         auth_sign_up_method=UserAuthMethod.GOOGLE,
     )
@@ -129,7 +105,6 @@ def test_what_day_it_is_depends_on_where_they_are(timezone: str, day: int) -> No
         email_address=EmailAddress("ada@example.com"),
         name=UserName("Ada"),
         timezone=Timezone(timezone),
-        role=UserRole.STANDARD,
         verified=True,
         auth_sign_up_method=UserAuthMethod.LOCAL,
     )

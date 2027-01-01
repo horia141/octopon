@@ -11,7 +11,7 @@ from octopon.core.users.sub.device.testing.builders import devices_of, register
 
 async def test_devices_that_nobody_uses_go(world: World) -> None:
     """Those of every user."""
-    grace = (await world.admin()).ref_id
+    grace = (await world.grace()).ref_id
     await register(world)
     await register(world, as_user=grace)
     world.time.advance(days=91)
@@ -27,7 +27,7 @@ async def test_one_user_that_fails_does_not_keep_the_others(
     world: World, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """It says whose it was."""
-    grace = (await world.admin()).ref_id
+    grace = (await world.grace()).ref_id
     await register(world)
     await register(world, as_user=grace)
     world.time.advance(days=91)

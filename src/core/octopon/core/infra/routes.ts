@@ -23,9 +23,6 @@ export const DEVICE_SEEN_PATH = "/app/devices/seen";
 /** What a page tells where its device gets notifications. */
 export const DEVICE_NOTIFICATIONS_PATH = "/app/devices/notifications";
 
-/** Where the admins of the instance look after its users. */
-export const ADMIN_PATH = "/app/admin";
-
 /** Whether a page is of the app, for who is signed in or wants to be. */
 export function isAppPath(path: string): boolean {
   return /^\/app(?:\/|$)/.test(path);

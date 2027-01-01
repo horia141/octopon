@@ -1,7 +1,6 @@
 """Tests for the ways to sign in with Google, in Postgres."""
 
 import pytest
-from octopon.core.archival_reason import OctoponArchivalReason
 from octopon.core.testing.world import WITH_GOOGLE_APPLE, MakeWorld, World
 from octopon.core.users.service.close_user_account import CloseUserAccountService
 from octopon.core.users.sub.auth_google.root import (
@@ -42,9 +41,7 @@ async def test_finds_those_of_everybody_whose_account_is_open(
             google_user_info("google-2", "carol@example.com")
         )
         async with world.uow() as uow:
-            await CloseUserAccountService().do_it(
-                world.domain_context(), uow, bob, OctoponArchivalReason.USER
-            )
+            await CloseUserAccountService().do_it(world.domain_context(), uow, bob)
 
         async with world.uow() as uow:
             auths = await uow.get(AuthGoogleRepository).find_all_auth()

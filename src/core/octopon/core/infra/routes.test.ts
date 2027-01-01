@@ -28,7 +28,7 @@ describe("the parts of an address", () => {
       "/app/organisations/12/apps",
     ],
     ["/app/organisations/new", "/app/organisations", "/app/organisations/new"],
-    ["/app/admin/3", "/app/admin", "/app/admin/3"],
+    ["/app/devices/3", "/app/devices", "/app/devices/3"],
     ["/app", "/app", "/app"],
   ])("of %s are %s and %s", (path, trunk, branch) => {
     expect(extractTrunkFromPath(path)).toBe(trunk);
@@ -42,7 +42,7 @@ describe("the organisation of an address", () => {
     ["/app/organisations/12/apps/7", "12"],
     ["/app/organisations/new", null],
     ["/app/organisations", null],
-    ["/app/admin", null],
+    ["/app/account", null],
   ])("of %s is %s", (path, refId) => {
     expect(extractOrganisationFromPath(path)).toBe(refId);
   });

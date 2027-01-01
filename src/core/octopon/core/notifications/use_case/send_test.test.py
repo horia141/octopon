@@ -51,7 +51,7 @@ async def test_a_device_that_is_gone_is_disconnected(notifying_world: World) -> 
 
 async def test_a_device_without_notifications_gets_none(notifying_world: World) -> None:
     """Nor does the one of another."""
-    grace = (await notifying_world.admin()).ref_id
+    grace = (await notifying_world.grace()).ref_id
     device = await register(notifying_world)
 
     with pytest.raises(InputValidationError, match="are off"):

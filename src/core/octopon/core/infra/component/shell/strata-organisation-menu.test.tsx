@@ -1,4 +1,4 @@
-import { OrganisationRole, UserRole } from "@octopon/webapi-client";
+import { OrganisationRole } from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
@@ -28,7 +28,6 @@ function show(
           name: "Ada",
           email_address: "ada@example.com",
           timezone: "Europe/London",
-          role: UserRole.STANDARD,
         },
         organisations: organisation === null ? [] : [ENGINES, LOOMS],
         organisation,

@@ -26,8 +26,6 @@ not real, and notifications. One of yours does so only if you start it with
 - There is a folder for each part of ThoughtForge that people open, such as `webui`, and in it a file
   for each thing they do there.
 - `page.goto("/")` opens the web UI of the instance: `conftest.py` says where that is.
-- The first user of an instance is its admin. `conftest.py` signs one up before the first test, as
-  `admin@example.com`. On an instance where somebody else was first, the tests of that are skipped.
 - `helpers.py` has the steps that several tests take, such as signing up.
 - A test looks for what a person would, such as a heading or a button by its name, and never for a
   class or an id.

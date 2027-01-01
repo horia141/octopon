@@ -13,9 +13,6 @@ export default [
         route("password", "routes/app/account/password.tsx"),
         route("devices/:deviceId", "routes/app/account/devices/$deviceId.tsx"),
       ]),
-      route("admin", "routes/app/admin.tsx", [
-        route(":userId", "routes/app/admin/$userId.tsx"),
-      ]),
       route("organisations", "routes/app/organisations.tsx", [
         route("new", "routes/app/organisations/new.tsx"),
       ]),

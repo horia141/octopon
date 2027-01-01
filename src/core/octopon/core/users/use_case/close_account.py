@@ -4,7 +4,6 @@ from jupiter.framework.progress_reporter.reporter import ProgressReporter
 from jupiter.framework.secure import secure_class
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.use_case_io import UseCaseArgsBase, use_case_args
-from octopon.core.archival_reason import OctoponArchivalReason
 from octopon.core.config import (
     OctoponLoggedInMutationContext,
     OctoponTransactionalLoggedInMutationUseCase,
@@ -24,8 +23,7 @@ class CloseAccountUseCase(
 ):
     """Close the account of whoever asks, with the organisations where nobody else is.
 
-    There is no way back, and nobody can sign up with the address again. An admin
-    cannot do it.
+    There is no way back, and nobody can sign up with the address again.
     """
 
     async def _perform_transactional_mutation(
@@ -40,7 +38,6 @@ class CloseAccountUseCase(
             context.domain_context,
             uow,
             context.user.ref_id,
-            OctoponArchivalReason.USER,
         )
 
     async def _perform_post_transactional_mutation_work(

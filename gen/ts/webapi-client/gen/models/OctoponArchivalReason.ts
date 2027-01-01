@@ -7,5 +7,4 @@
  */
 export enum OctoponArchivalReason {
     USER = 'user',
-    ADMIN = 'admin',
 }

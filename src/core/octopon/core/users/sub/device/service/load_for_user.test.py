@@ -12,7 +12,7 @@ from octopon.core.users.sub.device.testing.builders import register
 async def test_it_is_only_there_for_who_has_it(world: World) -> None:
     """For somebody else it is missing."""
     device = await register(world)
-    grace = await world.admin()
+    grace = await world.grace()
 
     async with world.uow() as uow:
         load = LoadDeviceForUserService()

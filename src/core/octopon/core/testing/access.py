@@ -60,22 +60,6 @@ from octopon.core.users.auth_method import UserAuthMethod
 from octopon.core.users.name import UserName
 from octopon.core.users.oauth.auth_code import OauthCode
 from octopon.core.users.root import UserEmailAlreadyVerifiedError
-from octopon.core.users.sub.admin.use_case.find_users import (
-    AdminFindUsersArgs,
-    AdminFindUsersUseCase,
-)
-from octopon.core.users.sub.admin.use_case.load_user import (
-    AdminLoadUserArgs,
-    AdminLoadUserUseCase,
-)
-from octopon.core.users.sub.admin.use_case.promote_to_admin import (
-    PromoteToAdminArgs,
-    PromoteToAdminUseCase,
-)
-from octopon.core.users.sub.admin.use_case.remove_user import (
-    AdminRemoveUserArgs,
-    AdminRemoveUserUseCase,
-)
 from octopon.core.users.sub.auth_apple.use_case.check_sign_in import (
     CheckAppleSignInArgs,
     CheckAppleSignInUseCase,
@@ -272,15 +256,12 @@ class Who(StrEnum):
     OWNER_OF_ANOTHER = "owner-of-another"
     MEMBER = "member"
     OWNER = "owner"
-    # Of the instance, who is in no organisation.
-    ADMIN = "admin"
 
 
 ANYBODY: Final[frozenset[Who]] = frozenset(Who)
 A_USER: Final[frozenset[Who]] = ANYBODY - {Who.GUEST}
 A_MEMBER: Final[frozenset[Who]] = frozenset({Who.MEMBER, Who.OWNER})
 AN_OWNER: Final[frozenset[Who]] = frozenset({Who.OWNER})
-AN_ADMIN: Final[frozenset[Who]] = frozenset({Who.ADMIN})
 
 
 @dataclass(frozen=True)
@@ -475,7 +456,7 @@ ACCESS: Final[
     CloseAccountUseCase: Access(
         A_USER,
         lambda _who, _scene: CloseAccountArgs(),
-        # The only owner, where others are too, and an admin.
+        # The only owner, where others are too.
         then=InputValidationError,
     ),
     LoadWebUiSettingsUseCase: Access(
@@ -534,17 +515,6 @@ ACCESS: Final[
         A_USER,
         lambda _who, scene: SendTestNotificationArgs(device_ref_id=scene.device),
         then=EntityNotFoundError,
-    ),
-    # The users of the instance.
-    AdminFindUsersUseCase: Access(AN_ADMIN, lambda _who, _scene: AdminFindUsersArgs()),
-    AdminLoadUserUseCase: Access(
-        AN_ADMIN, lambda _who, scene: AdminLoadUserArgs(ref_id=scene.another_user)
-    ),
-    PromoteToAdminUseCase: Access(
-        AN_ADMIN, lambda _who, scene: PromoteToAdminArgs(ref_id=scene.another_user)
-    ),
-    AdminRemoveUserUseCase: Access(
-        AN_ADMIN, lambda _who, scene: AdminRemoveUserArgs(ref_id=scene.another_user)
     ),
     # Organisations.
     CreateOrganisationUseCase: Access(
