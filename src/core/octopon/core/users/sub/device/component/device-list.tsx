@@ -1,4 +1,4 @@
-import { Box, Chip, Typography } from "@mui/material";
+import { Box, Chip, Stack, Typography } from "@mui/material";
 import type { Device } from "@octopon/webapi-client";
 import { useContext } from "react";
 
@@ -12,10 +12,16 @@ interface DeviceListProps {
   devices: readonly Device[];
   /** The id of the one that the page is open on, if it has one yet. */
   currentDeviceId: string | undefined;
+  /** The ids of those that get notifications. */
+  notifiedRefIds: readonly string[];
 }
 
 /** The devices of a user, each leading to where it can be renamed. */
-export function DeviceList({ devices, currentDeviceId }: DeviceListProps) {
+export function DeviceList({
+  devices,
+  currentDeviceId,
+  notifiedRefIds,
+}: DeviceListProps) {
   const { publicName } = useContext(GlobalPropertiesContext);
 
   return (
@@ -41,14 +47,23 @@ export function DeviceList({ devices, currentDeviceId }: DeviceListProps) {
                   {deviceKind(device)}. Last used {lastSeenOn(device)}.
                 </Typography>
               </Box>
-              {device.device_id === currentDeviceId && (
-                <Chip
-                  size="small"
-                  color="primary"
-                  label="This device"
-                  sx={{ marginLeft: "auto" }}
-                />
-              )}
+              <Stack
+                direction="row"
+                spacing={1}
+                useFlexGap
+                sx={{
+                  marginLeft: "auto",
+                  flexWrap: "wrap",
+                  justifyContent: "flex-end",
+                }}
+              >
+                {notifiedRefIds.includes(device.ref_id) && (
+                  <Chip size="small" label="Notifications on" />
+                )}
+                {device.device_id === currentDeviceId && (
+                  <Chip size="small" color="primary" label="This device" />
+                )}
+              </Stack>
             </EntityLink>
           </EntityCard>
         ))}

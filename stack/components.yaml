@@ -17,7 +17,7 @@ components:
     connections: []
 
   core:
-    status: changing
+    status: built
     change: "0005"
     type: library
     path: src/core
@@ -118,7 +118,7 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: changing
+    status: built
     change: "0005"
     type: web-app
     path: src/webui

@@ -1,4 +1,8 @@
-import { Env, OctoponAuthProvider } from "@octopon/webapi-client";
+import {
+  Env,
+  OctoponAuthProvider,
+  OctoponNotificationsBackend,
+} from "@octopon/webapi-client";
 import { describe, expect, it } from "vitest";
 
 import { serverToClientGlobalProperties } from "#/core/config-client";
@@ -13,6 +17,7 @@ describe("serverToClientGlobalProperties", () => {
       instance: "ada",
       version: "1.2.3",
       authProvider: OctoponAuthProvider.LOCAL_GOOGLE_APPLE,
+      notificationsBackend: OctoponNotificationsBackend.PUSH,
     };
     const server = {
       ...known,

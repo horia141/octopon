@@ -116,6 +116,7 @@ module.exports = {
         WEBAPI_SERVER_HOST: "127.0.0.1",
         WEBAPI_SERVER_PORT: env.WEBAPI_PORT,
         AUTH_PROVIDER: env.AUTH_PROVIDER,
+        NOTIFICATIONS: env.NOTIFICATIONS,
         HOSTED_GLOBAL_WEBUI_URL: env.HOSTED_GLOBAL_WEBUI_URL,
       },
     }),

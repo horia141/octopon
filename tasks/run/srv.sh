@@ -70,6 +70,7 @@ folder="$RUN_ROOT/$instance"
 # For the browser tests, which do not see them before somebody signs up.
 echo "$EMAIL_VERIFICATION_STRATEGY" >"$folder/email-verification-strategy"
 echo "$AUTH_PROVIDER" >"$folder/auth-provider"
+echo "$NOTIFICATIONS" >"$folder/notifications"
 
 log info "Starting instance $instance"
 pm2 --silent start tasks/_resources/run/pm2.config.cjs

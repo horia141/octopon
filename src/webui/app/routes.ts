@@ -54,6 +54,7 @@ export default [
         ],
       ),
     ]),
+    route("devices/notifications", "routes/app/devices/notifications.tsx"),
     route("devices/seen", "routes/app/devices/seen.tsx"),
     ...prefix("lifecycle", [
       route(

@@ -34,7 +34,9 @@ import {
   type OwnOrganisation,
   TopLevelInfoContext,
 } from "@octopon/core/infra/top-level-context";
+import { PushAddressKeeper } from "@octopon/core/notifications/component/push-address-keeper";
 import { DeviceSeenKeeper } from "@octopon/core/users/sub/device/component/device-seen-keeper";
+import { loadDeviceCookie } from "@octopon/core/users/sub/device/device-cookie.server";
 import { registerDevice } from "@octopon/core/users/sub/device/register-device.server";
 import { useCurrentOrganisation } from "@octopon/core/users/sub/organisation/current-organisation";
 import { loadLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
@@ -89,6 +91,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         lastOrganisationId: await loadLastOrganisation(
           request.headers.get("Cookie"),
         ),
+        pushMark: (await loadDeviceCookie(request)).pushed,
       },
       deviceCookie ? { headers: { "Set-Cookie": deviceCookie } } : undefined,
     );
@@ -142,7 +145,7 @@ function shellMenuOf(
 
 /** What is around every page of somebody who is signed in. */
 export default function SignedIn() {
-  const { user, organisations, lastOrganisationId } =
+  const { user, organisations, lastOrganisationId, pushMark } =
     useLoaderData<typeof loader>();
   const { pathname } = useLocation();
   const theme = useTheme();
@@ -208,6 +211,7 @@ export default function SignedIn() {
           )}
 
           <DeviceSeenKeeper timezone={user.timezone} />
+          <PushAddressKeeper userRefId={user.ref_id} lastMark={pushMark} />
           <NestedOutlet />
         </StrataColumnsShell>
       </ShellMenuContext.Provider>

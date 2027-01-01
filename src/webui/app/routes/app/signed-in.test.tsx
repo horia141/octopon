@@ -1,3 +1,7 @@
+import {
+  PUSH_ADDRESS,
+  stubBrowserPush,
+} from "@octopon/core/notifications/testing/browser-push";
 import { apiClient } from "@octopon/core/testing/fake-api-client";
 import { OnAPhone } from "@octopon/core/testing/on-a-phone";
 import {
@@ -8,7 +12,10 @@ import { loaderArgs } from "@octopon/core/testing/route-args";
 import {
   itExplainsLoadErrors,
   locationOf,
+  recordPosts,
 } from "@octopon/core/testing/route-page";
+import { WithNotifications } from "@octopon/core/testing/with-notifications";
+import { loadDeviceCookie } from "@octopon/core/users/sub/device/device-cookie.server";
 import { registerDevice } from "@octopon/core/users/sub/device/register-device.server";
 import { loadLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
 import { OrganisationRole, UserRole } from "@octopon/webapi-client";
@@ -27,6 +34,9 @@ vi.mock(
   "@octopon/core/users/sub/organisation/last-organisation.server",
   () => ({ loadLastOrganisation: vi.fn(async () => null) }),
 );
+vi.mock("@octopon/core/users/sub/device/device-cookie.server", () => ({
+  loadDeviceCookie: vi.fn(async () => ({})),
+}));
 vi.mock("@octopon/core/users/sub/device/register-device.server", () => ({
   registerDevice: vi.fn(async () => null),
 }));
@@ -65,12 +75,14 @@ describe("being signed in", () => {
       entries: [{ organisation: ENGINES, role: ENGINES.role }],
     } as never);
     vi.mocked(loadLastOrganisation).mockResolvedValueOnce("12");
+    vi.mocked(loadDeviceCookie).mockResolvedValueOnce({ pushed: "mark" });
 
     expect(await page.loader(loaderArgs(PATH))).toMatchObject({
       data: {
         user: ADA,
         organisations: [ENGINES],
         lastOrganisationId: "12",
+        pushMark: "mark",
       },
       init: null,
     });
@@ -135,6 +147,20 @@ describe("what is around a page", () => {
       ...options,
     });
   }
+
+  it("says where the device gets its notifications when that is new", async () => {
+    stubBrowserPush({ permission: "granted", subscribed: true });
+    const posts = recordPosts();
+    show({
+      wrapper: WithNotifications,
+      routes: [{ path: "/app/devices/notifications", action: posts.action }],
+    });
+
+    await expect
+      .poll(() => posts.last())
+      .toMatchObject({ intent: "reconnect", pushAddress: PUSH_ADDRESS });
+    vi.unstubAllGlobals();
+  });
 
   it("has a menu, with who is signed in at its bottom", async () => {
     const { user } = show();

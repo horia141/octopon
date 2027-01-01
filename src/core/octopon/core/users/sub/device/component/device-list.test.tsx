@@ -13,9 +13,13 @@ const PHONE = aDevice({
 });
 
 describe("the list of devices", () => {
-  it("leads to each of them, and marks the one in use", () => {
+  it("leads to each of them, and marks the one in use and those with notifications", () => {
     renderWithProviders(
-      <DeviceList devices={[LAPTOP, PHONE]} currentDeviceId="phone" />,
+      <DeviceList
+        devices={[LAPTOP, PHONE]}
+        currentDeviceId="phone"
+        notifiedRefIds={["1"]}
+      />,
     );
 
     const phone = screen.getByRole("link", { name: /The phone/u });
@@ -23,6 +27,8 @@ describe("the list of devices", () => {
     expect(within(phone).getByText("This device")).toBeInTheDocument();
     const laptop = screen.getByRole("link", { name: /Chrome on Windows/u });
     expect(within(laptop).queryByText("This device")).toBeNull();
+    expect(within(laptop).getByText("Notifications on")).toBeInTheDocument();
+    expect(within(phone).queryByText("Notifications on")).toBeNull();
     expect(
       within(laptop).getByText("Browser on Windows. Last used Jun 5, 2026."),
     ).toBeInTheDocument();
@@ -30,7 +36,11 @@ describe("the list of devices", () => {
 
   it("marks none when this one has no id yet", () => {
     renderWithProviders(
-      <DeviceList devices={[LAPTOP]} currentDeviceId={undefined} />,
+      <DeviceList
+        devices={[LAPTOP]}
+        currentDeviceId={undefined}
+        notifiedRefIds={[]}
+      />,
     );
 
     expect(screen.queryByText("This device")).toBeNull();
@@ -38,7 +48,11 @@ describe("the list of devices", () => {
 
   it("says when there are none", () => {
     renderWithProviders(
-      <DeviceList devices={[]} currentDeviceId={undefined} />,
+      <DeviceList
+        devices={[]}
+        currentDeviceId={undefined}
+        notifiedRefIds={[]}
+      />,
     );
 
     expect(screen.getByText(/There are none yet/u)).toBeInTheDocument();

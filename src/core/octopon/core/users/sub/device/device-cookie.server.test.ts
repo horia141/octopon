@@ -16,7 +16,7 @@ function requestWith(setCookie?: string): Request {
 
 describe("the cookie of a device", () => {
   it("has what was saved", async () => {
-    const saved = { id: "id-1", registered: "yes" };
+    const saved = { id: "id-1", registered: "yes", pushed: "mark" };
 
     const setCookie = await saveDeviceCookie(saved, true);
 

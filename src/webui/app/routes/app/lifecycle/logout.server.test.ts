@@ -1,11 +1,15 @@
 // @vitest-environment node
 import { AUTH_TOKEN_NAME } from "@octopon/core/infra/names";
+import { disconnectDevice } from "@octopon/core/notifications/notifications.server";
 import { locationOf } from "@octopon/core/testing/route-page";
 import { expect, it, vi } from "vitest";
 
 import { logoutAndRedirect } from "~/routes/app/lifecycle/logout.server";
 import { commitSession, getSession } from "~/sessions";
 
+vi.mock("@octopon/core/notifications/notifications.server", () => ({
+  disconnectDevice: vi.fn(async () => null),
+}));
 vi.mock("~/logic/config.server", () => ({
   SERVICE_PROPERTIES: {
     sessionCookieSecure: true,
@@ -26,6 +30,19 @@ it("signing out ends the session and goes to sign in", async () => {
   const cookie = response.headers.get("Set-Cookie");
   expect(cookie).toContain("Expires=Thu, 01 Jan 1970");
   expect((await getSession(cookie)).has(AUTH_TOKEN_NAME)).toBe(false);
+});
+
+it("signing out stops the notifications on the device too", async () => {
+  vi.mocked(disconnectDevice).mockResolvedValueOnce("device=1");
+
+  const response = await logoutAndRedirect(
+    new Request("http://site/app/lifecycle/logout"),
+  );
+
+  expect(response.headers.getSetCookie()).toEqual([
+    expect.stringContaining("Expires=Thu, 01 Jan 1970"),
+    "device=1",
+  ]);
 });
 
 it("signing out can go on with something else", async () => {
