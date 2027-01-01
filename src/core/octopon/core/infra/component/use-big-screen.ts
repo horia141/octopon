@@ -12,7 +12,10 @@ export function useBigScreen(): boolean {
   // starts false and flips after hydration, and the page jumps under a click
   // that was aimed at the first layout.
   const wideWindow = useMediaQuery(theme.breakpoints.up("md"), {
-    defaultMatches: frontDoorInfo.appPlatform === AppPlatform.DESKTOP_MACOS,
+    defaultMatches:
+      frontDoorInfo.appPlatform === AppPlatform.DESKTOP_MACOS ||
+      frontDoorInfo.appPlatform === AppPlatform.DESKTOP_WINDOWS ||
+      frontDoorInfo.appPlatform === AppPlatform.DESKTOP_LINUX,
   });
 
   return bigScreenFor(frontDoorInfo, wideWindow);

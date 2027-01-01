@@ -10,6 +10,8 @@ from octopon.core.common.email_address import EmailAddress
 from octopon.core.testing.world import World
 from octopon.core.users.root import User
 from octopon.core.users.service.close_user_account import CloseUserAccountService
+from octopon.core.users.sub.device.root import Device
+from octopon.core.users.sub.device.testing.builders import register
 from octopon.core.users.sub.organisation.root import Organisation
 from octopon.core.users.sub.organisation.sub.invite.root import Invite
 from octopon.core.users.sub.organisation.sub.invite.use_case.accept import (
@@ -40,6 +42,19 @@ async def _members(world: World, organisation: EntityId) -> list[EntityId]:
             parent_ref_id=organisation
         )
     return [it.user_ref_id for it in memberships]
+
+
+async def test_their_devices_are_deleted(world: World) -> None:
+    """Those of others stay, also where it is the same browser."""
+    grace = (await world.admin()).ref_id
+    await register(world)
+    of_grace = await register(world, as_user=grace)
+
+    await _close(world, world.user_ref_id)
+
+    async with world.uow() as uow:
+        left = await uow.get_for(Device).find_all_generic(allow_archived=True)
+    assert left == [of_grace]
 
 
 async def test_what_is_theirs_is_archived(world: World) -> None:

@@ -1,5 +1,8 @@
 """Tests for a user."""
 
+import pendulum
+import pytest
+from jupiter.framework.base.timestamp import Timestamp
 from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
 from jupiter.framework.update_action import UpdateAction
 from octopon.core.common.email_address import EmailAddress
@@ -114,3 +117,21 @@ def test_google_has_a_say_in_their_address_only_if_it_knows_that_it_is_theirs() 
     assert sure.name == name
     assert sure.email_address == address
     assert sure.verified
+
+
+@pytest.mark.parametrize(
+    ("timezone", "day"), [("America/New_York", 31), ("Asia/Tokyo", 1)]
+)
+def test_what_day_it_is_depends_on_where_they_are(timezone: str, day: int) -> None:
+    """At 8 in the evening in London it is tomorrow in Tokyo."""
+    user = User.new_user(
+        make_domain_context(),
+        email_address=EmailAddress("ada@example.com"),
+        name=UserName("Ada"),
+        timezone=Timezone(timezone),
+        role=UserRole.STANDARD,
+        verified=True,
+        auth_sign_up_method=UserAuthMethod.LOCAL,
+    )
+
+    assert user.local_date(Timestamp(pendulum.datetime(2026, 12, 31, 20))).day == day

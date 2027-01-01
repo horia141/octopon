@@ -96,8 +96,7 @@ components:
         how: runs its use case
 
   webapi-gc:
-    status: planned
-    change: "0005"
+    status: built
     type: job
     path: src/webapi/gc-do-all
     description: Deletes what nobody needs any more, and stops. It is started once a day.

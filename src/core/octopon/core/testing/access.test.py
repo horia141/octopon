@@ -22,6 +22,7 @@ from octopon.core.testing.world import (
     NeedsLoggedInUserError,
     World,
 )
+from octopon.core.users.sub.device.testing.builders import register
 from octopon.core.users.sub.organisation.root import OrganisationNotFoundError
 
 # How somebody is told that something is not for them.
@@ -65,12 +66,14 @@ async def test_only_who_may_use_it_can(
     organisation = await world.create_organisation()
     await world.add_member(organisation, bob)
     await world.create_organisation(owner=dan)
+    gina = await world.sign_up(EmailAddress("gina@example.com"))
     scene = Scene(
         organisation=organisation,
         member=await world.add_member(
             organisation, await world.sign_up(EmailAddress("erin@example.com"))
         ),
-        another_user=await world.sign_up(EmailAddress("gina@example.com")),
+        another_user=gina,
+        device=(await register(world, as_user=gina)).ref_id,
         invite=await world.invite(organisation, EmailAddress("fay@example.com")),
         app=await world.create_app(organisation),
         archived_app=await world.create_app(organisation, archived=True),

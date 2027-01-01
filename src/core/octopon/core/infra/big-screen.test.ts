@@ -16,9 +16,13 @@ function big(appPlatform: AppPlatform, wideWindow: boolean): boolean {
 }
 
 describe("bigScreenFor", () => {
-  it("follows the window on a desktop", () => {
-    expect(big(AppPlatform.DESKTOP_MACOS, true)).toBe(true);
-    expect(big(AppPlatform.DESKTOP_MACOS, false)).toBe(false);
+  it.each([
+    AppPlatform.DESKTOP_MACOS,
+    AppPlatform.DESKTOP_WINDOWS,
+    AppPlatform.DESKTOP_LINUX,
+  ])("follows the window on a computer, as on %s", (platform) => {
+    expect(big(platform, true)).toBe(true);
+    expect(big(platform, false)).toBe(false);
   });
 
   it("goes by the device elsewhere, whatever its window", () => {

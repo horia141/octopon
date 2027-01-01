@@ -28,6 +28,8 @@ import type { CreateOrganisationArgs } from '../models/CreateOrganisationArgs';
 import type { CreateOrganisationResult } from '../models/CreateOrganisationResult';
 import type { FindAppsArgs } from '../models/FindAppsArgs';
 import type { FindAppsResult } from '../models/FindAppsResult';
+import type { FindDevicesArgs } from '../models/FindDevicesArgs';
+import type { FindDevicesResult } from '../models/FindDevicesResult';
 import type { FindInvitesArgs } from '../models/FindInvitesArgs';
 import type { FindInvitesResult } from '../models/FindInvitesResult';
 import type { FindMembersArgs } from '../models/FindMembersArgs';
@@ -45,6 +47,8 @@ import type { LinkAppleArgs } from '../models/LinkAppleArgs';
 import type { LinkGoogleArgs } from '../models/LinkGoogleArgs';
 import type { LoadAppArgs } from '../models/LoadAppArgs';
 import type { LoadAppResult } from '../models/LoadAppResult';
+import type { LoadDeviceArgs } from '../models/LoadDeviceArgs';
+import type { LoadDeviceResult } from '../models/LoadDeviceResult';
 import type { LoadInviteArgs } from '../models/LoadInviteArgs';
 import type { LoadInviteResult } from '../models/LoadInviteResult';
 import type { LoadMemberArgs } from '../models/LoadMemberArgs';
@@ -62,8 +66,11 @@ import type { LoginLocalResult } from '../models/LoginLocalResult';
 import type { OpenInviteArgs } from '../models/OpenInviteArgs';
 import type { OpenInviteResult } from '../models/OpenInviteResult';
 import type { PromoteToAdminArgs } from '../models/PromoteToAdminArgs';
+import type { RegisterDeviceArgs } from '../models/RegisterDeviceArgs';
+import type { RegisterDeviceResult } from '../models/RegisterDeviceResult';
 import type { RemoveAppArgs } from '../models/RemoveAppArgs';
 import type { RemoveMemberArgs } from '../models/RemoveMemberArgs';
+import type { RenameDeviceArgs } from '../models/RenameDeviceArgs';
 import type { ResetPasswordArgs } from '../models/ResetPasswordArgs';
 import type { ResetPasswordResult } from '../models/ResetPasswordResult';
 import type { RestoreAppArgs } from '../models/RestoreAppArgs';
@@ -655,6 +662,118 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/reset-password',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find the devices that the user uses ThoughtForge on.
+     * @param requestBody The input data
+     * @returns FindDevicesResult Successful response
+     * @throws ApiError
+     */
+    public findDevices(
+        requestBody?: FindDevicesArgs,
+    ): CancelablePromise<FindDevicesResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/find-devices',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load a device of the user.
+     * @param requestBody The input data
+     * @returns LoadDeviceResult Successful response
+     * @throws ApiError
+     */
+    public loadDevice(
+        requestBody?: LoadDeviceArgs,
+    ): CancelablePromise<LoadDeviceResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-device',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Note that the user is on a device today, be it new or seen before.
+     * @param requestBody The input data
+     * @returns RegisterDeviceResult Successful response
+     * @throws ApiError
+     */
+    public registerDevice(
+        requestBody?: RegisterDeviceArgs,
+    ): CancelablePromise<RegisterDeviceResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/register-device',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Give a device of the user a name that they picked.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public renameDevice(
+        requestBody?: RenameDeviceArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/rename-device',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

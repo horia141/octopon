@@ -8,6 +8,7 @@ from jupiter.framework.utils.generic_full_archiver import generic_full_archiver
 from octopon.core.archival_reason import OctoponArchivalReason
 from octopon.core.users.role import UserRole
 from octopon.core.users.root import User, UserRepository
+from octopon.core.users.sub.device.root import Device
 from octopon.core.users.sub.organisation.root import (
     Organisation,
     OrganisationRepository,
@@ -22,7 +23,7 @@ class CloseUserAccountService:
 
     The user and what is theirs is archived, and not deleted, so that nobody can
     sign up with their address again. An organisation where nobody else is goes
-    the same way. They leave the others, which have to have another owner. If it is an
+    the same way. Their devices are deleted. They leave the others, which have to have another owner. If it is an
     admin who removes them, the member who joined first becomes that.
 
     The account of an admin cannot be closed.
@@ -71,6 +72,8 @@ class CloseUserAccountService:
             user_ref_id=[user.ref_id]
         ):
             await uow.get_for(Membership).remove(ctx, membership.ref_id)
+        for device in await uow.get_for(Device).find_all(parent_ref_id=user.ref_id):
+            await uow.get_for(Device).remove(ctx, device.ref_id)
         await generic_full_archiver(ctx, uow, User, user.ref_id, reason)
 
     async def look_ahead(

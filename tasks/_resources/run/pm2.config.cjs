@@ -137,6 +137,12 @@ module.exports = {
       schedule: "0 6 * * *",
       variables: { AUTH_PROVIDER: env.AUTH_PROVIDER, POSTGRES_DB_URL },
     }),
+    job("gc", {
+      folder: "src/webapi/gc-do-all",
+      main: "octopon.webapi_gc_do_all.main",
+      schedule: "0 3 * * *",
+      variables: { POSTGRES_DB_URL },
+    }),
     program("webapi", {
       folder: "src/webapi/srv",
       main: "octopon.webapi.main.main",

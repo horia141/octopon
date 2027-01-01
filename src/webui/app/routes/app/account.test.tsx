@@ -12,6 +12,8 @@ import {
 } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
 import { WithGoogleApple } from "@octopon/core/testing/with-google-apple";
+import { loadDeviceCookie } from "@octopon/core/users/sub/device/device-cookie.server";
+import { aDevice } from "@octopon/core/users/sub/device/testing/device";
 import { ColorScheme, UserAuthMethod, UserRole } from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -25,6 +27,9 @@ vi.mock("~/sessions", async (importOriginal) => {
   const actual = await importOriginal<typeof import("~/sessions")>();
   return { ...actual, commitSession: vi.fn(actual.commitSession) };
 });
+vi.mock("@octopon/core/users/sub/device/device-cookie.server", () => ({
+  loadDeviceCookie: vi.fn(async () => ({})),
+}));
 vi.mock("~/logic/config.server", () => ({
   SERVICE_PROPERTIES: {
     sessionCookieSecure: true,
@@ -55,6 +60,8 @@ const ACCOUNT = {
     color_scheme: ColorScheme.SYSTEM,
     use_expanded_rail: false,
   },
+  devices: [aDevice()],
+  currentDeviceId: aDevice().device_id as string | undefined,
   organisations_that_go: [] as { name: string }[],
   organisations_without_owner: [] as { name: string }[],
   connectProblem: null as string | null,
@@ -62,11 +69,13 @@ const ACCOUNT = {
 
 describe("opening the account", () => {
   function serverHasIt() {
-    const { web_ui_settings, ...user } = ACCOUNT;
+    const { web_ui_settings, devices, currentDeviceId, ...user } = ACCOUNT;
     apiClient.useCase.loadUser.mockResolvedValue(user as never);
     apiClient.useCase.loadWebUiSettings.mockResolvedValue({
       web_ui_settings,
     } as never);
+    apiClient.useCase.findDevices.mockResolvedValue({ devices });
+    vi.mocked(loadDeviceCookie).mockResolvedValueOnce({ id: currentDeviceId });
   }
 
   it("loads who they are and how things look for them", async () => {
@@ -97,6 +106,7 @@ describe("opening the account", () => {
   it("fails as the server does", async () => {
     apiClient.useCase.loadUser.mockRejectedValue(makeApiError(500));
     apiClient.useCase.loadWebUiSettings.mockResolvedValue({} as never);
+    apiClient.useCase.findDevices.mockResolvedValue({ devices: [] });
 
     await expect(page.loader(loaderArgs(PATH))).rejects.toMatchObject({
       status: 500,
@@ -212,6 +222,22 @@ describe("the account, shown", () => {
     });
     return { ...rendered, posts };
   }
+
+  it("lists the devices that they use, and marks this one", async () => {
+    show({
+      devices: [
+        aDevice(),
+        aDevice({ ref_id: "2", device_id: "phone", name: "The phone" }),
+      ],
+    });
+
+    expect(
+      await screen.findByRole("link", { name: /Chrome on Windows.*This/u }),
+    ).toHaveAttribute("href", "/app/account/devices/1");
+    expect(
+      screen.getByRole("link", { name: /The phone/u }),
+    ).not.toHaveTextContent("This device");
+  });
 
   it("has the address to read, and saves a name when it is left", async () => {
     const { user, posts } = show();

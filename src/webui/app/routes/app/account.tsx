@@ -44,6 +44,8 @@ import { ACCOUNT_PATH, PASSWORD_PATH } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
 import { authMethodName } from "@octopon/core/users/auth-method";
+import { DeviceList } from "@octopon/core/users/sub/device/component/device-list";
+import { loadDeviceCookie } from "@octopon/core/users/sub/device/device-cookie.server";
 import {
   ColorScheme,
   OctoponAuthProvider,
@@ -106,10 +108,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const apiClient = await getLoggedInApiClient(request);
 
   try {
-    const [user, { web_ui_settings }] = await Promise.all([
-      apiClient.useCase.loadUser({}),
-      apiClient.useCase.loadWebUiSettings({}),
-    ]);
+    const [user, { web_ui_settings }, { devices }, { id: currentDeviceId }] =
+      await Promise.all([
+        apiClient.useCase.loadUser({}),
+        apiClient.useCase.loadWebUiSettings({}),
+        apiClient.useCase.findDevices({}),
+        loadDeviceCookie(request),
+      ]);
 
     // What they come back from Google or Apple with, if connecting that did not
     // work. It is shown once.
@@ -117,7 +122,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const connectProblem: string | null =
       session.get(SIGN_IN_PROBLEM_NAME) ?? null;
     return data(
-      { ...user, web_ui_settings, connectProblem },
+      { ...user, web_ui_settings, devices, currentDeviceId, connectProblem },
       connectProblem === null
         ? {}
         : { headers: { "Set-Cookie": await commitSession(session) } },
@@ -267,6 +272,8 @@ export default function Account() {
     user,
     auth_methods,
     web_ui_settings,
+    devices,
+    currentDeviceId,
     organisations_that_go,
     organisations_without_owner,
     connectProblem,
@@ -369,6 +376,10 @@ export default function Account() {
             inputsEnabled={inputsEnabled}
           />
         ))}
+      </SectionCard>
+
+      <SectionCard title="Devices" lends={false}>
+        <DeviceList devices={devices} currentDeviceId={currentDeviceId} />
       </SectionCard>
 
       <SectionCard title="Appearance" lends={false}>

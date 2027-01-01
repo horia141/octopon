@@ -9,6 +9,7 @@ import {
   itExplainsLoadErrors,
   locationOf,
 } from "@octopon/core/testing/route-page";
+import { registerDevice } from "@octopon/core/users/sub/device/register-device.server";
 import { loadLastOrganisation } from "@octopon/core/users/sub/organisation/last-organisation.server";
 import { OrganisationRole, UserRole } from "@octopon/webapi-client";
 import { screen, within } from "@testing-library/react";
@@ -26,6 +27,9 @@ vi.mock(
   "@octopon/core/users/sub/organisation/last-organisation.server",
   () => ({ loadLastOrganisation: vi.fn(async () => null) }),
 );
+vi.mock("@octopon/core/users/sub/device/register-device.server", () => ({
+  registerDevice: vi.fn(async () => null),
+}));
 vi.mock("~/logic/config.server", () => ({
   SERVICE_PROPERTIES: {
     sessionCookieSecure: true,
@@ -62,11 +66,31 @@ describe("being signed in", () => {
     } as never);
     vi.mocked(loadLastOrganisation).mockResolvedValueOnce("12");
 
-    expect(await page.loader(loaderArgs(PATH))).toEqual({
-      user: ADA,
-      organisations: [ENGINES],
-      lastOrganisationId: "12",
+    expect(await page.loader(loaderArgs(PATH))).toMatchObject({
+      data: {
+        user: ADA,
+        organisations: [ENGINES],
+        lastOrganisationId: "12",
+      },
+      init: null,
     });
+  });
+
+  it("registers the device that they are on, and keeps what it is told", async () => {
+    signedIn();
+    apiClient.useCase.findOrganisations.mockResolvedValue({ entries: [] });
+    vi.mocked(registerDevice).mockResolvedValueOnce("device=1");
+    const args = loaderArgs(PATH);
+
+    const { init } = (await page.loader(args))!;
+
+    expect(registerDevice).toHaveBeenCalledWith(
+      args.request,
+      apiClient,
+      expect.objectContaining(ADA),
+      true,
+    );
+    expect(init?.headers).toEqual({ "Set-Cookie": "device=1" });
   });
 
   it("does not go on without knowing where they can go", async () => {
