@@ -1,0 +1,16 @@
+{
+  "name": "@octopon/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "The desktop app of ThoughtForge",
+  "license": "Elastic-2.0",
+  "main": "dist/main/main.js",
+  "devDependencies": {
+    "@octopon/shell": "workspace:*",
+    "@octopon/webapi-client": "workspace:*",
+    "electron": "45.8.3",
+    "vite": "^8.3.2"
+  }
+}

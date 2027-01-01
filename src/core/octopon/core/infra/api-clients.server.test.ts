@@ -89,7 +89,9 @@ describe("the API clients", () => {
     const fetched = stubFetch();
     const { getApiClientWithToken } = await registered();
 
-    await getApiClientWithToken(request("X11"), "new").health.healthCheck({});
+    await (
+      await getApiClientWithToken(request("X11"), "new")
+    ).health.healthCheck({});
 
     expect(fetched.headers()[0].get("Authorization")).toBe("Bearer new");
   });

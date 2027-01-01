@@ -2,7 +2,7 @@ import { ApiClient } from "@octopon/webapi-client";
 import { redirect } from "react-router";
 
 import { GLOBAL_PROPERTIES } from "#/core/config-server";
-import { inferFrontDoorInfo } from "#/core/frontdoor.server";
+import { loadFrontDoorInfo } from "#/core/frontdoor.server";
 import { FRONTDOOR_HEADER, TRACE_ID_HEADER } from "#/core/infra/names";
 
 /** What a site has to tell core before its routes can ask for an API client. */
@@ -34,15 +34,12 @@ function getAdapter(): ApiClientsAdapter {
   return registeredAdapter;
 }
 
-function apiClientFor(
+async function apiClientFor(
   adapter: ApiClientsAdapter,
   request: Request,
   token: string | undefined,
-): ApiClient {
-  const frontDoor = inferFrontDoorInfo(
-    GLOBAL_PROPERTIES.version,
-    request.headers.get("User-Agent"),
-  );
+): Promise<ApiClient> {
+  const frontDoor = await loadFrontDoorInfo(GLOBAL_PROPERTIES.version, request);
 
   return new ApiClient({
     BASE: adapter.webApiServerUrl,
@@ -57,15 +54,16 @@ function apiClientFor(
 /** What calls the web API for one request, for somebody who may not be signed in. */
 export async function getGuestApiClient(request: Request): Promise<ApiClient> {
   const adapter = getAdapter();
-  return apiClientFor(adapter, request, await adapter.getAuthToken(request));
+  const token = await adapter.getAuthToken(request);
+  return await apiClientFor(adapter, request, token);
 }
 
 /** What calls it for somebody who got this token just now, and has no session yet. */
-export function getApiClientWithToken(
+export async function getApiClientWithToken(
   request: Request,
   token: string,
-): ApiClient {
-  return apiClientFor(getAdapter(), request, token);
+): Promise<ApiClient> {
+  return await apiClientFor(getAdapter(), request, token);
 }
 
 /** What calls it for somebody who is. Anybody else is sent to sign in. */
@@ -77,5 +75,5 @@ export async function getLoggedInApiClient(
   if (token === undefined) {
     throw redirect(adapter.loginPath);
   }
-  return apiClientFor(adapter, request, token);
+  return await apiClientFor(adapter, request, token);
 }

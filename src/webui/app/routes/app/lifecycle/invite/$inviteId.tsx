@@ -103,7 +103,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
         // An address that has to be verified is so before the invite is used.
         const organisationId = user.verified
           ? await joinAfterSigningUp(
-              getApiClientWithToken(request, authToken),
+              await getApiClientWithToken(request, authToken),
               inviteId,
             )
           : null;

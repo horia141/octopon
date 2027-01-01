@@ -1,4 +1,8 @@
 import { AppDistribution, AppPlatform, AppShell } from "@octopon/webapi-client";
+import { createCookie } from "react-router";
+import { z } from "zod";
+
+import { FRONTDOOR_COOKIE_NAME } from "#/core/infra/names";
 
 /** How somebody came to a site: with which version of what, and on what. */
 export interface FrontDoorInfo {
@@ -8,15 +12,57 @@ export interface FrontDoorInfo {
   appDistribution: AppDistribution;
 }
 
-/** What is known of somebody by their browser. That is all there is so far. */
-export function inferFrontDoorInfo(
+// What the desktop and mobile apps say of themselves. Only those do: what the API
+// takes for the shell of a program must not come from an address that anybody can open.
+const FRONT_DOOR_INFO_SCHEMA = z.object({
+  clientVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+  appShell: z.enum([AppShell.DESKTOP_ELECTRON, AppShell.MOBILE_CAPACITOR]),
+  appPlatform: z.nativeEnum(AppPlatform),
+  appDistribution: z.nativeEnum(AppDistribution),
+});
+
+// They open the front door each time they start, so it goes when they close.
+function frontDoorCookie(secure: boolean) {
+  return createCookie(FRONTDOOR_COOKIE_NAME, {
+    httpOnly: true,
+    path: "/",
+    sameSite: "lax",
+    secure: secure,
+  });
+}
+
+/**
+ * The `Set-Cookie` that remembers what an app says of itself in the address of the
+ * front door, or null if we can't make sense of it. It is then taken for a browser.
+ */
+export async function saveFrontDoorInfo(
+  said: URLSearchParams,
+  secure: boolean,
+): Promise<string | null> {
+  const info = FRONT_DOOR_INFO_SCHEMA.safeParse(Object.fromEntries(said));
+  return info.success
+    ? await frontDoorCookie(secure).serialize(info.data)
+    : null;
+}
+
+/**
+ * How whoever makes this request came here: through the front door, as the desktop
+ * and mobile apps do, or else in a browser, which is known by its user agent.
+ */
+export async function loadFrontDoorInfo(
   serverVersion: string,
-  userAgent: string | null,
-): FrontDoorInfo {
+  request: Request,
+): Promise<FrontDoorInfo> {
+  const info = FRONT_DOOR_INFO_SCHEMA.safeParse(
+    await frontDoorCookie(false).parse(request.headers.get("Cookie")),
+  );
+  if (info.success) {
+    return info.data;
+  }
   return {
     clientVersion: serverVersion,
     appShell: AppShell.BROWSER,
-    appPlatform: inferPlatform(userAgent ?? ""),
+    appPlatform: inferPlatform(request.headers.get("User-Agent") ?? ""),
     appDistribution: AppDistribution.WEB,
   };
 }

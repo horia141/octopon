@@ -101,7 +101,7 @@ class Device(LeafSupportEntity):
 
     @staticmethod
     def _check_shell(app_shell: AppShell) -> None:
-        if app_shell != AppShell.BROWSER:
+        if app_shell == AppShell.API:
             raise InputValidationError(
                 f"What runs in {app_shell.value} is not a device"
             )

@@ -1,3 +1,4 @@
+import { AppShell } from "@octopon/webapi-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -22,19 +23,25 @@ describe("whether a browser can get notifications", () => {
   it("is so in one that has web push", () => {
     stubBrowserPush();
 
-    expect(pushSupport()).toBe(PushSupport.READY);
+    expect(pushSupport(AppShell.BROWSER)).toBe(PushSupport.READY);
   });
 
   it("is not once the user said no", () => {
     stubBrowserPush({ permission: "denied" });
 
-    expect(pushSupport()).toBe(PushSupport.BLOCKED);
+    expect(pushSupport(AppShell.BROWSER)).toBe(PushSupport.BLOCKED);
   });
 
   it("is not in one without", () => {
     stubNoBrowserPush();
 
-    expect(pushSupport()).toBe(PushSupport.NONE);
+    expect(pushSupport(AppShell.BROWSER)).toBe(PushSupport.NONE);
+  });
+
+  it("is not in our own apps, whatever they have inside", () => {
+    stubBrowserPush();
+
+    expect(pushSupport(AppShell.DESKTOP_ELECTRON)).toBe(PushSupport.NOT_IN_APP);
   });
 });
 
@@ -88,33 +95,33 @@ describe("the address of a browser", () => {
   it("is where it gets its notifications", async () => {
     stubBrowserPush({ permission: "granted", subscribed: true });
 
-    expect(await currentPushAddress()).toBe(PUSH_ADDRESS);
+    expect(await currentPushAddress(AppShell.BROWSER)).toBe(PUSH_ADDRESS);
   });
 
   it("is none before it subscribed", async () => {
     stubBrowserPush({ permission: "granted" });
 
-    expect(await currentPushAddress()).toBeUndefined();
+    expect(await currentPushAddress(AppShell.BROWSER)).toBeUndefined();
   });
 
   it("is none with no service worker", async () => {
     const { serviceWorker } = stubBrowserPush({ permission: "granted" });
     serviceWorker.getRegistration.mockResolvedValue(undefined as never);
 
-    expect(await currentPushAddress()).toBeUndefined();
+    expect(await currentPushAddress(AppShell.BROWSER)).toBeUndefined();
   });
 
   it("is none for a user who has not allowed it, and asks them nothing", async () => {
     const { notification } = stubBrowserPush({ subscribed: true });
 
-    expect(await currentPushAddress()).toBeUndefined();
+    expect(await currentPushAddress(AppShell.BROWSER)).toBeUndefined();
     expect(notification.requestPermission).not.toHaveBeenCalled();
   });
 
   it("is none where there is no web push", async () => {
     stubNoBrowserPush();
 
-    expect(await currentPushAddress()).toBeUndefined();
+    expect(await currentPushAddress(AppShell.BROWSER)).toBeUndefined();
   });
 });
 

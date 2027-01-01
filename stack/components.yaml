@@ -136,25 +136,25 @@ components:
         how: calls the web API through it
 
   shell:
-    status: planned
+    status: built
     change: "0006"
     type: library
     path: src/shell
     description: >-
       The two pages that the desktop and mobile apps have of their own, for loading and for an error.
     tech:
-      language: javascript
+      language: typescript
       build: vite
     connections: []
 
   desktop:
-    status: planned
+    status: built
     change: "0006"
     type: desktop-app
     path: src/desktop
     description: The desktop app for a Mac, which shows the web UI.
     tech:
-      language: javascript
+      language: typescript
       framework: electron
     connections:
       - to: shell
@@ -171,7 +171,7 @@ components:
     path: src/mobile
     description: The mobile app for iPhones, iPads and Android, which shows the web UI.
     tech:
-      language: javascript
+      language: typescript
       framework: capacitor
       on-the-phone: swift and java
     connections:

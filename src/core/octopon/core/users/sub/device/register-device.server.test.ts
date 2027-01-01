@@ -7,6 +7,7 @@ import {
 } from "@octopon/webapi-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { saveFrontDoorInfo } from "#/core/frontdoor.server";
 import { apiClient } from "#/core/testing/fake-api-client";
 import {
   type DeviceCookie,
@@ -16,7 +17,7 @@ import {
 import { registerDevice } from "#/core/users/sub/device/register-device.server";
 
 vi.mock("#/core/config-server", () => ({
-  GLOBAL_PROPERTIES: { version: "9.9.9" },
+  GLOBAL_PROPERTIES: { publicName: "The Product", version: "9.9.9" },
 }));
 
 const FIREFOX_ON_LINUX =
@@ -80,6 +81,31 @@ describe("registering a device", () => {
     expect(apiClient.useCase.registerDevice).toHaveBeenCalledWith(
       expect.objectContaining({ default_name: "Browser on Mac" }),
     );
+  });
+
+  it("says what the desktop app is, and not the browser inside of it", async () => {
+    const request = await requestFrom({ id: "id-1" });
+    const frontDoor = await saveFrontDoorInfo(
+      new URLSearchParams({
+        clientVersion: "1.0.0",
+        appShell: AppShell.DESKTOP_ELECTRON,
+        appPlatform: AppPlatform.DESKTOP_MACOS,
+        appDistribution: AppDistribution.MAC_WEB,
+      }),
+      true,
+    );
+    request.headers.append("Cookie", frontDoor!.split(";")[0]);
+
+    await register(request);
+
+    expect(apiClient.useCase.registerDevice).toHaveBeenCalledWith({
+      device_id: "id-1",
+      default_name: "The Product on Mac",
+      app_shell: AppShell.DESKTOP_ELECTRON,
+      app_platform: AppPlatform.DESKTOP_MACOS,
+      app_distribution: AppDistribution.MAC_WEB,
+      app_version: "1.0.0",
+    });
   });
 
   it("happens once on each day of the user, and again for another", async () => {

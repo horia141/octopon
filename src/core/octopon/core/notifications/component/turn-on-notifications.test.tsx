@@ -1,6 +1,8 @@
+import { AppDistribution, AppPlatform, AppShell } from "@octopon/webapi-client";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { FrontDoorInfoContext } from "#/core/infra/frontdoor-info-context";
 import { TurnOnNotifications } from "#/core/notifications/component/turn-on-notifications";
 import {
   PUBLIC_KEY,
@@ -74,6 +76,29 @@ describe("turning notifications on for this device", () => {
     expect(await screen.findByText(/was not allowed/u)).toBeInTheDocument();
     expect(screen.getByRole("button")).toBeEnabled();
     expect(posts.all).toHaveLength(0);
+  });
+
+  it("says so in our own apps, which the push services don't reach", async () => {
+    stubBrowserPush();
+    const wrapper = signedInPage();
+    renderWithProviders(
+      <FrontDoorInfoContext.Provider
+        value={{
+          clientVersion: "1.2.3",
+          appShell: AppShell.DESKTOP_ELECTRON,
+          appPlatform: AppPlatform.DESKTOP_MACOS,
+          appDistribution: AppDistribution.MAC_WEB,
+        }}
+      >
+        <TurnOnNotifications publicKey={PUBLIC_KEY} inputsEnabled />
+      </FrontDoorInfoContext.Provider>,
+      { wrapper },
+    );
+
+    expect(
+      await screen.findByText(/^This app can't show notifications/u),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("says how to take a no back, and notices when that is done", async () => {

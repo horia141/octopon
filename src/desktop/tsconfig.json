@@ -1,0 +1,24 @@
+{
+  "include": ["**/*.ts", "../core/octopon/core/testing/setup.ts"],
+  "exclude": ["node_modules", "dist"],
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "target": "ES2022",
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "~/*": ["./src/*"],
+      "#/shell/*": ["../shell/*"],
+      "#/core/*": ["../core/octopon/core/*"]
+    },
+    "noEmit": true
+  }
+}
