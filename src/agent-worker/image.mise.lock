@@ -1,0 +1,53 @@
+lockfile_version = 5
+
+[[tools."github:pnpm/pnpm"]]
+version = "11.0.9"
+backend = "github:pnpm/pnpm"
+specifiers = ["11.0.9"]
+
+[tools."github:pnpm/pnpm"."platforms.linux-arm64"]
+checksum = "sha256:eeb0ccc8652aa21f87ebf656724f1f3a0553e898c35699b0040698252262823e"
+url = "https://github.com/pnpm/pnpm/releases/download/v11.0.9/pnpm-linux-arm64.tar.gz"
+
+[tools."github:pnpm/pnpm"."platforms.linux-x64"]
+checksum = "sha256:ec84b7750ed24a47e55b71fba528499862bddaf8d9770b2f58a294b8692a8cbf"
+url = "https://github.com/pnpm/pnpm/releases/download/v11.0.9/pnpm-linux-x64.tar.gz"
+
+[[tools.node]]
+version = "22.24.0"
+backend = "core:node"
+specifiers = ["22.24.0"]
+
+[tools.node."platforms.linux-arm64"]
+checksum = "sha256:c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee85"
+url = "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-arm64.tar.gz"
+
+[tools.node."platforms.linux-x64"]
+checksum = "sha256:041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463"
+url = "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.gz"
+
+[[tools.python]]
+version = "3.13.18"
+backend = "core:python"
+specifiers = ["3.13.18"]
+
+[tools.python."platforms.linux-arm64"]
+checksum = "sha256:6ba18019c976442543df14609e3c8d32943a85dff417900cea3fc9290a61748d"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
+
+[tools.python."platforms.linux-x64"]
+checksum = "sha256:ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+
+[[tools.uv]]
+version = "0.11.32"
+backend = "aqua:astral-sh/uv"
+specifiers = ["0.11.32"]
+
+[tools.uv."platforms.linux-arm64"]
+checksum = "sha256:d70cdae687feb6aad9a09fe8d686df8c8efaf69a1007fa581379a2025adc10a5"
+url = "https://github.com/astral-sh/uv/releases/download/0.11.32/uv-aarch64-unknown-linux-musl.tar.gz"
+
+[tools.uv."platforms.linux-x64"]
+checksum = "sha256:1fd052f196108d87e61fc3d98fe06b4ec758c9a1eb1466a6fd1a436fe45885f2"
+url = "https://github.com/astral-sh/uv/releases/download/0.11.32/uv-x86_64-unknown-linux-musl.tar.gz"

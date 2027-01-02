@@ -10,14 +10,10 @@ from pathlib import Path
 from typing import Final
 
 from jupiter.framework.base.entity_id import EntityId
-from jupiter.framework.run.keeper.host.host import RunHost
+from jupiter.framework.run.bus.access import RunBusAccess
+from jupiter.framework.run.keeper.host.host import RunHost, worker_environment
 
 LOGGER = logging.getLogger(__name__)
-
-# How a worker knows what it is for, and where it can work.
-RUN_REF_ID_ENV: Final[str] = "RUN_REF_ID"
-RUN_EPOCH_ENV: Final[str] = "RUN_EPOCH"
-RUN_FOLDER_ENV: Final[str] = "RUN_WORK_PATH"
 
 # How long a worker has to stop by itself, before it is killed.
 _STOPS_IN_SECONDS: Final[float] = 3
@@ -50,7 +46,9 @@ class ProcessRunHost(RunHost):
         self._environment = environment
         self._workers = {}
 
-    async def start(self, run_ref_id: EntityId, epoch: int) -> None:
+    async def start(
+        self, run_ref_id: EntityId, epoch: int, access: RunBusAccess
+    ) -> None:
         """Start a worker for a run, in a folder of its own."""
         folder = Path(tempfile.mkdtemp(prefix=f"run-{run_ref_id}-{epoch}-"))
         # What it says goes where this program says things too.
@@ -58,9 +56,7 @@ class ProcessRunHost(RunHost):
             *self._command,
             env={
                 **self._environment,
-                RUN_REF_ID_ENV: str(run_ref_id),
-                RUN_EPOCH_ENV: str(epoch),
-                RUN_FOLDER_ENV: str(folder),
+                **worker_environment(run_ref_id, epoch, access, folder),
             },
         )
         key = (run_ref_id, epoch)

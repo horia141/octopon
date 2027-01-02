@@ -22,7 +22,7 @@ browser ── landing
   a folder next to the source of apps has what was said, and Redis only carries it. That folder is backed
   up with the other two.
 - An agent works in a container of its own, which `webapi-runs` starts. All that it gets and gives goes
-  through Redis, and it has no way into the database (planned, 0010).
+  through Redis, and it has no way into the database.
 - A job that runs by the clock is a program of its own, which does its work and stops. pm2 starts
   it on a developer's machine.
 - The desktop and mobile apps are wrappers around the web UI, and have only the pages for when it is not

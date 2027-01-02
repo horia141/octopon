@@ -9,6 +9,7 @@ from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.run.agent.agent import Agent
 from jupiter.framework.run.agent.impl.pretend import PretendAgent
 from jupiter.framework.run.agent_use_case import find_agent_use_cases
+from jupiter.framework.run.bus.access import RunBusAccess
 from jupiter.framework.run.bus.bus import RunBus
 from jupiter.framework.run.keeper.host.host import RunHost
 from jupiter.framework.run.runner.pace import RunPace
@@ -58,8 +59,10 @@ class SampleRunHost(RunHost):
         self.started = []
         self.loses_workers = False
 
-    async def start(self, run_ref_id: EntityId, epoch: int) -> None:
-        """Start a worker for a run, in a folder of its own."""
+    async def start(
+        self, run_ref_id: EntityId, epoch: int, access: RunBusAccess
+    ) -> None:
+        """Start a worker for a run, in a folder of its own. It has the bus already."""
         self.started.append((run_ref_id, epoch))
         if self.loses_workers:
             return

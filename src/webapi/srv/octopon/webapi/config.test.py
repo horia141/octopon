@@ -119,7 +119,7 @@ def test_the_properties_are_what_the_config_says() -> None:
         properties.alembic_migrations_path.resolve().parents[2]
         / ".build-cache/run/dev/appsources"
     )
-    assert properties.redis_url == "redis://127.0.0.1:8106"
+    assert properties.redis_url == "redis://:FAKEFAKE@127.0.0.1:8106"
     assert properties.runs_path == properties.app_sources_path.with_name("runs")
     # Apple knows the mobile app by what the phones do.
     assert properties.apple_native_client_id == "com.example.mobile"

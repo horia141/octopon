@@ -26,6 +26,9 @@ NOTIFICATIONS=noop
 # What changes apps when somebody asks for it: noop, which is nothing, or pretend, which only writes
 # down what it was asked
 AGENT=pretend
+# Where on the internet an agent in a container can get to, and nowhere else: the model, where packages
+# come from, and GitHub. Only with https
+AGENT_PLACES="api.anthropic.com registry.npmjs.org pypi.org files.pythonhosted.org github.com api.github.com codeload.github.com raw.githubusercontent.com objects.githubusercontent.com release-assets.githubusercontent.com nodejs.org mise.jdx.dev mise-versions.jdx.dev"
 # What a quick edit may cost before it pauses. A member can let it cost that much again
 QUICK_EDIT_COST_LIMIT_USD=5
 # The images that a local instance runs. The programs do not use these.

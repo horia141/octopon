@@ -1,0 +1,7 @@
+# The tools that are in the image: those of the templates. An app that needs others, or other versions,
+# has them downloaded each time. Where each comes from, and its checksum, is in image.mise.lock.
+[tools]
+node = "22.24.0"
+python = "3.13.18"
+uv = "0.11.32"
+"github:pnpm/pnpm" = "11.0.9"

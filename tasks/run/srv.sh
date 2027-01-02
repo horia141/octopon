@@ -16,6 +16,9 @@
 #USAGE flag "--agent <agent>" help="What changes apps: nothing, or something that only pretends to (pretend if you give none)" {
 #USAGE   choices "noop" "pretend"
 #USAGE }
+#USAGE flag "--agent-host <host>" help="Where agents work: in a plain process, or each in a container, whose image takes some minutes the first time (process if you give none)" {
+#USAGE   choices "process" "docker"
+#USAGE }
 #USAGE flag "--hosted-global-webui-url <url>" help="Where Apple sends people back to, which only takes https: a tunnel to the web UI of the instance"
 
 set -euo pipefail
@@ -26,6 +29,7 @@ export EMAIL_VERIFICATION_STRATEGY="${usage_email_verification_strategy:-$EMAIL_
 export AUTH_PROVIDER="${usage_auth_provider:-$AUTH_PROVIDER}"
 export NOTIFICATIONS="${usage_notifications:-$NOTIFICATIONS}"
 export AGENT="${usage_agent:-$AGENT}"
+export AGENT_HOST="${usage_agent_host:-process}"
 export HOSTED_GLOBAL_WEBUI_URL="${usage_hosted_global_webui_url:-$HOSTED_GLOBAL_WEBUI_URL}"
 
 # The standard instance always has the same ports, which are not those of Thrive, so that both
@@ -63,6 +67,13 @@ if [[ "${usage_clear_first:-false}" == "true" ]]; then
   clear_instance "$instance"
 fi
 
+# Built each time, as it has the code of the worker in it. AGENT_IMAGE names one to use instead.
+if [[ "$AGENT_HOST" == "docker" && -z "${AGENT_IMAGE:-}" ]]; then
+  export AGENT_IMAGE="octopon-agent-worker:$instance"
+  log info "Building $AGENT_IMAGE"
+  docker build --file src/agent-worker/Dockerfile --tag "$AGENT_IMAGE" .
+fi
+
 # What the processes are started with: see pm2.config.cjs.
 export WEBAPI_PORT="$webapi_port"
 export POSTGRES_PORT="$postgres_port"
@@ -75,13 +86,17 @@ folder="$RUN_ROOT/$instance"
 echo "$EMAIL_VERIFICATION_STRATEGY" >"$folder/email-verification-strategy"
 echo "$AUTH_PROVIDER" >"$folder/auth-provider"
 echo "$NOTIFICATIONS" >"$folder/notifications"
+echo "$AGENT_HOST" >"$folder/agent-host"
 
 log info "Starting instance $instance"
 pm2 --silent start tasks/_resources/run/pm2.config.cjs
 
 if ! {
   wait_for_postgres "$instance" &&
-    wait_for Redis docker exec "octopon-$instance-redis" redis-cli ping &&
+    wait_for Redis env REDISCLI_AUTH="$REDIS_PASSWORD" \
+      docker exec --env=REDISCLI_AUTH "octopon-$instance-redis" redis-cli -e ping &&
+    { [[ "$AGENT_HOST" != "docker" ]] || wait_for "the way outside" \
+      docker exec "octopon-$instance-outside" test -S /sockets/outside.sock; } &&
     wait_for "the server" curl --fail --noproxy '*' "http://127.0.0.1:$webapi_port/healthz" &&
     wait_for "the web UI" curl --fail --noproxy '*' "http://127.0.0.1:$webui_port/healthz" &&
     wait_for "the landing page" curl --fail --noproxy '*' "http://127.0.0.1:$landing_port/"
@@ -94,13 +109,14 @@ echo "http://127.0.0.1:$webui_port" >"$folder/webui.url"
 echo "http://127.0.0.1:$landing_port" >"$folder/landing.url"
 echo "http://127.0.0.1:$webapi_port" >"$folder/webapi.url"
 postgres_url "$postgres_port" >"$folder/postgres.url"
-echo "redis://127.0.0.1:$redis_port" >"$folder/redis.url"
+echo "redis://:$REDIS_PASSWORD@127.0.0.1:$redis_port" >"$folder/redis.url"
 
 log info "The web UI is at $(cat "$folder/webui.url")"
 log info "The landing page is at $(cat "$folder/landing.url")"
 log info "The server is at $(cat "$folder/webapi.url"), and describes itself at /docs"
 log info "Postgres is at $(cat "$folder/postgres.url")"
 log info "Redis is at $(cat "$folder/redis.url")"
+log info "Agents work in $([[ "$AGENT_HOST" == "docker" ]] && echo "containers" || echo "plain processes")"
 log info "Instance $instance is up"
 
 # What pm2 shows of all processes needs a terminal. Without one, only wait.

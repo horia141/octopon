@@ -1,5 +1,6 @@
 """How the program that looks after the runs of agents is set up."""
 
+import enum
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,12 +12,27 @@ from jupiter.framework.utils.find_up_the_dir_tree import find_up_the_dir_tree
 from octopon.core.config import load_config_project_env
 
 
+class OctoponAgentHost(enum.Enum):
+    """Where the workers of runs are."""
+
+    # Nothing keeps those from anything that this program can do.
+    PROCESS = "process"
+    DOCKER = "docker"
+
+
 @dataclass(frozen=True)
 class OctoponWebApiProperties(ServiceProperties):
     """Properties of the program that looks after the runs of agents."""
 
     postgres_db_url: str
     redis_url: str
+    # Where workers run.
+    agent_host: OctoponAgentHost
+    # Where workers find Redis, which lets each of them in to its own run only.
+    agent_redis_url: str
+    # Their image, and the volume with the sockets that they can get to, if they are containers.
+    agent_image: str
+    agent_sockets_volume: str
     alembic_ini_path: Path
     alembic_migrations_path: Path
     # The folder with the sources of apps.
@@ -38,6 +54,10 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         label="Postgres",
     )
     redis_url = cast(str, os.getenv("REDIS_URL"))
+    agent_host = OctoponAgentHost(os.getenv("AGENT_HOST"))
+    agent_redis_url = cast(str, os.getenv("AGENT_REDIS_URL"))
+    agent_image = cast(str, os.getenv("AGENT_IMAGE"))
+    agent_sockets_volume = cast(str, os.getenv("AGENT_SOCKETS_VOLUME"))
     alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
     alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
     app_sources_path = Path(cast(str, os.getenv("APP_SOURCES_PATH")))
@@ -59,6 +79,10 @@ def build_web_api_properties() -> OctoponWebApiProperties:
     return OctoponWebApiProperties(
         postgres_db_url=postgres_db_url,
         redis_url=redis_url,
+        agent_host=agent_host,
+        agent_redis_url=agent_redis_url,
+        agent_image=agent_image,
+        agent_sockets_volume=agent_sockets_volume,
         alembic_ini_path=alembic_ini_path,
         alembic_migrations_path=alembic_migrations_path,
         app_sources_path=app_sources_path,

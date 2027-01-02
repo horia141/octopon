@@ -4,9 +4,9 @@ import asyncio
 import logging
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import replace
-from typing import Final
+from typing import Final, TypeVar
 
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.trace_id import TraceId
@@ -37,6 +37,8 @@ from jupiter.framework.run.status import RunStatus
 from jupiter.framework.time_provider import TimeProvider
 
 LOGGER = logging.getLogger(__name__)
+
+_DoneT = TypeVar("_DoneT")
 
 # A file that is about this large is saved without waiting for more. In events, as most are
 # a few hundred letters, and none is much more than ten thousand.
@@ -160,7 +162,10 @@ class RunKeeper:
         if start is not None:
             try:
                 await self._tell(run_ref_id, RunInput(await self._equip(start)))
-                await self._host.start(run_ref_id, start.epoch)
+                access = await self._insist(
+                    run_ref_id, lambda: self._ports.need_run_bus().let_in(run_ref_id)
+                )
+                await self._host.start(run_ref_id, start.epoch, access)
             except Exception as err:
                 await self._record_run.lose_worker(
                     self._ctx(), run_ref_id, problem=str(err) or repr(err)
@@ -237,15 +242,22 @@ class RunKeeper:
         return await self._record_run.lose_worker(self._ctx(), run.ref_id)
 
     async def _tell(self, run_ref_id: EntityId, message: RunInput) -> None:
-        """Tell the worker something that nobody else would, however long it takes."""
+        """Tell the worker something that nobody else would."""
+        await self._insist(
+            run_ref_id,
+            lambda: self._ports.need_run_bus().tell_worker(run_ref_id, message),
+        )
+
+    async def _insist(
+        self, run_ref_id: EntityId, do: Callable[[], Awaitable[_DoneT]]
+    ) -> _DoneT:
+        """Do something that has to be done for a worker, however long it takes."""
         while True:
             try:
-                await self._ports.need_run_bus().tell_worker(run_ref_id, message)
+                return await do()
             except RunBusError:
                 LOGGER.warning("Could not tell the worker of run %s", run_ref_id)
                 await asyncio.sleep(self._pace.before_retry)
-            else:
-                return
 
     async def _close(self) -> None:
         """Stop, and leave all runs so that the next one can go on with them at once."""

@@ -1,0 +1,47 @@
+---
+name: Worker
+
+# It builds an image, so only when something that is in there changed, or how it is started.
+"on":
+  pull_request:
+    paths: &paths
+      - .dockerignore
+      - itests/helpers.py
+      - itests/worker/**
+      - src/Config.global
+      - src/agent-worker/**
+      - src/alib/py/framework/jupiter/framework/run/**
+      - src/webapi/runs/**
+      - tasks/_resources/run/**
+      - tasks/run/**
+      - tasks/test/**
+      - uv.lock
+      - .github/workflows/worker.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  worker-test:
+    name: Worker test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: mise run test:worker
+      - name: Keep the screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: worker-test
+          path: .build-cache/test/itests/
+          include-hidden-files: true
+          retention-days: 7

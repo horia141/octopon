@@ -73,11 +73,13 @@ has the steps. The ones that matter most:
 | `mise run lint:fix` | Fixes what can be fixed automatically |
 | `mise run test` | Runs the unit tests, with coverage. `--lang python` or `--lang ts` runs one side |
 | `mise run test:int` | Runs the browser tests, on an instance that it makes and deletes again. `--instance <name>` tests one that is up |
+| `mise run test:worker` | Builds the container that agents work in, and has the agent that pretends work in it. It takes some minutes the first time |
 | `mise run test:templates` | Makes an app from each template, and runs its install, check, test and builds. It downloads their packages |
 
 - `check` and `test` have to pass before a task is done, and so does `test:int` after a change to a
-  site, the server or how they are started. `test:templates` has to pass after a change to one. CI runs
-  the first three on every pull request and on `main`, and that one if it could have broken, only on Linux. `.github/actions/setup` has what its jobs start with.
+  site, the server or how they are started. `test:templates` has to pass after a change to one, and `test:worker` after
+  one to the worker or its container. CI runs the first three on every pull request and on `main`, and those two if they could
+  have broken, only on Linux. `.github/actions/setup` has what its jobs start with.
 - A check that is about the repository as a whole, and not one source file, goes in
   `tasks/_resources/check/conventions`. Those there now hold the changes to their statuses and
   checksums, and the elements of the spec, design and stack to the changes they name.
@@ -101,7 +103,7 @@ what those are. Running one needs Docker, and so do the browser tests. `check` a
 
 | Task | What it does |
 | --- | --- |
-| `mise run run:srv` | Runs an instance until you quit. `--clear-first` deletes its data first. `--email-verification-strategy verify` asks new users for a code, which is in `webapi.log`. `--auth-provider local-google-apple` lets them sign in with Google and Apple too, which needs keys, and for Apple a tunnel: see [the README of the server](src/webapi/srv/README.md). `--notifications push` lets them be sent notifications on their devices, which needs a key for each kind of device: the same README has them |
+| `mise run run:srv` | Runs an instance until you quit. `--clear-first` deletes its data first. `--email-verification-strategy verify` asks new users for a code, which is in `webapi.log`. `--auth-provider local-google-apple` lets them sign in with Google and Apple too, which needs keys, and for Apple a tunnel: see [the README of the server](src/webapi/srv/README.md). `--notifications push` lets them be sent notifications on their devices, which needs a key for each kind of device: the same README has them. `--agent-host docker` has agents work in containers: see [the README of the worker](src/agent-worker/README.md#where-it-runs) |
 | `mise run run:stop` | Stops one from elsewhere |
 | `mise run run:web` | Opens the web UI of one that runs in the browser |
 | `mise run run:desktop` | Opens the desktop app on one that runs |

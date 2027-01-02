@@ -7,11 +7,13 @@ const { env } = process;
 // pnpm puts the programs of every package here.
 const BIN = path.resolve(__dirname, "../../../node_modules/.bin");
 
-// Only this machine can reach it, so the password is no secret.
-const POSTGRES_DB_URL = `postgresql://octopon:secret@127.0.0.1:${env.POSTGRES_PORT}/octopon`;
-const REDIS_URL = `redis://127.0.0.1:${env.REDIS_PORT}`;
+const POSTGRES_DB_URL = `postgresql://octopon:${env.POSTGRES_PASSWORD}@127.0.0.1:${env.POSTGRES_PORT}/octopon`;
+const REDIS_URL = `redis://:${env.REDIS_PASSWORD}@127.0.0.1:${env.REDIS_PORT}`;
 const APP_SOURCES_PATH = `${env.RUN_FOLDER}/appsources`;
 const RUNS_PATH = `${env.RUN_FOLDER}/runs`;
+// Whether agents work in containers. Those have no network, and only the sockets in this volume.
+const IN_CONTAINERS = env.AGENT_HOST === "docker";
+const SOCKETS_VOLUME = `octopon-${env.INSTANCE}-sockets`;
 // What waits for the server, as only that migrates the database.
 const WAIT_FOR_SERVER = `trap exit INT
   until curl --silent --fail --output /dev/null --noproxy '*' \
@@ -28,7 +30,7 @@ function logs(name) {
 }
 
 // A process that is a Docker container, and stops when the process does.
-function container(name, { image, port, data, variables = {} }) {
+function container(name, { image, command = [], port, volumes, variables = {}, options = [] }) {
   return {
     name: `octopon:${env.INSTANCE}:${name}`,
     interpreter: "none",
@@ -37,13 +39,16 @@ function container(name, { image, port, data, variables = {} }) {
       "run",
       "--rm",
       `--name=octopon-${env.INSTANCE}-${name}`,
-      ...(env.CONTAINER_USER ? [`--user=${env.CONTAINER_USER}`] : []),
-      // Only for this machine, as the password is no secret.
-      `--publish=127.0.0.1:${port}`,
-      `--volume=${env.RUN_FOLDER}/${data}`,
-      ...Object.entries(variables).map(([key, value]) => `--env=${key}=${value}`),
+      ...options,
+      // Only for this machine.
+      ...(port ? [`--publish=127.0.0.1:${port}`] : []),
+      ...volumes.map((volume) => `--volume=${volume}`),
+      // Only the names, as others on this machine can see what programs are started with.
+      ...Object.keys(variables).map((key) => `--env=${key}`),
       image,
+      ...command,
     ],
+    env: variables,
     ...logs(name),
     // Time to write everything to disk, before it is killed.
     kill_timeout: 15000,
@@ -51,6 +56,9 @@ function container(name, { image, port, data, variables = {} }) {
     max_restarts: 3,
   };
 }
+
+// What a container writes to a folder of this machine belongs to this user.
+const AS_THIS_USER = env.CONTAINER_USER ? [`--user=${env.CONTAINER_USER}`] : [];
 
 // A Python program of ours, which starts again when its code changes, or that below it.
 function program(name, { folder, main, code, variables, first = ":" }) {
@@ -171,6 +179,12 @@ module.exports = {
         REDIS_URL,
         APP_SOURCES_PATH,
         RUNS_PATH,
+        AGENT_HOST: env.AGENT_HOST,
+        AGENT_REDIS_URL: IN_CONTAINERS
+          ? "unix:///sockets/redis.sock"
+          : `redis://127.0.0.1:${env.REDIS_PORT}`,
+        AGENT_IMAGE: env.AGENT_IMAGE,
+        AGENT_SOCKETS_VOLUME: SOCKETS_VOLUME,
       },
       first: WAIT_FOR_SERVER,
     }),
@@ -196,17 +210,37 @@ module.exports = {
       image: `postgres:${env.POSTGRES_VERSION}`,
       port: `${env.POSTGRES_PORT}:5432`,
       // Since 18 the image wants the folder above the data.
-      data: "pgdata:/var/lib/postgresql",
+      volumes: [`${env.RUN_FOLDER}/pgdata:/var/lib/postgresql`],
+      options: AS_THIS_USER,
       variables: {
         POSTGRES_USER: "octopon",
-        POSTGRES_PASSWORD: "secret",
+        POSTGRES_PASSWORD: env.POSTGRES_PASSWORD,
         POSTGRES_DB: "octopon",
       },
     }),
     container("redis", {
       image: `redis:${env.REDIS_VERSION}`,
       port: `${env.REDIS_PORT}:6379`,
-      data: "redisdata:/data",
+      // That has its password, and has it on a socket too, for the containers that agents work in.
+      command: ["redis-server", "/etc/redis.conf"],
+      volumes: [
+        `${env.RUN_FOLDER}/redisdata:/data`,
+        `${env.RUN_FOLDER}/redis.conf:/etc/redis.conf:ro`,
+        `${SOCKETS_VOLUME}:/sockets`,
+      ],
+      options: AS_THIS_USER,
     }),
+    // The only way that agents in containers have to the internet.
+    ...(IN_CONTAINERS
+      ? [
+          container("outside", {
+            image: env.AGENT_IMAGE,
+            command: ["/opt/octopon/venv/bin/python", "-m", "octopon.agent_worker.outside"],
+            volumes: [`${SOCKETS_VOLUME}:/sockets`],
+            variables: { AGENT_PLACES: env.AGENT_PLACES },
+            options: ["--init", "--cap-drop=ALL", "--security-opt=no-new-privileges"],
+          }),
+        ]
+      : []),
   ],
 };
