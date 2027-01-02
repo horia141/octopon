@@ -6,7 +6,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import suppress
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from typing import Final, TypeVar
 
 from jupiter.framework.base.entity_id import EntityId
@@ -18,6 +18,8 @@ from jupiter.framework.realm.realm import RealmCodecRegistry
 from jupiter.framework.run.agent.question import AgentQuestion
 from jupiter.framework.run.agent_use_case import AnyAgentUseCase
 from jupiter.framework.run.bus.bus import RunBusError
+from jupiter.framework.run.command import RunCommand
+from jupiter.framework.run.command_kind import RunCommandKind
 from jupiter.framework.run.keeper.host.host import RunHost
 from jupiter.framework.run.keeper.pace import RunKeeperPace
 from jupiter.framework.run.lease import RunLeaseRepository
@@ -45,6 +47,18 @@ _DoneT = TypeVar("_DoneT")
 # A file that is about this large is saved without waiting for more. In events, as most are
 # a few hundred letters, and none is much more than ten thousand.
 _MANY_EVENTS: Final[int] = 200
+
+
+@dataclass
+class _Watch:
+    """What its keeper knows of a worker, which the next one finds out again."""
+
+    # The last thing that it said, and when it last said anything.
+    heard: RunEventId | None
+    heard_at: float = field(default_factory=time.monotonic)
+    # The number of a stop that the agent did not get to yet, and when that was first seen.
+    stop: int | None = None
+    stop_seen_at: float = 0
 
 
 class RunKeeper:
@@ -98,8 +112,16 @@ class RunKeeper:
 
     async def run(self) -> None:
         """Look after all runs, until this is cancelled."""
+        cleaned_up_at: float | None = None
         try:
             while True:
+                now = time.monotonic()
+                if (
+                    cleaned_up_at is None
+                    or now - cleaned_up_at >= self._pace.between_cleanups
+                ):
+                    cleaned_up_at = now
+                    await self._clean_up()
                 try:
                     await self._look()
                 except Exception:
@@ -107,6 +129,21 @@ class RunKeeper:
                 await asyncio.sleep(self._pace.between_looks)
         finally:
             await self._close()
+
+    async def _clean_up(self) -> None:
+        """Stop the workers that no run has any more, such as those of one that was deleted."""
+        try:
+            # A run has its worker before that starts, so all of these are known.
+            for run_ref_id, epoch in await self._host.find_all():
+                async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+                    run = await uow.get(RunRepository).load_optional_by_id(run_ref_id)
+                if run is None or not run.has_worker or run.epoch != epoch:
+                    LOGGER.warning(
+                        "Worker %s of run %s was left behind", epoch, run_ref_id
+                    )
+                    await self._host.stop(run_ref_id, epoch)
+        except Exception:
+            LOGGER.exception("Could not look for workers that were left behind")
 
     async def _look(self) -> None:
         """Look after all runs that nobody else does, those that wait the longest first."""
@@ -177,17 +214,15 @@ class RunKeeper:
                 raise
         async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
             run = await uow.get(RunRepository).load_by_id(run_ref_id)
-            heard = await uow.get(RunSegmentRepository).find_last(run_ref_id)
+            watch = _Watch(await uow.get(RunSegmentRepository).find_last(run_ref_id))
         checked = time.monotonic()
         while run.has_worker:
-            events = await self._hear(run_ref_id, heard)
-            if events:
-                heard = events[-1].event_id
+            if events := await self._hear(run_ref_id, watch):
                 run = await self._save(run, events)
             if time.monotonic() - checked < self._pace.between_checks:
                 continue
             checked = time.monotonic()
-            run = await self._check(run, heard)
+            run = await self._check(run, watch)
         await self._ports.need_run_bus().remove(run_ref_id)
 
     async def _equip(
@@ -207,20 +242,25 @@ class RunKeeper:
             memory=None if memory is None else memory.decode(),
         )
 
-    async def _hear(
-        self, run_ref_id: EntityId, after: RunEventId | None
-    ) -> list[RunEvent]:
+    async def _hear(self, run_ref_id: EntityId, watch: _Watch) -> list[RunEvent]:
         """What the worker says next, as much as is worth a file, or nothing for now."""
         events: list[RunEvent] = []
         until = time.monotonic() + self._pace.until_saved
         while (left := until - time.monotonic()) > 0:
             try:
-                events += await self._ports.need_run_bus().published(
-                    run_ref_id, events[-1].event_id if events else after, left
+                more = await self._ports.need_run_bus().published(
+                    run_ref_id, watch.heard, left
                 )
             except RunBusError:
                 LOGGER.warning("Could not hear the worker of run %s", run_ref_id)
                 await asyncio.sleep(self._pace.before_retry)
+                # That it is not heard is not because of it.
+                watch.heard_at = time.monotonic()
+                continue
+            if more:
+                events += more
+                watch.heard = more[-1].event_id
+                watch.heard_at = time.monotonic()
             if len(events) >= _MANY_EVENTS or any(map(_is_urgent, events)):
                 break
         return events
@@ -238,21 +278,49 @@ class RunKeeper:
             LOGGER.warning("Could not clean up after run %s", run.ref_id)
         return run
 
-    async def _check(self, run: Run, heard: RunEventId | None) -> Run:
+    async def _check(self, run: Run, watch: _Watch) -> Run:
         """Make sure that a run has a worker, and that this knows all it was told."""
-        if run.status == RunStatus.ENDED:
+        problem = None
+        if time.monotonic() - watch.heard_at > self._pace.until_silent:
+            problem = "The agent did not answer any more"
+        elif await self._ignores_a_stop(run.ref_id, watch):
+            problem = "The agent did not stop when it was told to"
+        if problem is not None or run.status == RunStatus.ENDED:
             await self._host.stop(run.ref_id, run.epoch)
         if await self._host.is_there(run.ref_id, run.epoch):
+            # If the bus is not there, the next time is early enough.
+            with suppress(RunBusError):
+                await self._ports.need_run_bus().keep_in(run.ref_id)
             await self._tell_run.send(run.ref_id)
             async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
                 return await uow.get(RunRepository).load_by_id(run.ref_id)
         # It can have said something just before.
-        if last_words := await self._hear(run.ref_id, heard):
+        if last_words := await self._hear(run.ref_id, watch):
             run = await self._save(run, last_words)
         if not run.has_worker:
             return run
-        LOGGER.warning("The worker of run %s is gone", run.ref_id)
-        return await self._record_run.lose_worker(self._ctx(), run.ref_id)
+        problem = problem or "What the agent runs in stopped"
+        LOGGER.warning("The worker of run %s is gone: %s", run.ref_id, problem)
+        return await self._record_run.lose_worker(
+            self._ctx(), run.ref_id, problem=problem
+        )
+
+    async def _ignores_a_stop(self, run_ref_id: EntityId, watch: _Watch) -> bool:
+        """Whether the agent had long enough to stop, and did not."""
+        async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+            commands = await uow.get_for(RunCommand).find_all(run_ref_id)
+        stops = [
+            command.number
+            for command in commands
+            if command.kind == RunCommandKind.STOP and command.status.is_open
+        ]
+        first = min(stops, default=None)
+        if first != watch.stop:
+            watch.stop, watch.stop_seen_at = first, time.monotonic()
+        return (
+            first is not None
+            and time.monotonic() - watch.stop_seen_at > self._pace.until_stopped
+        )
 
     async def _tell(self, run_ref_id: EntityId, message: RunInput) -> None:
         """Tell the worker something that nobody else would."""

@@ -91,6 +91,9 @@ class InMemoryRunBus(RunBus):
         """Let the next worker of a run in, which is in this process already."""
         return RunBusAccess(f"run-{run_ref_id}", "")
 
+    async def keep_in(self, run_ref_id: EntityId) -> None:
+        """Have a worker still be let in, which all are here."""
+
     async def remove(self, run_ref_id: EntityId) -> None:
         """Throw away all there is of a run."""
         self._inputs.pop(run_ref_id, None)

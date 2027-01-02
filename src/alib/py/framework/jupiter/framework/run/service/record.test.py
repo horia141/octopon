@@ -340,6 +340,27 @@ async def test_a_stop_that_the_worker_did_not_hear_stops_the_run(
     assert [c.status for c in await world.load_commands(run_ref_id)] == [DROPPED, DONE]
 
 
+async def test_a_stop_that_the_agent_does_not_get_to_stops_the_run(
+    world: SampleRunWorld, run_ref_id: EntityId
+) -> None:
+    """The worker knew of it, and went away. It is stopped, however often that happened."""
+    await world.record_run().record(sample_ctx(), run_ref_id, events(START_TAKEN))
+    await world.record_run().lose_worker(sample_ctx(), run_ref_id)
+    await new_worker(world, run_ref_id)
+    await world.tell(run_ref_id, STOP)
+    taken = RunEvent(
+        RunEventId(2, 1),
+        DEFAULT_TEST_TIME,
+        RunCommandChanged(number=2, status=RunCommandStatus.TAKEN),
+    )
+    await world.record_run().record(sample_ctx(), run_ref_id, [taken])
+
+    run = await world.record_run().lose_worker(sample_ctx(), run_ref_id)
+
+    assert (run.has_worker, run.status) == (False, RunStatus.STOPPED)
+    assert [c.status for c in await world.load_commands(run_ref_id)] == [DROPPED, DONE]
+
+
 async def test_what_is_said_after_such_a_stop_is_for_the_next_worker(
     world: SampleRunWorld, run_ref_id: EntityId
 ) -> None:

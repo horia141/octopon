@@ -84,6 +84,10 @@ class SampleRunHost(RunHost):
         worker = self._workers.get((run_ref_id, epoch))
         return worker is not None and not worker.done()
 
+    async def find_all(self) -> list[tuple[EntityId, int]]:
+        """All workers that are there."""
+        return [key for key, worker in self._workers.items() if not worker.done()]
+
     async def stop(self, run_ref_id: EntityId, epoch: int) -> None:
         """Stop a worker, whatever it is doing."""
         if worker := self._workers.get((run_ref_id, epoch)):

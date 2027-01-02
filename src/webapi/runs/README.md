@@ -10,6 +10,11 @@ not work, and everything else does.
   to do, and what becomes of its work, is in the use cases of the [core](../../core/README.md).
 - It has no state of its own. When it starts, it goes on with the runs that there are. Several of it can be
   up, as each run has only one at a time.
+- A worker that is gone, or says nothing for a minute, is replaced. The next one starts from what was last
+  finished. If that goes away too, the run failed. One that does not stop half a minute after it was told
+  to is killed. How fast all of this goes is `RunKeeperPace`.
+- When it starts, and then every minute, it stops workers that no run has any more, such as of an app that
+  was deleted.
 - `Config.project` has its settings. The database, the Redis, and the folders of the sources and of the runs
   have to be those of the same server.
 - `octopon/webapi_runs/config.py` has how it is set up, and `main.py` next to it starts it.

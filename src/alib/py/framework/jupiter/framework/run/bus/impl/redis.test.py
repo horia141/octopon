@@ -60,6 +60,35 @@ async def test_a_worker_is_let_in_to_its_own_run(
         assert await redis.acl_deluser("run-7") == 0
 
 
+async def test_a_worker_stays_let_in_if_redis_starts_again() -> None:
+    """With the same password, as it does not know of that. Redis does not save its users."""
+    async with redis_client() as redis:
+
+        async def passwords() -> object:
+            known = await redis.acl_getuser("run-7")
+            return known and known["passwords"]
+
+        bus = RedisRunBus(run_codecs(), redis)
+        # Nobody was let in, so nobody is now.
+        await bus.keep_in(RUN)
+        assert not await passwords()
+
+        await bus.let_in(RUN)
+        before = await passwords()
+        # Another one than let it in can do this too.
+        other = RedisRunBus(run_codecs(), redis)
+        await other.keep_in(RUN)
+        await redis.acl_deluser("run-7")
+        await other.keep_in(RUN)
+        assert before
+        assert await passwords() == before
+
+        # Once the run is gone, so is that.
+        await other.remove(RUN)
+        await other.keep_in(RUN)
+        assert not await passwords()
+
+
 @pytest.mark.skipif(
     REDIS_URL_ENV not in os.environ, reason="The stand-in lets everybody do everything"
 )
@@ -93,6 +122,14 @@ async def test_a_worker_gets_at_nothing_else() -> None:
                 with pytest.raises(RunBusError) as caught:
                     await doing
                 assert isinstance(caught.value.__cause__, NoPermissionError)
+
+            # It can go on after Redis lost its users.
+            await bus.keep_in(RUN)
+            await redis.acl_deluser(access.user)
+            with pytest.raises(RunBusError):
+                await worker.told_worker(RUN, None, 0.01)
+            await bus.keep_in(RUN)
+            assert len(await worker.told_worker(RUN, None, 0.01)) == 1
 
             await bus.let_in(RUN)
             with pytest.raises(RunBusError):
@@ -135,6 +172,7 @@ async def test_it_says_if_redis_is_not_there() -> None:
         bus.published(RUN, None, 0.01),
         bus.forget_published(RUN, RunEventId(1, 1)),
         bus.let_in(RUN),
+        bus.keep_in(RUN),
         bus.remove(RUN),
     ):
         with pytest.raises(RunBusError, match="Cannot reach Redis"):

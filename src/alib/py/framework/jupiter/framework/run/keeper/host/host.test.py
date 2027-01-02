@@ -10,7 +10,9 @@ from jupiter.framework.run.keeper.host.host import RunHost, worker_environment
 
 def test_it_can_be_anywhere() -> None:
     """What looks after runs knows only what it has to do."""
-    assert RunHost.__abstractmethods__ == {"start", "is_there", "stop", "close"}
+    assert RunHost.__abstractmethods__ == {
+        *("start", "is_there", "find_all", "stop", "close"),
+    }
     assert inspect.isabstract(RunHost)
 
 

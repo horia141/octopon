@@ -134,8 +134,7 @@ def do_stops(
     stops = [
         number
         for number, command in commands.items()
-        if command.kind == RunCommandKind.STOP
-        and command.status == RunCommandStatus.WAITING
+        if command.kind == RunCommandKind.STOP and command.status.is_open
     ]
     return [
         command.became(

@@ -29,6 +29,10 @@ class RunHost(abc.ABC):
         """Whether a worker still runs."""
 
     @abc.abstractmethod
+    async def find_all(self) -> list[tuple[EntityId, int]]:
+        """All workers that are there, also if nobody knows of them any more."""
+
+    @abc.abstractmethod
     async def stop(self, run_ref_id: EntityId, epoch: int) -> None:
         """Stop a worker, whatever it is doing. It may be gone already."""
 

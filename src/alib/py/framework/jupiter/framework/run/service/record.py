@@ -125,6 +125,11 @@ class RecordRunService:
             run = await uow.get(RunRepository).load_locked(run_ref_id)
             before = await uow.get_for(RunCommand).find_all(run_ref_id)
             commands = {command.number: command for command in before}
+            # Whoever told it to stop got what they wanted.
+            on_purpose = on_purpose or any(
+                command.kind == RunCommandKind.STOP and command.status.is_open
+                for command in before
+            )
             run = run.lose_worker(ctx, on_purpose, problem)
             if run.status == RunStatus.FAILED:
                 # The next worker would only fail on it again.
