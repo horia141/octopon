@@ -1,13 +1,14 @@
 ---
-status: built
-change: "0006"
+status: changing
+change: "0010"
 ---
 
 # Notifications
 
-ThoughtForge can reach users on their [devices](../concepts/device.md) when it is not open. There is
-nothing to tell them yet, other than a test.
+ThoughtForge can reach users on their [devices](../concepts/device.md) when it is not open.
 
+- Whoever said something last in a [quick edit](../concepts/quick-edit.md) is told when it is ready, has a
+  question, is paused at its limit, or failed. Not while they have it open. A click opens it.
 - Notifications are off until the user turns them on for a device. The browser, phone or
   Mac then asks whether to allow them.
 - Each device is on or off. One device can be switched on or off from another.

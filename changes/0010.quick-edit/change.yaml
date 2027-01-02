@@ -1,0 +1,13 @@
+---
+status: approved
+approved:
+  on: 2027-01-02
+  documents:
+    prd.md: 5bbf3e50e799f0715b3a544c571fcec6755c6f75667c7f47e04513e496cc34be
+    design.md: f86e36bffa6878a2eb04c18a614921a7cec7aee85954406ce9b54745f6c9fab3
+    adrs/accepting-is-approving.md: 12ad4b23a78d70aa941af94c2873c0c27e9d9989207ed4f2abda7ec513dfde55
+    adrs/agent-work-is-a-use-case.md: 289aec9b2477479a7b70c353e6daf721eeeddaf4a06f5af829e4c06f26e9d998
+    adrs/each-run-in-a-container.md: 7d80aec83406d884562cc0bfacb1fce0571d6368033d70fd6faf765f40bde064
+    adrs/one-program-looks-after-runs.md: 98ca5659dbee4d1b47c85aa51becdd7640a91bfdf7ba1f7a620d5e77152857b4
+    adrs/redis-only-carries.md: a709068836e94291490a92ee6e8a9aa140aae4af2fed08e7afb3fc4a087082aa
+    adrs/work-comes-back-as-a-bundle.md: c09581e4c4b631acd80ab2fef8b37ce40e8b88ade84860efcdfcfc94f64aacea

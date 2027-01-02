@@ -6,6 +6,7 @@ file, which says how far it is.
 - [Look](look.md): colors, type and density
 - [Layout](layout.md): columns, the menu, headers and sections
 - [Keyboard](keyboard.md): using it without a mouse
+- [Conversation](conversation.md): talking to an agent, and watching it work
 
 ## Pages
 

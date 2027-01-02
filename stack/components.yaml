@@ -4,27 +4,33 @@
 
 components:
   framework:
-    status: built
+    status: changing
+    change: "0010"
     type: library
     path: src/alib/py/framework
     description: >-
-      What use cases, entities, storage and services are built on. It is copied from Thrive,
+      What use cases, entities, storage and services are built on. Also what runs an agent for
+      minutes or days as a use case. It is copied from Thrive,
       and knows nothing of ThoughtForge.
     tech:
       language: python
       server: fastapi
       database-access: sqlalchemy
-    connections: []
+    connections:
+      - to: redis
+        how: carries what an agent and the server say to each other
+      - to: anthropic
+        how: has the model of an agent, which only the container of a run talks to
 
   core:
-    status: built
-    change: "0009"
+    status: changing
+    change: "0010"
     type: library
     path: src/core
     description: >-
       The product itself, with its use cases, entities and migrations. The module users has
       accounts, devices and organisations, the module apps has apps with
-      their source and templates, and the module notifications
+      their source and templates, the module builder has quick edits, and the module notifications
       sends to devices. Also the TypeScript that the sites share, with the design system.
     tech:
       language: python
@@ -52,13 +58,13 @@ components:
         how: sends notifications through them, where that is on
 
   webapi:
-    status: built
-    change: "0009"
+    status: changing
+    change: "0010"
     type: server
     path: src/webapi/srv
     description: >-
-      The one server process, which serves the use cases of the core. The source of apps is in a
-      folder on its disk.
+      The one server process, which serves the use cases of the core. The source of apps and
+      what happened in runs are in folders on its disk. It sends a run to the browser while it happens.
     tech:
       language: python
       server: fastapi
@@ -104,8 +110,8 @@ components:
         how: runs its use case
 
   webapi-gc:
-    status: built
-    change: "0009"
+    status: changing
+    change: "0010"
     type: job
     path: src/webapi/gc-do-all
     description: Deletes what nobody needs any more, and stops. It is started once a day.
@@ -128,6 +134,43 @@ components:
       - to: core
         how: runs its use case
 
+  webapi-runs:
+    status: planned
+    change: "0010"
+    type: server
+    path: src/webapi/runs
+    description: >-
+      Looks after the runs of agents, and is always on. It starts workers, records what they say, takes over
+      their commits, and replaces those that went silent. It takes no requests from outside.
+    tech:
+      language: python
+    connections:
+      - to: core
+        how: runs its use cases
+      - to: docker
+        how: starts and stops a container for each worker
+      - to: redis
+        how: hears from workers through it
+
+  agent-worker:
+    status: planned
+    change: "0010"
+    type: container
+    path: src/agent-worker
+    description: >-
+      The container that a run is in, with the agent and its tools. It has the code of the core and no way
+      into the database, and gets to the internet only through a proxy next to it.
+    tech:
+      language: python
+      agent: claude-agent-sdk
+    connections:
+      - to: core
+        how: has the use cases of agents from it
+      - to: redis
+        how: gets and gives everything through the two streams of its run
+      - to: anthropic
+        how: has the model that the agent uses
+
   webapi-client:
     status: built
     type: library
@@ -140,8 +183,8 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: built
-    change: "0006"
+    status: changing
+    change: "0010"
     type: web-app
     path: src/webui
     description: >-
@@ -156,6 +199,8 @@ components:
         how: has what the sites share from it
       - to: webapi-client
         how: calls the web API through it
+      - to: webapi
+        how: passes the stream of a run on to the browser
 
   shell:
     status: built
@@ -248,11 +293,22 @@ external:
 
   redis:
     type: message-broker
-    description: Runs locally with the rest. Nothing uses it before there are agent runs.
+    description: >-
+      Carries what the agents and the server say to each other, and keeps none of it for long.
 
   git:
     type: version-control
     description: Keeps the source of each app in a repository of its own, on the disk of the server.
+
+  docker:
+    type: containers
+    description: Runs each worker in a container of its own. Locally also Postgres and Redis.
+
+  anthropic:
+    type: model
+    description: >-
+      Has the model that agents use, on instances with a key for it. It gets what people ask for, and the files
+      that the agent reads.
 
   resend:
     type: email
