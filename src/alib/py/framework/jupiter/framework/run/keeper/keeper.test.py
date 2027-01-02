@@ -325,7 +325,7 @@ class HostOfThisProgram(SampleRunHost):
 
 
 async def test_what_a_worker_said_last_counts_also_if_it_is_gone(
-    world: SampleRunWorld, tmp_path: Path
+    world: SampleRunWorld, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """It says goodbye just before it is not there any more."""
 
@@ -342,18 +342,23 @@ async def test_what_a_worker_said_last_counts_also_if_it_is_gone(
             await self._bus.publish(run_ref_id, [leaves])
             return await super().is_there(run_ref_id, epoch)
 
+    # The last thing that is done for a worker that left.
+    is_over = asyncio.Event()
+    remove = world.bus.remove
+
+    async def remove_and_say_so(run_ref_id: EntityId) -> None:
+        await remove(run_ref_id)
+        is_over.set()
+
+    monkeypatch.setattr(world.bus, "remove", remove_and_say_so)
     host = HostOfOneThatLeaves(world.bus, tmp_path)
     host.loses_workers = True
     async with keeping(world, host):
         run_ref_id = await world.start_review()
-        await until(lambda: _left(world, run_ref_id))
+        await is_over.wait()
 
-    assert (await world.load_run(run_ref_id)).lost_worker_count == 0
-
-
-async def _left(world: SampleRunWorld, run_ref_id: EntityId) -> bool:
     run = await world.load_run(run_ref_id)
-    return run.epoch > 0 and not run.has_worker
+    assert (run.has_worker, run.lost_worker_count) == (False, 0)
 
 
 async def test_runs_wait_for_the_next_one_if_their_workers_stop_with_this_one(
