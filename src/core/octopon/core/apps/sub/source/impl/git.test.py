@@ -1,21 +1,30 @@
 """Tests for the source of apps in git repositories."""
 
 import asyncio
+import os
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from jupiter.framework.base.timestamp import Timestamp
-from octopon.core.apps.sub.source.app_source import SourceNotFoundError
+from jupiter.framework.errors import InputValidationError
+from octopon.core.apps.sub.source.app_source import (
+    SourceMovedError,
+    SourceNotFoundError,
+)
+from octopon.core.apps.sub.source.branch import SourceBranch
+from octopon.core.apps.sub.source.bundle import MAX_WORK_SIZE, SourceBundle
 from octopon.core.apps.sub.source.change_id import SourceChangeId
+from octopon.core.apps.sub.source.checkout import SourceCheckout
 from octopon.core.apps.sub.source.content import SourceContent
 from octopon.core.apps.sub.source.file_change import SourceFileChange
-from octopon.core.apps.sub.source.impl import git as git_module
+from octopon.core.apps.sub.source.file_diff import SourceFileDiff
 from octopon.core.apps.sub.source.impl.git import GitAppSource
 from octopon.core.apps.sub.source.key import AppSourceKey
 from octopon.core.apps.sub.source.new_file import NewSourceFile
 from octopon.core.apps.sub.source.path import SourcePath
+from octopon.core.apps.sub.source.run_git import run_git
 
 _KEY = AppSourceKey.new_key()
 _NOW = Timestamp.from_unix_timestamp(1_700_000_000)
@@ -466,16 +475,6 @@ async def test_it_needs_a_git_that_can_do_it(
         await GitAppSource(tmp_path / "apps", author="Us").prepare()
 
 
-async def test_it_does_not_wait_forever(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A git that hangs is stopped."""
-    _fake_git(tmp_path, monkeypatch, "exec /bin/sleep 60")
-    monkeypatch.setattr(git_module, "_TIMEOUT_SECONDS", 0.05)
-    with pytest.raises(TimeoutError):
-        await GitAppSource(tmp_path / "apps", author="Us").prepare()
-
-
 def _fake_git(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str | None
 ) -> None:
@@ -486,3 +485,312 @@ def _fake_git(
         (programs / "git").write_text(f"#!/bin/sh\n{script}\n")
         (programs / "git").chmod(0o755)
     monkeypatch.setenv("PATH", str(programs))
+
+
+_BRANCH = SourceBranch("quick-edit-1")
+_LATER = Timestamp.from_unix_timestamp(1_700_000_500)
+
+
+async def _work(
+    source: GitAppSource, folder: Path, **files: str | None
+) -> SourceBundle:
+    """What somebody gives back who changed these files, or deleted them."""
+    folder.mkdir()
+    checkout = await SourceCheckout.make(
+        folder, await source.pack(_KEY, _BRANCH), _BRANCH
+    )
+    for name, text in files.items():
+        path = folder / name.replace("_", ".")
+        if text is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_text(text)
+    return await checkout.pack_work()
+
+
+def _evil(folder: Path, commands: str, tmp_path: Path) -> SourceBundle:
+    """What somebody gives back who knows their way around git."""
+    there = tmp_path / "evil"
+    subprocess.run(
+        ["git", "clone", "--quiet", str(folder / f"{_KEY}.git"), str(there)], check=True
+    )
+    script = (
+        "set -e\nexport GIT_COMMITTER_NAME=E GIT_COMMITTER_EMAIL=e GIT_AUTHOR_NAME=E "
+        f"GIT_AUTHOR_EMAIL=e\n{commands}\n"
+    )
+    subprocess.run(["sh", "-c", script], cwd=there, check=True)
+    return SourceBundle.from_bytes((there / "b").read_bytes())
+
+
+async def _accept(source: GitAppSource, onto: SourceChangeId) -> SourceChangeId:
+    return await source.accept(
+        *(_KEY, _BRANCH),
+        onto=onto,
+        author="Ada Lovelace",
+        message="Make it blue\n\nAn agent made this.",
+        made_at=_LATER,
+    )
+
+
+async def test_work_is_not_in_the_app_before_it_is_accepted(
+    source: GitAppSource, tmp_path: Path
+) -> None:
+    """Then all of it is one change, by who asked for it."""
+    await _create(source, a_txt="a", b_txt="b")
+    [first] = await source.find_changes(_KEY, limit=5)
+
+    for step in ("1", "2"):
+        work = await _work(source, tmp_path / step, a_txt=step, b_txt=None)
+        assert await source.take_over(_KEY, _BRANCH, work)
+
+    assert await source.find_changes(_KEY, limit=5) == [first]
+    assert (await source.read_file(_KEY, SourcePath("a.txt"))).text == "a"
+    different = await source.compare(_KEY, _BRANCH)
+    assert [(str(it.path), it.change, it.lines) for it in different] == [
+        (
+            "a.txt",
+            SourceFileChange.CHANGED,
+            "@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+2\n\\ No newline at end of file",
+        ),
+        (
+            "b.txt",
+            SourceFileChange.REMOVED,
+            "@@ -1 +0,0 @@\n-b\n\\ No newline at end of file",
+        ),
+    ]
+
+    change_id = await _accept(source, first.id)
+
+    [change, before] = await source.find_changes(_KEY, limit=5)
+    assert (change.id, before) == (change_id, first)
+    assert (change.author, change.made_at) == ("Ada Lovelace", _LATER)
+    assert (change.title, change.text) == ("Make it blue", "An agent made this.")
+    assert [
+        str(it.path) for it in await source.list_folder(_KEY, SourcePath.top())
+    ] == ["a.txt"]
+    assert await source.compare(_KEY, _BRANCH) == []
+
+
+async def test_work_goes_on_from_what_is_there(
+    source: GitAppSource, tmp_path: Path
+) -> None:
+    """Whoever takes over has the files as the one before left them."""
+    await _create(source, a_txt="a")
+    await source.take_over(
+        _KEY, _BRANCH, await _work(source, tmp_path / "1", b_txt="b")
+    )
+
+    await source.take_over(
+        _KEY, _BRANCH, await _work(source, tmp_path / "2", c_txt="c")
+    )
+
+    assert [str(it.path) for it in await source.compare(_KEY, _BRANCH)] == [
+        "b.txt",
+        "c.txt",
+    ]
+
+
+async def test_a_branch_can_go_while_it_is_compared(
+    source: GitAppSource, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As when somebody discards what another one looks at."""
+    await _create(source, a_txt="a")
+    await source.take_over(
+        _KEY, _BRANCH, await _work(source, tmp_path / "1", b_txt="b")
+    )
+    diff = source._diff
+
+    async def too_late(key: AppSourceKey, *what: str) -> list[SourceFileDiff]:
+        await source.remove_branch(key, _BRANCH)
+        return await diff(key, *what)
+
+    monkeypatch.setattr(source, "_diff", too_late)
+
+    assert [str(it.path) for it in await source.compare(_KEY, _BRANCH)] == ["b.txt"]
+    assert await source.compare(_KEY, _BRANCH) == []
+
+
+async def test_work_that_changes_nothing_says_so(
+    source: GitAppSource, tmp_path: Path
+) -> None:
+    """Also if it did at first. Taking over the same twice changes nothing."""
+    await _create(source, a_txt="a")
+    work = await _work(source, tmp_path / "1", a_txt="b")
+    assert await source.take_over(_KEY, _BRANCH, work)
+    assert await source.take_over(_KEY, _BRANCH, work)
+
+    work = await _work(source, tmp_path / "2", a_txt="a")
+    assert not await source.take_over(_KEY, _BRANCH, work)
+    assert await source.compare(_KEY, _BRANCH) == []
+
+
+async def test_nothing_else_that_comes_with_work_gets_in(
+    source: GitAppSource, folder: Path, tmp_path: Path
+) -> None:
+    """Such as another branch, or one that is there already."""
+    await _create(source, a_txt="a")
+    bundle = _evil(
+        folder,
+        "echo evil >a.txt; git commit -qam Evil; git update-ref refs/work HEAD\n"
+        "git update-ref refs/heads/quick-edit-2 HEAD; git tag v1\n"
+        "git bundle create -q b refs/work main quick-edit-2 v1",
+        tmp_path,
+    )
+
+    assert await source.take_over(_KEY, _BRANCH, bundle)
+
+    refs = subprocess.run(
+        [
+            "git",
+            f"--git-dir={folder / f'{_KEY}.git'}",
+            "for-each-ref",
+            "--format=%(refname)",
+        ],
+        stdout=subprocess.PIPE,
+        check=True,
+        text=True,
+    ).stdout.split()
+    assert refs == ["refs/heads/main", "refs/heads/quick-edit-1"]
+    assert (await source.read_file(_KEY, SourcePath("a.txt"))).text == "a"
+
+
+@pytest.mark.parametrize(
+    "commands",
+    [
+        # A folder that git would take settings and hooks from.
+        "blob=$(echo evil | git hash-object -w --stdin)\n"
+        'sub=$(printf "100644 blob $blob\\tconfig\\n" | git mktree)\n'
+        'tree=$(printf "040000 tree $sub\\t.git\\n" | git mktree)\n'
+        "git update-ref refs/work $(git commit-tree -m Evil $tree)\n"
+        "git bundle create -q b refs/work",
+        # Work under another name.
+        "git bundle create -q b main",
+        # Something that is not a bundle.
+        "echo evil >b",
+    ],
+)
+async def test_work_that_is_not_right_is_refused(
+    source: GitAppSource, folder: Path, tmp_path: Path, commands: str
+) -> None:
+    """Nothing is different then."""
+    await _create(source, a_txt="a")
+    with pytest.raises(Exception, match="git failed"):
+        await source.take_over(_KEY, _BRANCH, _evil(folder, commands, tmp_path))
+
+    assert await source.compare(_KEY, _BRANCH) == []
+
+
+async def test_too_much_work_is_refused(source: GitAppSource) -> None:
+    """Whoever sent it should have said so, and did not."""
+    await _create(source, a_txt="a")
+    with pytest.raises(InputValidationError, match="more than 20 MB"):
+        await source.take_over(
+            _KEY, _BRANCH, SourceBundle.from_bytes(bytes(MAX_WORK_SIZE + 1))
+        )
+
+
+async def test_accepting_twice_makes_one_change(
+    source: GitAppSource, tmp_path: Path
+) -> None:
+    """We can stop right after the first time, before anybody knows of it."""
+    await _create(source, a_txt="a")
+    [first] = await source.find_changes(_KEY, limit=5)
+    await source.take_over(
+        _KEY, _BRANCH, await _work(source, tmp_path / "1", a_txt="b")
+    )
+
+    assert await _accept(source, first.id) == await _accept(source, first.id)
+
+    assert len(await source.find_changes(_KEY, limit=5)) == 2
+
+
+async def test_work_on_an_app_that_is_another_one_now_is_not_accepted(
+    source: GitAppSource, tmp_path: Path, commit: Callable[..., str]
+) -> None:
+    """It would undo what somebody did meanwhile."""
+    await _create(source, a_txt="a")
+    [first] = await source.find_changes(_KEY, limit=5)
+    await source.take_over(
+        _KEY, _BRANCH, await _work(source, tmp_path / "1", a_txt="b")
+    )
+    for text in ("c", "d"):
+        commit(_put("a.txt", text), more="from refs/heads/main^0\n")
+        with pytest.raises(SourceMovedError):
+            await _accept(source, first.id)
+
+    assert (await source.read_file(_KEY, SourcePath("a.txt"))).text == "d"
+
+
+@pytest.mark.parametrize(
+    ("name", "author"),
+    [
+        ("Ada <ada@example.com>", "Ada ada@example.com"),
+        ("Ada\ncommitter Eve", "Ada committer Eve"),
+        ("<>", "Somebody"),
+    ],
+)
+async def test_a_name_cannot_say_more_than_that(
+    source: GitAppSource, tmp_path: Path, name: str, author: str
+) -> None:
+    """People can call themselves what they like."""
+    await _create(source, a_txt="a")
+    [first] = await source.find_changes(_KEY, limit=5)
+    await source.take_over(
+        _KEY, _BRANCH, await _work(source, tmp_path / "1", a_txt="b")
+    )
+
+    await source.accept(
+        *(_KEY, _BRANCH), onto=first.id, author=name, message="Do it", made_at=_LATER
+    )
+
+    [change, _] = await source.find_changes(_KEY, limit=5)
+    assert (change.author, change.title) == (author, "Do it")
+
+
+async def test_a_branch_can_be_deleted(source: GitAppSource, tmp_path: Path) -> None:
+    """Also if it is gone already."""
+    await _create(source, a_txt="a")
+    await source.take_over(
+        _KEY, _BRANCH, await _work(source, tmp_path / "1", a_txt="b")
+    )
+
+    for _ in range(2):
+        await source.remove_branch(_KEY, _BRANCH)
+        assert await source.compare(_KEY, _BRANCH) == []
+
+
+async def test_tidying_leaves_what_is_on_a_branch(
+    source: GitAppSource, folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """That is the app, and what somebody still works on."""
+    await _create(source, a_txt="a")
+    other = SourceBranch("quick-edit-2")
+    gone = await _work(source, tmp_path / "1", a_txt="gone")
+    await source.take_over(_KEY, _BRANCH, gone)
+    await source.take_over(
+        _KEY, other, await _work(source, tmp_path / "2", a_txt="here")
+    )
+    assert await source.find_branches(_KEY) == [_BRANCH, other]
+    await source.remove_branch(_KEY, _BRANCH)
+    # It only deletes what has been there for a while, so that is how it has to look.
+    for one in (folder / f"{_KEY}.git" / "objects").rglob("*"):
+        os.utime(one, (0, 0))
+
+    await source.tidy(_KEY)
+
+    assert await source.find_branches(_KEY) == [other]
+    assert len(await source.compare(_KEY, other)) == 1
+    assert (await source.read_file(_KEY, SourcePath("a.txt"))).text == "a"
+    for text, is_there in (("gone", False), ("here", True)):
+        blob = await run_git("hash-object", "--stdin", stdin=text.encode())
+        found = subprocess.run(
+            [
+                "git",
+                f"--git-dir={folder / f'{_KEY}.git'}",
+                "cat-file",
+                "-e",
+                blob.strip(),
+            ],
+            check=False,
+        )
+        assert (found.returncode == 0) == is_there

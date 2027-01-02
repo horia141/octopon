@@ -123,11 +123,12 @@ components:
 
   webapi-finish-apps:
     status: built
-    change: "0009"
+    change: "0010"
     type: job
     path: src/webapi/finish-apps-do-all
     description: >-
-      Makes the source of apps where that failed, and stops. It is started every hour.
+      Makes the source of apps where that failed, puts accepted quick edits in their apps where that
+      failed, and stops. It is started every hour.
     tech:
       language: python
     connections:

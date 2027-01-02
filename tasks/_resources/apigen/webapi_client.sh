@@ -14,7 +14,7 @@ trap 'rm -rf "$work"' EXIT
 # What only some instances have is in it too, and so everything is on. The key is only for this.
 WEB_PUSH_PRIVATE_KEY="$(bash tasks/generate-web-push-key.sh | cut -d= -f2)"
 export WEB_PUSH_PRIVATE_KEY
-UNIVERSE=dev ENV=local INSTANCE=apigen NOTIFICATIONS=push \
+UNIVERSE=dev ENV=local INSTANCE=apigen NOTIFICATIONS=push AGENT=pretend \
   python -m octopon.webapi.main --only-describe "$work/openapi.json"
 
 pnpm exec openapi \

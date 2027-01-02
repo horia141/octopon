@@ -1,11 +1,14 @@
 """Tests for a use case that an agent works for."""
 
+from pathlib import Path
+from unittest.mock import Mock
+
 import pytest
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.mutation_inovcation.invocation_record import (
     MutationInvocationResult,
 )
-from jupiter.framework.run.agent_use_case import find_agent_use_cases
+from jupiter.framework.run.agent_use_case import AgentUseCase, find_agent_use_cases
 from jupiter.framework.run.command import RunCommand
 from jupiter.framework.run.command_kind import RunCommandKind
 from jupiter.framework.run.run import Run
@@ -71,3 +74,13 @@ def test_they_are_found_by_name() -> None:
     found = find_agent_use_cases(sample_run_world)
 
     assert found == {"ReviewBookUseCase": ReviewBookUseCase}
+
+
+async def test_it_need_not_have_anything_for_a_worker(tmp_path: Path) -> None:
+    """Then that gets the brief, and starts in an empty folder."""
+    brief = ReviewBookBrief(book_ref_id=EntityId("5"), wish="be kind")
+
+    assert await AgentUseCase.equip(Mock(), brief) is brief
+    await AgentUseCase.set_up(brief, tmp_path)
+
+    assert list(tmp_path.iterdir()) == []

@@ -19,6 +19,8 @@ class OctoponWebApiProperties(ServiceProperties):
     redis_url: str
     alembic_ini_path: Path
     alembic_migrations_path: Path
+    # The folder with the sources of apps.
+    app_sources_path: Path
     # The folder with what happened in runs.
     runs_path: Path
     # How many agents work at once.
@@ -38,6 +40,7 @@ def build_web_api_properties() -> OctoponWebApiProperties:
     redis_url = cast(str, os.getenv("REDIS_URL"))
     alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
     alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
+    app_sources_path = Path(cast(str, os.getenv("APP_SOURCES_PATH")))
     runs_path = Path(cast(str, os.getenv("RUNS_PATH")))
     most_runs_at_once = int(cast(str, os.getenv("MOST_RUNS_AT_ONCE")))
 
@@ -47,7 +50,9 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         alembic_migrations_path = find_up_the_dir_tree(
             Path(__file__).parent, alembic_migrations_path
         )
-    # It is made with the first file, so it may not be there yet.
+    # They are made by who needs them first, so they may not be there yet.
+    if not app_sources_path.is_absolute():
+        app_sources_path = (service_config_path.parent / app_sources_path).resolve()
     if not runs_path.is_absolute():
         runs_path = (service_config_path.parent / runs_path).resolve()
 
@@ -56,6 +61,7 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         redis_url=redis_url,
         alembic_ini_path=alembic_ini_path,
         alembic_migrations_path=alembic_migrations_path,
+        app_sources_path=app_sources_path,
         runs_path=runs_path,
         most_runs_at_once=most_runs_at_once,
     )

@@ -77,8 +77,8 @@ class AgentUseCase(
 
     Executing it only starts a run, and a worker does the rest. So its parts run in different
     places. The server executes it, which is `prepare`. The others are static, as the
-    programs that they run in do not execute it: `apply` is where the runs are looked after,
-    and the rest next to the agent, without any of the ports.
+    programs that they run in do not execute it: `equip` and `apply` are where the runs are
+    looked after, and the rest next to the agent, without any of the ports.
     """
 
     async def _perform_mutation(
@@ -140,6 +140,19 @@ class AgentUseCase(
         run_ref_id: EntityId,
     ) -> _BriefT:
         """Check that this can be done, and work out what the agent gets."""
+
+    @staticmethod
+    async def equip(ports: _PortsT, brief: _BriefT) -> _BriefT:
+        """The brief as a worker gets it, each time that one starts.
+
+        It can have what is too much to keep with the run, or what changes while it goes on,
+        such as the files to work on.
+        """
+        return brief
+
+    @staticmethod
+    async def set_up(brief: _BriefT, folder: Path) -> None:
+        """Put what the agent works on in its folder. This runs next to the agent."""
 
     @staticmethod
     @abc.abstractmethod

@@ -64,3 +64,9 @@ class PostgresRunLeaseRepository(PostgresRepository, RunLeaseRepository):
             .where(self._table.c.run_ref_id == run_ref_id.as_int())
             .where(self._table.c.keeper == keeper)
         )
+
+    async def remove(self, run_ref_id: EntityId) -> None:
+        """Forget who looked after a run, whoever that was."""
+        await self._connection.execute(
+            delete(self._table).where(self._table.c.run_ref_id == run_ref_id.as_int())
+        )

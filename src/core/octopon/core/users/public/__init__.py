@@ -1,5 +1,6 @@
 """What the other modules may use of users. The rest of it is its own."""
 
+from octopon.core.users.name import UserName
 from octopon.core.users.root import User
 from octopon.core.users.sub.device.device_id import DeviceId
 from octopon.core.users.sub.device.service.load_current import (
@@ -20,4 +21,5 @@ __all__ = [
     "OrganisationRole",
     "RemoveUnseenDevicesService",
     "User",
+    "UserName",
 ]

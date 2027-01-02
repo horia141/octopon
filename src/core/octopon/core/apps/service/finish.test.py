@@ -4,6 +4,7 @@ import asyncio
 import dataclasses
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from octopon.core.apps.name import AppName
 from octopon.core.apps.root import App
 from octopon.core.apps.service.finish import FinishAppService
 from octopon.core.apps.status import AppStatus
+from octopon.core.apps.sub.source.impl import git as git_module
 from octopon.core.apps.sub.source.impl.git import GitAppSource
 from octopon.core.apps.sub.source.path import SourcePath
 from octopon.core.apps.sub.template.name import AppTemplateName
@@ -73,7 +75,7 @@ def _service(world: World, templates: AppTemplates) -> FinishAppService:
 
 
 def _stop_before(
-    monkeypatch: pytest.MonkeyPatch, owner: type, method: str, call: int
+    monkeypatch: pytest.MonkeyPatch, owner: type | ModuleType, method: str, call: int
 ) -> None:
     """Have the server stop right before this call of it."""
     real: Callable[..., Awaitable[Any]] = getattr(owner, method)
@@ -86,11 +88,7 @@ def _stop_before(
             raise _StoppedError
         return await real(*args, **kwargs)
 
-    # Git is run without the object, so it is replaced as such.
-    static = isinstance(vars(owner)[method], staticmethod)
-    monkeypatch.setattr(
-        owner, method, staticmethod(maybe_stop) if static else maybe_stop
-    )
+    monkeypatch.setattr(owner, method, maybe_stop)
 
 
 @pytest.mark.parametrize(
@@ -98,8 +96,8 @@ def _stop_before(
     [
         (GitAppSource, "create", 1),
         # While git makes the repository, and while it puts the files in.
-        (GitAppSource, "_run", 1),
-        (GitAppSource, "_run", 2),
+        (git_module, "run_git", 1),
+        (git_module, "run_git", 2),
         (GitAppSource, "_remove_unfinished", 1),
         (FinishAppService, "_mark_ready", 1),
     ],
@@ -108,7 +106,7 @@ async def test_we_can_be_stopped_at_any_moment(
     world: World,
     templates: Callable[[str], AppTemplates],
     monkeypatch: pytest.MonkeyPatch,
-    owner: type,
+    owner: type | ModuleType,
     method: str,
     call: int,
 ) -> None:

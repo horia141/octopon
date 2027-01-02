@@ -62,3 +62,18 @@ async def test_the_last_event_is_that_of_the_last_worker(
 
         assert await segments.find_last(run_ref_id) == RunEventId(2, 1)
         assert await segments.find_last(other.ref_id) is None
+
+
+async def test_those_of_one_run_can_be_forgotten(
+    postgres_sample_world: PostgresSampleWorld, run_ref_id: EntityId
+) -> None:
+    """Those of the others stay."""
+    async with postgres_sample_world.uow() as uow:
+        other = await uow.get_for(Run).create(Run.new_run(sample_ctx(), "Review", 2.0))
+        segments = uow.get(RunSegmentRepository)
+        await segments.add(other.ref_id, SEGMENTS[0])
+
+        await segments.remove_all(run_ref_id)
+
+        assert await segments.find_after(run_ref_id, None) == []
+        assert await segments.find_after(other.ref_id, None) == [SEGMENTS[0]]

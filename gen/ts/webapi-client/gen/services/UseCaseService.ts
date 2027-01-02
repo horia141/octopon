@@ -4,8 +4,11 @@
 /* eslint-disable */
 import type { AcceptInviteArgs } from '../models/AcceptInviteArgs';
 import type { AcceptInviteResult } from '../models/AcceptInviteResult';
+import type { AcceptQuickEditArgs } from '../models/AcceptQuickEditArgs';
+import type { AcceptQuickEditResult } from '../models/AcceptQuickEditResult';
 import type { AddLocalAuthArgs } from '../models/AddLocalAuthArgs';
 import type { AddLocalAuthResult } from '../models/AddLocalAuthResult';
+import type { AnswerQuickEditArgs } from '../models/AnswerQuickEditArgs';
 import type { ArchiveAppArgs } from '../models/ArchiveAppArgs';
 import type { ChangeMemberRoleArgs } from '../models/ChangeMemberRoleArgs';
 import type { ChangePasswordArgs } from '../models/ChangePasswordArgs';
@@ -21,6 +24,7 @@ import type { CreateInviteArgs } from '../models/CreateInviteArgs';
 import type { CreateInviteResult } from '../models/CreateInviteResult';
 import type { CreateOrganisationArgs } from '../models/CreateOrganisationArgs';
 import type { CreateOrganisationResult } from '../models/CreateOrganisationResult';
+import type { DiscardQuickEditArgs } from '../models/DiscardQuickEditArgs';
 import type { DisconnectNotificationsArgs } from '../models/DisconnectNotificationsArgs';
 import type { FindAppChangesArgs } from '../models/FindAppChangesArgs';
 import type { FindAppChangesResult } from '../models/FindAppChangesResult';
@@ -38,7 +42,12 @@ import type { FindMembersArgs } from '../models/FindMembersArgs';
 import type { FindMembersResult } from '../models/FindMembersResult';
 import type { FindOrganisationsArgs } from '../models/FindOrganisationsArgs';
 import type { FindOrganisationsResult } from '../models/FindOrganisationsResult';
+import type { FindQuickEditsArgs } from '../models/FindQuickEditsArgs';
+import type { FindQuickEditsResult } from '../models/FindQuickEditsResult';
 import type { FinishAppArgs } from '../models/FinishAppArgs';
+import type { FollowQuickEditArgs } from '../models/FollowQuickEditArgs';
+import type { FollowQuickEditResult } from '../models/FollowQuickEditResult';
+import type { GoOnWithQuickEditArgs } from '../models/GoOnWithQuickEditArgs';
 import type { InitCreateUserLocalArgs } from '../models/InitCreateUserLocalArgs';
 import type { InitCreateUserLocalResult } from '../models/InitCreateUserLocalResult';
 import type { InitCreateUserOrLoginAppleArgs } from '../models/InitCreateUserOrLoginAppleArgs';
@@ -68,6 +77,12 @@ import type { LoadNotificationsArgs } from '../models/LoadNotificationsArgs';
 import type { LoadNotificationsResult } from '../models/LoadNotificationsResult';
 import type { LoadOrganisationArgs } from '../models/LoadOrganisationArgs';
 import type { LoadOrganisationResult } from '../models/LoadOrganisationResult';
+import type { LoadQuickEditArgs } from '../models/LoadQuickEditArgs';
+import type { LoadQuickEditDiffArgs } from '../models/LoadQuickEditDiffArgs';
+import type { LoadQuickEditDiffResult } from '../models/LoadQuickEditDiffResult';
+import type { LoadQuickEditOutputArgs } from '../models/LoadQuickEditOutputArgs';
+import type { LoadQuickEditOutputResult } from '../models/LoadQuickEditOutputResult';
+import type { LoadQuickEditResult } from '../models/LoadQuickEditResult';
 import type { LoadTopLevelInfoArgs } from '../models/LoadTopLevelInfoArgs';
 import type { LoadTopLevelInfoResult } from '../models/LoadTopLevelInfoResult';
 import type { LoadUserArgs } from '../models/LoadUserArgs';
@@ -88,12 +103,16 @@ import type { ResetPasswordArgs } from '../models/ResetPasswordArgs';
 import type { ResetPasswordResult } from '../models/ResetPasswordResult';
 import type { RestoreAppArgs } from '../models/RestoreAppArgs';
 import type { RevokeInviteArgs } from '../models/RevokeInviteArgs';
+import type { RunStartedResult } from '../models/RunStartedResult';
+import type { SayToQuickEditArgs } from '../models/SayToQuickEditArgs';
 import type { SendTestNotificationArgs } from '../models/SendTestNotificationArgs';
 import type { SendTestNotificationResult } from '../models/SendTestNotificationResult';
 import type { StartAppleSignInArgs } from '../models/StartAppleSignInArgs';
 import type { StartAppleSignInResult } from '../models/StartAppleSignInResult';
 import type { StartGoogleSignInArgs } from '../models/StartGoogleSignInArgs';
 import type { StartGoogleSignInResult } from '../models/StartGoogleSignInResult';
+import type { StartQuickEditArgs } from '../models/StartQuickEditArgs';
+import type { StopQuickEditArgs } from '../models/StopQuickEditArgs';
 import type { SwitchDeviceNotificationsArgs } from '../models/SwitchDeviceNotificationsArgs';
 import type { TurnOnNotificationsArgs } from '../models/TurnOnNotificationsArgs';
 import type { UnlinkAuthMethodArgs } from '../models/UnlinkAuthMethodArgs';
@@ -455,6 +474,342 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/update-app',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Make a quick edit one change of its app, after which it is over.
+     * @param requestBody The input data
+     * @returns AcceptQuickEditResult Successful response
+     * @throws ApiError
+     */
+    public acceptQuickEdit(
+        requestBody?: AcceptQuickEditArgs,
+    ): CancelablePromise<AcceptQuickEditResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/accept-quick-edit',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Answer what the agent asked.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public answerQuickEdit(
+        requestBody?: AnswerQuickEditArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/answer-quick-edit',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Delete the files of a quick edit, after which it is over. What was said in it stays.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public discardQuickEdit(
+        requestBody?: DiscardQuickEditArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/discard-quick-edit',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Find the quick edits of an app, archived or not.
+     * @param requestBody The input data
+     * @returns FindQuickEditsResult Successful response
+     * @throws ApiError
+     */
+    public findQuickEdits(
+        requestBody?: FindQuickEditsArgs,
+    ): CancelablePromise<FindQuickEditsResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/find-quick-edits',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Follow what is said and done in a quick edit, for a minute or until it is over.
+     * @param requestBody The input data
+     * @returns FollowQuickEditResult Successful response
+     * @throws ApiError
+     */
+    public followQuickEdit(
+        requestBody?: FollowQuickEditArgs,
+    ): CancelablePromise<FollowQuickEditResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/follow-quick-edit',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Let a quick edit that reached its limit cost as much again.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public goOnWithQuickEdit(
+        requestBody?: GoOnWithQuickEditArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/go-on-with-quick-edit',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load how far a quick edit is. What is said in it comes from following it.
+     * @param requestBody The input data
+     * @returns LoadQuickEditResult Successful response
+     * @throws ApiError
+     */
+    public loadQuickEdit(
+        requestBody?: LoadQuickEditArgs,
+    ): CancelablePromise<LoadQuickEditResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-quick-edit',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load what is different from the app, as far as the agent finished.
+     * @param requestBody The input data
+     * @returns LoadQuickEditDiffResult Successful response
+     * @throws ApiError
+     */
+    public loadQuickEditDiff(
+        requestBody?: LoadQuickEditDiffArgs,
+    ): CancelablePromise<LoadQuickEditDiffResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-quick-edit-diff',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load all of something long, of which the conversation has only the start.
+     * @param requestBody The input data
+     * @returns LoadQuickEditOutputResult Successful response
+     * @throws ApiError
+     */
+    public loadQuickEditOutput(
+        requestBody?: LoadQuickEditOutputArgs,
+    ): CancelablePromise<LoadQuickEditOutputResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-quick-edit-output',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Tell the agent something, while it works or to have it go on.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public sayToQuickEdit(
+        requestBody?: SayToQuickEditArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/say-to-quick-edit',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Have an agent change an app, which goes on until a member accepts or discards it.
+     * @param requestBody The input data
+     * @returns RunStartedResult Successful response
+     * @throws ApiError
+     */
+    public startQuickEdit(
+        requestBody?: StartQuickEditArgs,
+    ): CancelablePromise<RunStartedResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/start-quick-edit',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Stop the agent, which loses nothing of what it did. It can be told how to go on.
+     * @param requestBody The input data
+     * @returns any Successful response / Empty body
+     * @throws ApiError
+     */
+    public stopQuickEdit(
+        requestBody?: StopQuickEditArgs,
+    ): CancelablePromise<any> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/stop-quick-edit',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

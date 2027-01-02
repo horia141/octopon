@@ -63,3 +63,16 @@ async def test_it_can_be_given_back_by_who_has_it(
     async with postgres_sample_world.uow() as uow:
         await uow.get(RunLeaseRepository).give_back(run_ref_id, "a")
     assert await take(postgres_sample_world, run_ref_id, "b")
+
+
+async def test_it_can_be_forgotten_whoever_has_it(
+    postgres_sample_world: PostgresSampleWorld,
+) -> None:
+    """As when the run is deleted."""
+    run_ref_id = await new_run(postgres_sample_world)
+    await take(postgres_sample_world, run_ref_id, "a")
+
+    async with postgres_sample_world.uow() as uow:
+        await uow.get(RunLeaseRepository).remove(run_ref_id)
+
+    assert await take(postgres_sample_world, run_ref_id, "b")

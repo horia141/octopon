@@ -63,6 +63,7 @@ from octopon.core.app import (
 from octopon.core.apps.sub.source.app_source import AppSource
 from octopon.core.apps.sub.template.templates import AppTemplates
 from octopon.core.backend_blend import (
+    OctoponAgentBackend,
     OctoponAuthProvider,
     OctoponEmailVerificationStrategy,
     OctoponNotificationsBackend,
@@ -152,6 +153,8 @@ class OctoponGlobalProperties(GlobalProperties):
     auth_provider: OctoponAuthProvider
     email_verification_strategy: OctoponEmailVerificationStrategy
     notifications_backend: OctoponNotificationsBackend
+    agent_backend: OctoponAgentBackend
+    quick_edit_cost_limit_usd: float
 
     def allows(
         self, only_for: list[EnumValue] | None, excluded: list[EnumValue] | None
@@ -165,6 +168,8 @@ class OctoponGlobalProperties(GlobalProperties):
             return self.env
         if isinstance(filter_val, OctoponNotificationsBackend):
             return self.notifications_backend
+        if isinstance(filter_val, OctoponAgentBackend):
+            return self.agent_backend
         raise Exception(f"Invalid filter type: {type(filter_val)}")
 
 
@@ -216,6 +221,8 @@ def build_global_properties() -> OctoponGlobalProperties:
     notifications_backend = OctoponNotificationsBackend(
         cast(str, os.getenv("NOTIFICATIONS"))
     )
+    agent_backend = OctoponAgentBackend(cast(str, os.getenv("AGENT")))
+    quick_edit_cost_limit_usd = float(cast(str, os.getenv("QUICK_EDIT_COST_LIMIT_USD")))
 
     return OctoponGlobalProperties(
         public_name=public_name,
@@ -227,6 +234,8 @@ def build_global_properties() -> OctoponGlobalProperties:
         auth_provider=auth_provider,
         email_verification_strategy=email_verification_strategy,
         notifications_backend=notifications_backend,
+        agent_backend=agent_backend,
+        quick_edit_cost_limit_usd=quick_edit_cost_limit_usd,
     )
 
 

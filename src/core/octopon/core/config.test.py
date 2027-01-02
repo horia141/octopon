@@ -47,6 +47,7 @@ from octopon.core.app import (
     AppVersion,
 )
 from octopon.core.backend_blend import (
+    OctoponAgentBackend,
     OctoponAuthProvider,
     OctoponEmailVerificationStrategy,
     OctoponNotificationsBackend,
@@ -188,6 +189,8 @@ def code(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             "AUTH_PROVIDER",
             "EMAIL_VERIFICATION_STRATEGY",
             "NOTIFICATIONS",
+            "AGENT",
+            "QUICK_EDIT_COST_LIMIT_USD",
             "OWN",
             "KEY",
         ),
@@ -197,6 +200,7 @@ def code(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         'PUBLIC_NAME=ThoughtForge\nDESCRIPTION="A tool"\nUNIVERSE=dev\n'
         "ENV=local\nINSTANCE=TO-FILL\nVERSION=1.2.3\nAUTH_PROVIDER=local\n"
         "EMAIL_VERIFICATION_STRATEGY=verify\nNOTIFICATIONS=push\n"
+        "AGENT=pretend\nQUICK_EDIT_COST_LIMIT_USD=2.5\n"
     )
     folder = tmp_path / "program/code"
     folder.mkdir(parents=True)
@@ -217,6 +221,8 @@ def test_the_global_properties_are_what_the_config_says(code: Path) -> None:
         auth_provider=OctoponAuthProvider.LOCAL,
         email_verification_strategy=OctoponEmailVerificationStrategy.VERIFY,
         notifications_backend=OctoponNotificationsBackend.PUSH,
+        agent_backend=OctoponAgentBackend.PRETEND,
+        quick_edit_cost_limit_usd=2.5,
     )
 
 

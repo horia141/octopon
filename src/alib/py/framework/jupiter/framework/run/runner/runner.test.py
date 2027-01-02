@@ -78,9 +78,10 @@ class Server:
         epoch: int = 1,
         session_id: str | None = None,
         wish: str = "be kind",
+        called: str | None = None,
     ) -> None:
         """Give the run to a worker."""
-        brief = ReviewBookBrief(book_ref_id=EntityId("5"), wish=wish)
+        brief = ReviewBookBrief(book_ref_id=EntityId("5"), wish=wish, called=called)
         await self.bus.tell_worker(
             self.run_ref_id,
             RunInput(
@@ -578,3 +579,32 @@ async def test_it_leaves_also_without_a_bus(
             await asyncio.wait_for(task, 5)
 
     assert "Could not say goodbye to run 1" in caplog.text
+
+
+async def test_it_sets_up_what_the_agent_works_on(
+    server: Server, tmp_path: Path
+) -> None:
+    """Before that starts."""
+    await server.start(command(1, START), called="Emma")
+    async with worker(server, tmp_path):
+        ended = await server.turn_ended()
+
+    assert "The book is called Emma. " in result_of(ended)
+
+
+async def test_it_says_so_if_it_cannot_set_that_up(
+    server: Server, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another worker could not either."""
+
+    async def no_room(*_: object) -> None:
+        raise OSError("No space left")
+
+    monkeypatch.setattr(ReviewBookUseCase, "set_up", no_room)
+    await server.start(command(1, START))
+    async with worker(server, tmp_path):
+        ended = await server.turn_ended()
+
+    assert ended.outcome.end == AgentTurnEnd.FAILED
+    assert ended.outcome.problem == "No space left"
+    assert server.became() == [(1, RunCommandStatus.DROPPED)]

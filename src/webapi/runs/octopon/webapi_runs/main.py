@@ -4,6 +4,7 @@
 
 import asyncio
 import logging
+import os
 import signal
 import sys
 
@@ -29,6 +30,7 @@ from jupiter.framework.storage.postgres.storage_engine import (
 from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import TimeProvider
 from octopon.core.app import AppComponent
+from octopon.core.apps.sub.source.impl.git import GitAppSource
 from octopon.core.config import (
     OctoponComponentProperties,
     OctoponPorts,
@@ -82,6 +84,11 @@ async def main() -> None:
     email_sender = NoOpEmailSender(env=global_properties.env)
     notification_sender = NoOpNotificationSender()
 
+    app_source = GitAppSource(
+        service_properties.app_sources_path, author=global_properties.public_name
+    )
+    await app_source.prepare()
+
     redis = Redis.from_url(service_properties.redis_url)
     run_bus = RedisRunBus(realm_codec_registry, redis)
     object_store = FolderObjectStore(service_properties.runs_path)
@@ -91,6 +98,7 @@ async def main() -> None:
         database_check=database_check,
         email_sender=email_sender,
         notification_sender=notification_sender,
+        app_source=app_source,
         run_bus=run_bus,
         object_store=object_store,
     )
@@ -99,10 +107,13 @@ async def main() -> None:
     # It gets only what it needs, as the agent can read all of it.
     run_host = ProcessRunHost(
         [sys.executable, "-m", "octopon.agent_worker.main"],
-        {"REDIS_URL": service_properties.redis_url},
+        # The path is where its git is.
+        {"REDIS_URL": service_properties.redis_url, "PATH": os.environ["PATH"]},
     )
     run_keeper = RunKeeper(
         ports,
+        realm_codec_registry,
+        agent_use_cases,
         RecordRunService(
             ports, realm_codec_registry, agent_use_cases, invocation_recorder
         ),
@@ -120,6 +131,7 @@ async def main() -> None:
     rich_print(f"  Universe: {global_properties.universe}")
     rich_print(f"  Environment: {global_properties.env}")
     rich_print(f"  Instance: {global_properties.instance}")
+    rich_print(f"  Agent: {global_properties.agent_backend}")
     rich_print(f"  Most Runs At Once: {service_properties.most_runs_at_once}")
     rich_print(f"  Agent Use Cases: {', '.join(agent_use_cases) or 'none'}")
     rich_print("-" * 80)
@@ -134,6 +146,7 @@ async def main() -> None:
     rich_print(f"  Database Check: {database_check.__class__.__name__}")
     rich_print(f"  Email Sender: {email_sender.__class__.__name__}")
     rich_print(f"  Notification Sender: {notification_sender.__class__.__name__}")
+    rich_print(f"  App Source: {app_source.__class__.__name__}")
     rich_print(f"  Run Bus: {run_bus.__class__.__name__}")
     rich_print(f"  Object Store: {object_store.__class__.__name__}")
     rich_print(f"  Run Host: {run_host.__class__.__name__}")

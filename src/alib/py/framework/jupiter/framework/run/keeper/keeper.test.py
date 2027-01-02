@@ -14,6 +14,7 @@ from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.run.agent.impl.pretend import PretendAgent
 from jupiter.framework.run.agent.said import AgentSaid
 from jupiter.framework.run.agent.writing import AgentWriting
+from jupiter.framework.run.agent_use_case import find_agent_use_cases
 from jupiter.framework.run.bus.bus import RunBusError
 from jupiter.framework.run.bus.impl.in_memory import InMemoryRunBus
 from jupiter.framework.run.command_kind import RunCommandKind
@@ -28,7 +29,9 @@ from jupiter.framework.run.message.worker_sign import RunWorkerSign
 from jupiter.framework.run.run import Run
 from jupiter.framework.run.service.follow import FollowRunService
 from jupiter.framework.run.status import RunStatus
+from jupiter.framework.testing import sample_run_world
 from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
+from jupiter.framework.testing.sample.book import Book
 from jupiter.framework.testing.sample_context import (
     SampleComponentProperties,
     sample_ctx,
@@ -83,6 +86,8 @@ async def keeping(
     """Look after all runs during the block. It is not done by itself."""
     keeper = RunKeeper(
         world.ports,
+        run_codecs(),
+        find_agent_use_cases(sample_run_world),
         world.record_run(),
         host,
         CronRunTimeProvider(),
@@ -178,8 +183,9 @@ async def test_a_run_goes_on_with_a_new_worker(
 async def test_a_question_can_be_answered(
     world: SampleRunWorld, host: SampleRunHost
 ) -> None:
-    """The run says that there is one."""
-    async with keeping(world, host):
+    """The run says that there is one. The worker waits long enough for this to be slow."""
+    patient = SampleRunHost(world.bus, host.folder, replace(QUICK_WORKER, idle=60))
+    async with keeping(world, patient):
         run_ref_id = await world.start_review("question")
         await until_it_is(world, run_ref_id, RunStatus.ASKING)
         await world.tell(run_ref_id, ANSWER, "Red")
@@ -187,6 +193,7 @@ async def test_a_question_can_be_answered(
 
     said = texts(await saved_events(world, run_ref_id))
     assert "It will be this color: Red" in said
+    await patient.stop_all()
 
 
 async def test_a_run_can_be_stopped(world: SampleRunWorld, host: SampleRunHost) -> None:
@@ -275,7 +282,7 @@ async def test_there_are_only_so_many_at_work_at_once(
 ) -> None:
     """The next one starts when one is done, also if that one's worker is still there."""
     slow_to_leave = SampleRunHost(
-        world.bus, host._folder, replace(QUICK_WORKER, idle=60)
+        world.bus, host.folder, replace(QUICK_WORKER, idle=60)
     )
     slow_to_leave.agent = AT_WORK
     first, second = [await world.start_review("slowly") for _ in range(2)]
@@ -320,6 +327,14 @@ async def test_a_run_whose_workers_are_gone_all_the_time_fails(
     assert host.started == [(run_ref_id, 1), (run_ref_id, 2)]
 
 
+class HostOfThisProgram(SampleRunHost):
+    """One whose workers stop with what looks after them."""
+
+    async def close(self) -> None:
+        """Stop all of them."""
+        await self.stop_all()
+
+
 async def test_what_a_worker_said_last_counts_also_if_it_is_gone(
     world: SampleRunWorld, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -355,14 +370,6 @@ async def test_what_a_worker_said_last_counts_also_if_it_is_gone(
 
     run = await world.load_run(run_ref_id)
     assert (run.has_worker, run.lost_worker_count) == (False, 0)
-
-
-class HostOfThisProgram(SampleRunHost):
-    """One whose workers stop with what looks after them."""
-
-    async def close(self) -> None:
-        """Stop all of them."""
-        await self.stop_all()
 
 
 async def test_runs_wait_for_the_next_one_if_their_workers_stop_with_this_one(
@@ -497,3 +504,42 @@ async def test_it_lets_go_of_a_run_that_somebody_else_has(
         await until_it_is(world, run_ref_id, RunStatus.IDLE)
 
     assert turns(await saved_events(world, run_ref_id)) == 1
+
+
+async def test_each_worker_gets_what_there_is_when_it_starts(
+    world: SampleRunWorld, host: SampleRunHost
+) -> None:
+    """What the first one did is taken over by the time that the second one starts."""
+    book = await world.sample.new_book(await world.sample.new_shelf())
+    async with keeping(world, host):
+        run_ref_id = await world.review(book.ref_id, "slowly")
+        await until_it_is(world, run_ref_id, RunStatus.IDLE, has_worker=False)
+        await world.tell(run_ref_id, SAY, "Go on")
+        await until_it_is(world, run_ref_id, RunStatus.IDLE, has_worker=False)
+
+    folders = sorted(
+        host.folder.iterdir(), key=lambda it: (it / "book.txt").stat().st_mtime_ns
+    )
+    assert [(it / "book.txt").read_text() for it in folders] == [
+        f"The book is called {book.name}. ",
+        "The book is called slowly. ",
+    ]
+
+
+async def test_a_run_fails_if_there_is_nothing_to_start_a_worker_with(
+    world: SampleRunWorld, host: SampleRunHost, caplog: pytest.LogCaptureFixture
+) -> None:
+    """It says why, after it was tried again."""
+    book = await world.sample.new_book(await world.sample.new_shelf())
+    run_ref_id = await world.review(book.ref_id, "be kind")
+    async with world.sample.uow() as uow:
+        await uow.get_for(Book).remove(sample_ctx(), book.ref_id)
+
+    async with keeping(world, host):
+        run = await until_it_is(world, run_ref_id, RunStatus.FAILED, has_worker=False)
+
+    assert run.epoch == 2
+    assert run.problem is not None
+    assert str(book.ref_id) in run.problem
+    assert host.started == []
+    assert f"Could not look after run {run_ref_id}" in caplog.text

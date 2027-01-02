@@ -17,7 +17,7 @@ def test_what_goes_in_comes_out() -> None:
 
     saved = codecs.db_encode(RunPayload.pack(codecs, brief))
 
-    assert saved == '{"book_ref_id": 7, "wish": "be kind"}'
+    assert saved == '{"book_ref_id": 7, "wish": "be kind", "called": null}'
     assert codecs.db_decode(RunPayload, saved).unpack(codecs, ReviewBookBrief) == brief
 
 

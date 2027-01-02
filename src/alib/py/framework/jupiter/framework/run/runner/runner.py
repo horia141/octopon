@@ -206,6 +206,7 @@ class RunRunner:
         brief: CompositeValue,
     ) -> None:
         """Have the agent do all that there is to do, until there is nothing more."""
+        await use_case.set_up(brief, self._folder)
         # A conversation starts with what the use case has to say, whatever comes first.
         first_prompt = "" if start.session_id else use_case.first_prompt(brief)
         for command in start.commands:

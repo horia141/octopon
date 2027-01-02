@@ -136,6 +136,18 @@ class Run(RootEntity):
         )
 
     @update_entity_action
+    def let_cost_more(self, ctx: DomainContext, usd: float) -> "Run":
+        """Let it cost this much more than it did, if it reached its limit.
+
+        It is then as if somebody had stopped it, and can be told how to go on.
+        """
+        if self.status != RunStatus.AT_LIMIT:
+            raise InputValidationError("This did not reach its limit")
+        return self._new_version(
+            ctx, status=RunStatus.STOPPED, cost_limit_usd=self.cost_usd + usd
+        )
+
+    @update_entity_action
     def give_to_worker(self, ctx: DomainContext) -> "Run":
         """Have a new worker take over from the one before, if there was one."""
         return self._new_version(ctx, epoch=self.epoch + 1, has_worker=True)
@@ -182,7 +194,7 @@ class Run(RootEntity):
         return self._new_version(ctx, status=RunStatus.STOPPED)
 
     @update_entity_action
-    def lose_worker(self, ctx: DomainContext, on_purpose: bool) -> "Run":
+    def lose_worker(self, ctx: DomainContext, on_purpose: bool, problem: str) -> "Run":
         """Say that its worker went away without a word, or was stopped on purpose.
 
         The next one does again what that one was at. If that one goes away by itself too,
@@ -201,7 +213,7 @@ class Run(RootEntity):
             ctx,
             has_worker=False,
             status=RunStatus.FAILED,
-            problem="What the agent runs in stopped",
+            problem=problem,
             lost_worker_count=0,
         )
 

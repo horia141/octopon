@@ -4,13 +4,17 @@ import asyncio
 import logging
 import time
 import uuid
+from collections.abc import Mapping
+from dataclasses import replace
 from typing import Final
 
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.trace_id import TraceId
 from jupiter.framework.component_properties import ComponentProperties
 from jupiter.framework.context import DomainContext
+from jupiter.framework.realm.realm import RealmCodecRegistry
 from jupiter.framework.run.agent.question import AgentQuestion
+from jupiter.framework.run.agent_use_case import AnyAgentUseCase
 from jupiter.framework.run.bus.bus import RunBusError
 from jupiter.framework.run.keeper.host.host import RunHost
 from jupiter.framework.run.keeper.pace import RunKeeperPace
@@ -23,6 +27,7 @@ from jupiter.framework.run.message.input import RunInput
 from jupiter.framework.run.message.turn_ended import RunTurnEnded
 from jupiter.framework.run.message.worker_sign import RunWorkerSign
 from jupiter.framework.run.message.worker_start import RunWorkerStart
+from jupiter.framework.run.payload import RunPayload
 from jupiter.framework.run.ports import RunPorts
 from jupiter.framework.run.run import Run, RunRepository
 from jupiter.framework.run.segment import RunSegmentRepository
@@ -46,6 +51,8 @@ class RunKeeper:
     """
 
     _ports: Final[RunPorts]
+    _codecs: Final[RealmCodecRegistry]
+    _use_cases: Final[Mapping[str, type[AnyAgentUseCase]]]
     _record_run: Final[RecordRunService]
     _tell_run: Final[TellRunService]
     _host: Final[RunHost]
@@ -61,6 +68,8 @@ class RunKeeper:
     def __init__(
         self,
         ports: RunPorts,
+        codecs: RealmCodecRegistry,
+        use_cases: Mapping[str, type[AnyAgentUseCase]],
         record_run: RecordRunService,
         host: RunHost,
         time_provider: TimeProvider,
@@ -71,6 +80,8 @@ class RunKeeper:
     ) -> None:
         """Constructor."""
         self._ports = ports
+        self._codecs = codecs
+        self._use_cases = use_cases
         self._record_run = record_run
         self._tell_run = TellRunService(ports)
         self._host = host
@@ -147,8 +158,14 @@ class RunKeeper:
     ) -> None:
         """Start a worker if the run got one just now, and save all that it says."""
         if start is not None:
-            await self._tell(run_ref_id, RunInput(start))
-            await self._host.start(run_ref_id, start.epoch)
+            try:
+                await self._tell(run_ref_id, RunInput(await self._equip(start)))
+                await self._host.start(run_ref_id, start.epoch)
+            except Exception as err:
+                await self._record_run.lose_worker(
+                    self._ctx(), run_ref_id, problem=str(err) or repr(err)
+                )
+                raise
         async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
             run = await uow.get(RunRepository).load_by_id(run_ref_id)
             heard = await uow.get(RunSegmentRepository).find_last(run_ref_id)
@@ -163,6 +180,14 @@ class RunKeeper:
             checked = time.monotonic()
             run = await self._check(run, heard)
         await self._ports.need_run_bus().remove(run_ref_id)
+
+    async def _equip(self, start: RunWorkerStart) -> RunWorkerStart:
+        """Add what its use case has for a worker."""
+        use_case = self._use_cases[start.use_case]
+        brief = await use_case.equip(
+            self._ports, start.brief.unpack(self._codecs, use_case.brief_type())
+        )
+        return replace(start, brief=RunPayload.pack(self._codecs, brief))
 
     async def _hear(
         self, run_ref_id: EntityId, after: RunEventId | None

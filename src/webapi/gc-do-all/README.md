@@ -2,7 +2,8 @@
 
 A program that deletes what is only in the way, and stops. That is the devices that somebody has not
 used for 90 days, and the source of apps that are deleted. The latter mostly goes together with its
-app, and is only here if that failed.
+app, and is only here if that failed. It is also what quick edits leave: their files once they are over,
+and all of them for an app that is deleted.
 
 - The work is `GCDoAllUseCase`, in the [core](../../core/README.md). Each user is done on their own, so
   one that fails does not keep the others. The log says why it did.

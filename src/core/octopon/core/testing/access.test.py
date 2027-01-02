@@ -16,6 +16,7 @@ from jupiter.framework.utils.classes_defined_in import classes_defined_in
 from jupiter.framework.utils.utils import find_all_modules
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.testing.access import ACCESS, Access, Scene, Who
+from octopon.core.testing.app_to_edit import AppToEdit
 from octopon.core.testing.world import (
     AS_GUEST,
     AsGuest,
@@ -67,6 +68,11 @@ async def test_only_who_may_use_it_can(
     await notifying_world.add_member(organisation, bob)
     await notifying_world.create_organisation(owner=dan)
     gina = await notifying_world.sign_up(EmailAddress("gina@example.com"))
+    edit = AppToEdit(
+        notifying_world, organisation, await notifying_world.create_app(organisation)
+    )
+    quick_edit = await edit.start()
+    await edit.work(quick_edit)
     scene = Scene(
         organisation=organisation,
         member=await notifying_world.add_member(
@@ -80,6 +86,8 @@ async def test_only_who_may_use_it_can(
         ),
         app=await notifying_world.create_app(organisation),
         archived_app=await notifying_world.create_app(organisation, archived=True),
+        app_with_quick_edit=edit.app,
+        quick_edit=quick_edit,
     )
     everybody: dict[Who, EntityId | AsGuest] = {
         Who.GUEST: AS_GUEST,

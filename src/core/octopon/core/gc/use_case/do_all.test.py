@@ -3,9 +3,10 @@
 import logging
 
 import pytest
-from octopon.core.apps.public import RemoveLeftOverSourcesService
+from octopon.core.apps.public import App, RemoveLeftOverSourcesService
 from octopon.core.apps.sub.source.key import AppSourceKey
 from octopon.core.gc.use_case.do_all import GCDoAllArgs, GCDoAllUseCase
+from octopon.core.testing.app_to_edit import AppToEdit
 from octopon.core.testing.world import World
 from octopon.core.users.public import RemoveUnseenDevicesService
 from octopon.core.users.sub.device.testing.builders import devices_of, register
@@ -91,3 +92,20 @@ async def test_sources_that_stay_do_not_keep_the_rest(
     assert await devices_of(world) == []
     assert "Could not clean up after the apps that are gone" in caplog.text
     assert "the disk is gone" in caplog.text
+
+
+async def test_what_is_left_of_quick_edits_goes(
+    world: World, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Here, of one whose app was deleted."""
+    edit = await AppToEdit.make(world)
+    ref_id = await edit.start()
+    await edit.work(ref_id)
+    await edit.discard(ref_id)
+    async with world.uow() as uow:
+        await uow.get_for(App).remove(world.domain_context(), edit.app)
+
+    with caplog.at_level(logging.INFO):
+        await world.execute(GCDoAllUseCase, GCDoAllArgs())
+
+    assert "Deleted 1 quick edits" in caplog.text
