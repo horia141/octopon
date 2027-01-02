@@ -15,6 +15,7 @@ from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
 from jupiter.framework.mutation_inovcation.recorders.persistent import (
     PersistentMutationInvocationRecorder,
 )
+from jupiter.framework.object_store.impl.folder import FolderObjectStore
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.storage.postgres.connection import PostgresConnection
 from jupiter.framework.storage.postgres.storage_engine import (
@@ -85,12 +86,15 @@ async def main() -> None:
     )
     await app_source.prepare()
 
+    object_store = FolderObjectStore(service_properties.runs_path)
+
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
         email_sender=email_sender,
         notification_sender=notification_sender,
         app_source=app_source,
+        object_store=object_store,
     )
 
     cron_app_form = OctoponWebApiCronForm.build_from_module_root(
@@ -127,6 +131,7 @@ async def main() -> None:
     rich_print(f"  Email Sender: {email_sender.__class__.__name__}")
     rich_print(f"  Notification Sender: {notification_sender.__class__.__name__}")
     rich_print(f"  App Source: {app_source.__class__.__name__}")
+    rich_print(f"  Object Store: {object_store.__class__.__name__}")
     rich_print("=" * 80)
 
     try:

@@ -19,3 +19,7 @@ AGENT_REDIS_URL=redis://127.0.0.1:8106
 # With docker, their image, and the volume with the sockets that they can get to. run:srv makes both
 AGENT_IMAGE=octopon-agent-worker
 AGENT_SOCKETS_VOLUME=octopon-dev-sockets
+# With Claude as the agent, its model, as Claude Code calls it, and the key that pays for it. The agent
+# can read that key
+AGENT_MODEL=sonnet
+ANTHROPIC_API_KEY=FAKEFAKE

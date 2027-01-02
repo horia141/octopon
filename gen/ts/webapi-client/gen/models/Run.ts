@@ -29,7 +29,6 @@ export type Run = {
     has_worker: boolean;
     lost_worker_count: number;
     problem?: (string | null);
-    session_id?: (string | null);
     cost_limit_usd: number;
     cost_usd: number;
     command_count: number;

@@ -90,6 +90,8 @@ class RunRunner:
     _heard_through: str | None
     # The numbers of the commands that came already.
     _seen: Final[set[int]]
+    # Not there before the agent is.
+    _conversation: AgentConversation | None
     # What the agent is told at its next step.
     _held: list[RunCommandGiven]
     _working: bool
@@ -126,6 +128,7 @@ class RunRunner:
         self._told = deque()
         self._heard_through = None
         self._seen = set()
+        self._conversation = None
         self._held = []
         self._working = False
         self._asked = None
@@ -208,16 +211,17 @@ class RunRunner:
         """Have the agent do all that there is to do, until there is nothing more."""
         await use_case.set_up(brief, self._folder)
         # A conversation starts with what the use case has to say, whatever comes first.
-        first_prompt = "" if start.session_id else use_case.first_prompt(brief)
+        first_prompt = "" if start.memory else use_case.first_prompt(brief)
         for command in start.commands:
             self._queue.put_nowait(command)
         async with self._agent.converse(
             use_case.options(brief, self._folder),
             self._folder,
             cost_limit_usd=start.cost_left_usd,
-            session_id=start.session_id,
+            memory=start.memory,
             ask=self._ask,
         ) as conversation:
+            self._conversation = conversation
             hearing = asyncio.create_task(self._hear_agent(conversation))
             try:
                 while (what := await self._next(conversation)) is not None:
@@ -229,7 +233,11 @@ class RunRunner:
                             self._outbox.put(what.question)
                         case AgentOutcome():
                             await self._end_turn(use_case, brief, what)
-                            if self._gave_up_waiting:
+                            # With more to spend it needs to start again.
+                            if (
+                                self._gave_up_waiting
+                                or what.end == AgentTurnEnd.AT_LIMIT
+                            ):
                                 return
                         case RunCommandGiven():
                             await self._take(conversation, what)
@@ -345,8 +353,10 @@ class RunRunner:
         self._working = False
         if self._gave_up_waiting and outcome.end == AgentTurnEnd.STOPPED:
             outcome = replace(outcome, end=AgentTurnEnd.ASKED)
-        result = None
+        result, memory = None, None
         try:
+            if self._conversation is not None:
+                memory = self._conversation.remember()
             result = RunPayload.pack(
                 self._codecs, await use_case.collect(brief, outcome, self._folder)
             )
@@ -357,7 +367,7 @@ class RunRunner:
             )
         if outcome.end != AgentTurnEnd.DONE:
             self._drop_held()
-        self._outbox.put(RunTurnEnded(outcome=outcome, result=result))
+        self._outbox.put(RunTurnEnded(outcome, result, memory))
 
     def _drop_held(self) -> None:
         """Say of what the agent did not get to that it never will."""

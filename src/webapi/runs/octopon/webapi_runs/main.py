@@ -60,8 +60,8 @@ def _build_run_host(
     global_properties: OctoponGlobalProperties,
     service_properties: OctoponWebApiProperties,
 ) -> RunHost:
-    """Build where workers run. They get only what they need, as an agent can read all of it."""
-    environment = {"REDIS_URL": service_properties.agent_redis_url}
+    """Build where workers run."""
+    environment = service_properties.worker_environment(global_properties.agent_backend)
     match service_properties.agent_host:
         case OctoponAgentHost.PROCESS:
             return ProcessRunHost(
@@ -137,7 +137,6 @@ async def main() -> None:
     )
 
     agent_use_cases = find_agent_use_cases(octopon.core)
-    # It gets only what it needs, as the agent can read all of it.
     run_host = _build_run_host(global_properties, service_properties)
     run_keeper = RunKeeper(
         ports,
@@ -161,6 +160,7 @@ async def main() -> None:
     rich_print(f"  Environment: {global_properties.env}")
     rich_print(f"  Instance: {global_properties.instance}")
     rich_print(f"  Agent: {global_properties.agent_backend}")
+    rich_print(f"  Agent Model: {service_properties.agent_model}")
     rich_print(f"  Agent Host: {service_properties.agent_host}")
     rich_print(f"  Most Runs At Once: {service_properties.most_runs_at_once}")
     rich_print(f"  Agent Use Cases: {', '.join(agent_use_cases) or 'none'}")

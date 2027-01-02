@@ -31,11 +31,14 @@ class RemoveLeftOverQuickEditsService:
         there = {app.ref_id for app in apps}
         removed = 0
         for quick_edit in quick_edits:
-            if quick_edit.app_ref_id in there:
-                continue
+            remove_run = RemoveRunService(self._ports)
             # Each on its own, so that one that fails does not keep the others.
             try:
-                await RemoveRunService(self._ports).do_it(ctx, quick_edit.run_ref_id)
+                if quick_edit.app_ref_id in there:
+                    if quick_edit.stage not in QuickEditStage.not_over():
+                        await remove_run.forget(quick_edit.run_ref_id)
+                    continue
+                await remove_run.do_it(ctx, quick_edit.run_ref_id)
                 async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
                     await uow.get_for(QuickEdit).remove(ctx, quick_edit.ref_id)
                 removed += 1

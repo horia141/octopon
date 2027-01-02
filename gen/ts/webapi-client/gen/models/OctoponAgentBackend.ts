@@ -8,4 +8,5 @@
 export enum OctoponAgentBackend {
     NOOP = 'noop',
     PRETEND = 'pretend',
+    CLAUDE = 'claude',
 }

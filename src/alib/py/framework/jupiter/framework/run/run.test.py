@@ -40,9 +40,9 @@ def said(what: RunHappening, epoch: int = 1) -> RunEvent:
     return RunEvent(RunEventId(epoch, 1), DEFAULT_TEST_TIME, what)
 
 
-def ended(end: AgentTurnEnd, session_id: str | None = None) -> RunEvent:
+def ended(end: AgentTurnEnd) -> RunEvent:
     """The worker said that the agent is not working any more."""
-    return said(RunTurnEnded(AgentOutcome(end, "", 0.5, session_id), None))
+    return said(RunTurnEnded(AgentOutcome(end, "", 0.5), None, None))
 
 
 def test_a_new_one_waits_for_its_first_worker() -> None:
@@ -145,16 +145,6 @@ def test_the_costs_of_its_turns_add_up() -> None:
     for _ in range(2):
         run = run.after(sample_ctx(), ended(AgentTurnEnd.DONE))
     assert (run.cost_usd, run.cost_left_usd) == (2.5, 0.0)
-
-
-def test_a_turn_that_broke_does_not_lose_the_conversation() -> None:
-    """The next worker goes on with the one of the turn before."""
-    run = a_run(RunStatus.WORKING).after(
-        sample_ctx(), ended(AgentTurnEnd.DONE, session_id="a-session")
-    )
-    run = run.after(sample_ctx(), ended(AgentTurnEnd.FAILED))
-
-    assert run.session_id == "a-session"
 
 
 def test_what_an_earlier_worker_says_does_not_count() -> None:

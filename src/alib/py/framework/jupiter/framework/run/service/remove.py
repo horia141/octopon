@@ -9,6 +9,7 @@ from jupiter.framework.run.lease import RunLeaseRepository
 from jupiter.framework.run.ports import RunPorts
 from jupiter.framework.run.run import Run, RunNotFoundError
 from jupiter.framework.run.segment import RunSegmentRepository
+from jupiter.framework.run.service.record import memory_folder
 
 
 class RemoveRunService:
@@ -22,6 +23,10 @@ class RemoveRunService:
     def __init__(self, ports: RunPorts) -> None:
         """Constructor."""
         self._ports = ports
+
+    async def forget(self, run_ref_id: EntityId) -> None:
+        """Delete only what its agent remembers, which nobody needs once it is over."""
+        await self._ports.need_object_store().remove_all(memory_folder(run_ref_id))
 
     async def do_it(self, ctx: DomainContext, run_ref_id: EntityId) -> None:
         """Delete it."""

@@ -27,4 +27,5 @@ def test_each_choice_is_what_the_config_calls_it() -> None:
 def test_something_that_needs_an_agent_works_with_any() -> None:
     """And nothing is not one."""
     assert OctoponAgentBackend("pretend") in OctoponAgentBackend.any_agent()
+    assert OctoponAgentBackend("claude") in OctoponAgentBackend.any_agent()
     assert OctoponAgentBackend("noop") not in OctoponAgentBackend.any_agent()

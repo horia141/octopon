@@ -9,6 +9,7 @@ from typing import cast
 from jupiter.framework.service_properties import ServiceProperties
 from jupiter.framework.sqlalchemy_async_url import normalized_async_sqlalchemy_db_url
 from jupiter.framework.utils.find_up_the_dir_tree import find_up_the_dir_tree
+from octopon.core.backend_blend import OctoponAgentBackend
 from octopon.core.config import load_config_project_env
 
 
@@ -33,6 +34,9 @@ class OctoponWebApiProperties(ServiceProperties):
     # Their image, and the volume with the sockets that they can get to, if they are containers.
     agent_image: str
     agent_sockets_volume: str
+    # What Claude needs, if that is the agent.
+    agent_model: str
+    anthropic_api_key: str
     alembic_ini_path: Path
     alembic_migrations_path: Path
     # The folder with the sources of apps.
@@ -41,6 +45,25 @@ class OctoponWebApiProperties(ServiceProperties):
     runs_path: Path
     # How many agents work at once.
     most_runs_at_once: int
+
+    def worker_environment(self, agent: OctoponAgentBackend) -> dict[str, str]:
+        """What workers get to know. It is only what they need, as an agent can read all of it."""
+        environment = {"AGENT": agent.value, "REDIS_URL": self.agent_redis_url}
+        if agent != OctoponAgentBackend.CLAUDE:
+            return environment
+        if self.agent_host == OctoponAgentHost.PROCESS:
+            raise Exception(
+                "Claude only works in a container: set AGENT_HOST to docker"
+            )
+        if self.anthropic_api_key in ("", "FAKEFAKE"):
+            raise Exception(
+                "Claude needs a key: put ANTHROPIC_API_KEY in Config.project.secret"
+            )
+        return {
+            **environment,
+            "AGENT_MODEL": self.agent_model,
+            "ANTHROPIC_API_KEY": self.anthropic_api_key,
+        }
 
 
 def build_web_api_properties() -> OctoponWebApiProperties:
@@ -58,6 +81,8 @@ def build_web_api_properties() -> OctoponWebApiProperties:
     agent_redis_url = cast(str, os.getenv("AGENT_REDIS_URL"))
     agent_image = cast(str, os.getenv("AGENT_IMAGE"))
     agent_sockets_volume = cast(str, os.getenv("AGENT_SOCKETS_VOLUME"))
+    agent_model = cast(str, os.getenv("AGENT_MODEL"))
+    anthropic_api_key = cast(str, os.getenv("ANTHROPIC_API_KEY"))
     alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
     alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
     app_sources_path = Path(cast(str, os.getenv("APP_SOURCES_PATH")))
@@ -83,6 +108,8 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         agent_redis_url=agent_redis_url,
         agent_image=agent_image,
         agent_sockets_volume=agent_sockets_volume,
+        agent_model=agent_model,
+        anthropic_api_key=anthropic_api_key,
         alembic_ini_path=alembic_ini_path,
         alembic_migrations_path=alembic_migrations_path,
         app_sources_path=app_sources_path,

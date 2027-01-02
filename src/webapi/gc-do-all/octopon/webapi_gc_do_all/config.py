@@ -32,6 +32,8 @@ class OctoponWebApiProperties(ServiceProperties):
     alembic_migrations_path: Path
     # The folder with the repositories of the apps.
     app_sources_path: Path
+    # The folder with what happened in runs.
+    runs_path: Path
 
 
 def build_web_api_properties() -> OctoponWebApiProperties:
@@ -50,6 +52,7 @@ def build_web_api_properties() -> OctoponWebApiProperties:
     alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
     alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
     app_sources_path = Path(cast(str, os.getenv("APP_SOURCES_PATH")))
+    runs_path = Path(cast(str, os.getenv("RUNS_PATH")))
 
     if not alembic_ini_path.is_absolute():
         alembic_ini_path = find_up_the_dir_tree(Path(__file__).parent, alembic_ini_path)
@@ -57,9 +60,11 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         alembic_migrations_path = find_up_the_dir_tree(
             Path(__file__).parent, alembic_migrations_path
         )
-    # It is made by who needs it first, so it may not be there yet.
+    # They are made by who needs them first, so they may not be there yet.
     if not app_sources_path.is_absolute():
         app_sources_path = (service_config_path.parent / app_sources_path).resolve()
+    if not runs_path.is_absolute():
+        runs_path = (service_config_path.parent / runs_path).resolve()
 
     return OctoponWebApiProperties(
         execution_mode=execution_mode,
@@ -67,6 +72,7 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         alembic_ini_path=alembic_ini_path,
         alembic_migrations_path=alembic_migrations_path,
         app_sources_path=app_sources_path,
+        runs_path=runs_path,
     )
 
 

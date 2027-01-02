@@ -33,6 +33,7 @@ class OctoponAgentBackend(EnumValue):
 
     NOOP = "noop"
     PRETEND = "pretend"
+    CLAUDE = "claude"
 
     @staticmethod
     def any_agent() -> list[EnumValue]:

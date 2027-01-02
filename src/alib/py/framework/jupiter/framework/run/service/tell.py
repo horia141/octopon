@@ -116,7 +116,8 @@ class TellRunService:
             epoch=run.epoch,
             use_case=run.use_case,
             brief=brief,
-            session_id=run.session_id,
+            # It is not in the database, and only needed for the worker.
+            memory=None,
             cost_left_usd=run.cost_left_usd,
             commands=[
                 RunCommandGiven.of(command, run.epoch)

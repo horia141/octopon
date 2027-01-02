@@ -4,6 +4,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import TypeVar
 
@@ -76,7 +77,7 @@ class Server:
         self,
         *commands: RunCommandGiven,
         epoch: int = 1,
-        session_id: str | None = None,
+        memory: str | None = None,
         wish: str = "be kind",
         called: str | None = None,
     ) -> None:
@@ -89,7 +90,7 @@ class Server:
                     epoch=epoch,
                     use_case="ReviewBookUseCase",
                     brief=RunPayload.pack(run_codecs(), brief),
-                    session_id=session_id,
+                    memory=memory,
                     cost_left_usd=2.0,
                     commands=list(commands),
                 )
@@ -331,13 +332,27 @@ async def test_it_leaves_if_nobody_answers_for_long(
     await server.start(
         command(2, ANSWER, "Green", question.question_id, epoch=2),
         epoch=2,
-        session_id=asked.outcome.session_id,
+        memory=asked.memory,
     )
     async with worker(server, tmp_path, epoch=2):
         ended = await server.turn_ended()
 
     assert server.said()[-2] == "I will go on."
     assert result_of(ended).endswith("\n\nGreen\n")
+
+
+async def test_it_leaves_at_the_limit_of_what_it_may_cost(
+    server: Server, tmp_path: Path
+) -> None:
+    """Nobody waits for the next one, which starts with more to spend."""
+    await server.start(command(1, START), wish="be expensive")
+    async with worker(server, tmp_path, pace=replace(QUICK, idle=60)) as first:
+        ended = await server.turn_ended()
+        await server.wait_for(RunWorkerSign, lambda sign: sign.leaving)
+        await asyncio.wait_for(first, 2)
+
+    assert ended.outcome.end == AgentTurnEnd.AT_LIMIT
+    assert ended.memory is not None
 
 
 async def test_it_leaves_when_there_is_nothing_to_do(
@@ -432,7 +447,7 @@ class OddAgent(Agent, AgentConversation):
         folder: Path,
         *,
         cost_limit_usd: float,
-        session_id: str | None,
+        memory: str | None,
         ask: AskSomebody,
     ) -> AsyncIterator[AgentConversation]:
         """Have it start, or not."""
@@ -445,6 +460,10 @@ class OddAgent(Agent, AgentConversation):
 
     async def interrupt(self) -> None:
         """It is not doing anything."""
+
+    def remember(self) -> str | None:
+        """Nothing."""
+        return None
 
     async def hear(self) -> AsyncIterator[AgentActivity | AgentOutcome]:
         """It leaves without a word about how it went."""
@@ -510,7 +529,7 @@ async def test_an_agent_is_told_that_nobody_answers(
             folder: Path,
             *,
             cost_limit_usd: float,
-            session_id: str | None,
+            memory: str | None,
             ask: AskSomebody,
         ) -> AsyncIterator[AgentConversation]:
             self._ask = ask
@@ -521,7 +540,7 @@ async def test_an_agent_is_told_that_nobody_answers(
             try:
                 await self._ask(AgentQuestion("1", "Which color?", []))
             except QuestionDroppedError as err:
-                yield AgentOutcome(AgentTurnEnd.STOPPED, str(err), 0, None)
+                yield AgentOutcome(AgentTurnEnd.STOPPED, str(err), 0)
             await asyncio.sleep(5)
 
     await server.start(command(1, START))

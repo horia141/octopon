@@ -25,14 +25,14 @@ async def answer_blue(question: AgentQuestion) -> str:
 
 @asynccontextmanager
 async def conversing(
-    folder: Path, session_id: str | None = None
+    folder: Path, memory: str | None = None
 ) -> AsyncIterator[AgentConversation]:
     """A conversation with one that is quick."""
     async with PretendAgent(pause_seconds=0.001).converse(
         AgentOptions(instructions="None"),
         folder,
         cost_limit_usd=2.0,
-        session_id=session_id,
+        memory=memory,
         ask=answer_blue,
     ) as conversation:
         yield conversation
@@ -59,12 +59,12 @@ async def test_it_writes_down_what_it_is_told(tmp_path: Path) -> None:
     """Every time that it is told something."""
     async with conversing(tmp_path) as conversation:
         await conversation.say("Make it blue")
+        assert conversation.remember() is None
         activities, outcome = await turn(conversation)
         await conversation.say("Make it red")
         await turn(conversation)
 
     assert (outcome.end, outcome.cost_usd) == (AgentTurnEnd.DONE, 0.01)
-    assert outcome.session_id == "pretend-session"
     assert (tmp_path / PRETEND_FILE).read_text() == (
         "# Only pretended\n\nMake it blue\n\nMake it red\n"
     )
@@ -145,10 +145,14 @@ async def test_it_can_break(tmp_path: Path) -> None:
 
 
 async def test_it_goes_on_with_an_earlier_conversation(tmp_path: Path) -> None:
-    """It says so, and keeps the id of it."""
-    async with conversing(tmp_path, session_id="an-earlier-one") as conversation:
+    """It says so."""
+    async with conversing(tmp_path) as conversation:
         await conversation.say("Make it blue")
-        activities, outcome = await turn(conversation)
+        await turn(conversation)
+        memory = conversation.remember()
+
+    async with conversing(tmp_path, memory) as conversation:
+        await conversation.say("Make it red")
+        activities, _ = await turn(conversation)
 
     assert texts(activities)[0] == "I will go on."
-    assert outcome.session_id == "an-earlier-one"

@@ -161,7 +161,7 @@ module.exports = {
       folder: "src/webapi/gc-do-all",
       main: "octopon.webapi_gc_do_all.main",
       schedule: "0 3 * * *",
-      variables: { POSTGRES_DB_URL, APP_SOURCES_PATH },
+      variables: { POSTGRES_DB_URL, APP_SOURCES_PATH, RUNS_PATH },
     }),
     job("finish-apps", {
       folder: "src/webapi/finish-apps-do-all",

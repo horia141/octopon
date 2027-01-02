@@ -46,6 +46,14 @@ class AgentConversation(abc.ABC):
         It ends only if the agent is gone, which an error can say more about.
         """
 
+    @abc.abstractmethod
+    def remember(self) -> str | None:
+        """All that it knows of this conversation, for going on with it later.
+
+        Only the same kind of agent can read it. There is none before the first turn, or if
+        it is too much to keep.
+        """
+
 
 class Agent(abc.ABC):
     """What does the work of a run."""
@@ -57,7 +65,7 @@ class Agent(abc.ABC):
         folder: Path,
         *,
         cost_limit_usd: float,
-        session_id: str | None,
+        memory: str | None,
         ask: AskSomebody,
     ) -> AbstractAsyncContextManager[AgentConversation]:
-        """Have it work in a folder, and go on with an earlier conversation if there is one."""
+        """Have it work in a folder, and go on with the conversation that it remembers, if any."""

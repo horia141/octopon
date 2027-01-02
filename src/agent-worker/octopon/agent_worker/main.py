@@ -9,7 +9,6 @@ from typing import Final
 import octopon.core
 from jupiter.framework import run as framework_run
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
-from jupiter.framework.run.agent.impl.pretend import PretendAgent
 from jupiter.framework.run.agent_use_case import find_agent_use_cases
 from jupiter.framework.run.bus.impl.redis import RedisRunBus
 from jupiter.framework.run.outside.relay import serve_socket_on_port
@@ -48,7 +47,7 @@ async def main() -> None:
     )
     runner = RunRunner(
         RedisRunBus(realm_codec_registry, redis),
-        PretendAgent(),
+        service_properties.agent,
         find_agent_use_cases(octopon.core),
         realm_codec_registry,
         TimeProvider(),
@@ -58,9 +57,10 @@ async def main() -> None:
     )
 
     LOGGER.info(
-        "Worker %s of run %s starts",
+        "Worker %s of run %s starts, with %s",
         service_properties.epoch,
         service_properties.run_ref_id,
+        service_properties.agent.__class__.__name__,
     )
     try:
         await runner.work()

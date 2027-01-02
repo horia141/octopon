@@ -10,5 +10,5 @@ def test_an_agent_that_broke_says_why_and_no_more() -> None:
     outcome = AgentOutcome.failed("out of memory")
 
     assert (outcome.end, outcome.problem) == (AgentTurnEnd.FAILED, "out of memory")
-    assert (outcome.cost_usd, outcome.session_id) == (0, None)
+    assert outcome.cost_usd == 0
     assert there_and_back(outcome) == outcome

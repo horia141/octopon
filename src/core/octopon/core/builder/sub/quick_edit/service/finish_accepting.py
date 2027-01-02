@@ -6,6 +6,7 @@ from typing import Final
 from jupiter.framework.context import DomainContext
 from jupiter.framework.errors import InputValidationError
 from jupiter.framework.run.run import Run
+from jupiter.framework.run.service.remove import RemoveRunService
 from octopon.core.apps.public import App, SourceMovedError
 from octopon.core.builder.sub.quick_edit.root import QuickEdit
 from octopon.core.builder.sub.quick_edit.service.lock import LockQuickEditService
@@ -65,12 +66,16 @@ class FinishAcceptingService:
             raise InputValidationError(
                 "The app is not what this started from any more, so it cannot be accepted"
             )
-        await self.remove_branch(app, quick_edit)
+        await self.tidy(app, quick_edit)
         return quick_edit
 
-    async def remove_branch(self, app: App, quick_edit: QuickEdit) -> None:
-        """Delete the files of one that is over. What stays behind here is deleted once a day."""
+    async def tidy(self, app: App, quick_edit: QuickEdit) -> None:
+        """Delete the files of one that is over, and what its agent remembers.
+
+        What stays behind here is deleted once a day.
+        """
         try:
+            await RemoveRunService(self._ports).forget(quick_edit.run_ref_id)
             await self._ports.need_app_source().remove_branch(
                 app.source_key, quick_edit.branch
             )

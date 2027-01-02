@@ -88,7 +88,7 @@ async def test_nobody_is_told_before_there_is_a_worker(world: SampleRunWorld) ->
     start = await tell_run.give_to_worker(sample_ctx(), run_ref_id, at_most=1)
     assert start is not None
     assert (start.epoch, start.use_case) == (1, "ReviewBookUseCase")
-    assert (start.session_id, start.cost_left_usd) == (None, 2.0)
+    assert start.cost_left_usd == 2.0
     assert [(c.number, c.what, c.text) for c in start.commands] == [
         (1, RunCommandKind.START, ""),
         (2, RunCommandKind.SAY, "Be brief"),

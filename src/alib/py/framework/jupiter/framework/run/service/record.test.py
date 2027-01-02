@@ -24,7 +24,7 @@ from jupiter.framework.run.message.worker_sign import RunWorkerSign
 from jupiter.framework.run.payload import RunPayload
 from jupiter.framework.run.run import Run
 from jupiter.framework.run.segment import RunSegment, RunSegmentRepository
-from jupiter.framework.run.service.record import output_key
+from jupiter.framework.run.service.record import memory_key, output_key
 from jupiter.framework.run.service.tell import TellRunService
 from jupiter.framework.run.status import RunStatus
 from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
@@ -78,11 +78,16 @@ def events(*whats: RunHappening, epoch: int = 1, first: int = 1) -> list[RunEven
     ]
 
 
-def ended(text: str = "Good", end: AgentTurnEnd = AgentTurnEnd.DONE) -> RunTurnEnded:
+def ended(
+    text: str = "Good",
+    end: AgentTurnEnd = AgentTurnEnd.DONE,
+    memory: str | None = None,
+) -> RunTurnEnded:
     """The agent is done, and wrote this."""
     return RunTurnEnded(
-        AgentOutcome(end, "", 0.5, "a-session"),
+        AgentOutcome(end, "", 0.5),
         RunPayload.pack(run_codecs(), ReviewBookResult(text)),
+        memory,
     )
 
 
@@ -147,14 +152,25 @@ async def test_the_run_is_as_far_as_its_worker_says(
     assert await book_name(world, run_ref_id) == "Dune"
 
     run = await recorder.record(sample_ctx(), run_ref_id, events(ended(), first=2))
-    assert (run.status, run.cost_usd, run.session_id) == (
-        RunStatus.IDLE,
-        0.5,
-        "a-session",
-    )
+    assert (run.status, run.cost_usd) == (RunStatus.IDLE, 0.5)
     assert await world.load_run(run_ref_id) == run
     assert [c.status for c in await world.load_commands(run_ref_id)] == [DONE]
     assert await book_name(world, run_ref_id) == "be kind"
+
+
+async def test_what_the_agent_remembers_is_kept(
+    world: SampleRunWorld, run_ref_id: EntityId
+) -> None:
+    """That of the last turn whose result was taken over, as it goes with the files of that."""
+    recorder = world.record_run()
+    for at, what in enumerate(
+        [ended(memory="1"), ended(memory="2"), ended("Nonsense", memory="3"), ended()],
+        1,
+    ):
+        await recorder.record(sample_ctx(), run_ref_id, events(what, first=at))
+
+    memory = await world.ports.need_object_store().load(memory_key(run_ref_id))
+    assert memory == b"2"
 
 
 async def test_the_log_has_when_it_was_asked_for_and_when_it_was_done(
@@ -213,7 +229,7 @@ async def test_nothing_is_taken_over_if_there_is_no_result(
     world: SampleRunWorld, run_ref_id: EntityId
 ) -> None:
     """The agent broke."""
-    what = RunTurnEnded(AgentOutcome.failed("It broke"), None)
+    what = RunTurnEnded(AgentOutcome.failed("It broke"), None, None)
 
     run = await world.record_run().record(
         sample_ctx(), run_ref_id, events(START_TAKEN, what)

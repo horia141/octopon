@@ -13,10 +13,10 @@
 #USAGE flag "--notifications <notifications>" help="Whether people can be sent notifications on their devices, which needs a key for browsers, for Apple or for Android (noop if you give none)" {
 #USAGE   choices "noop" "push"
 #USAGE }
-#USAGE flag "--agent <agent>" help="What changes apps: nothing, or something that only pretends to (pretend if you give none)" {
-#USAGE   choices "noop" "pretend"
+#USAGE flag "--agent <agent>" help="What changes apps: nothing, something that only pretends to, or Claude, which needs a key and works in a container (pretend if you give none)" {
+#USAGE   choices "noop" "pretend" "claude"
 #USAGE }
-#USAGE flag "--agent-host <host>" help="Where agents work: in a plain process, or each in a container, whose image takes some minutes the first time (process if you give none)" {
+#USAGE flag "--agent-host <host>" help="Where agents work: in a plain process, or each in a container, whose image takes some minutes the first time (process if you give none, and docker with Claude)" {
 #USAGE   choices "process" "docker"
 #USAGE }
 #USAGE flag "--hosted-global-webui-url <url>" help="Where Apple sends people back to, which only takes https: a tunnel to the web UI of the instance"
@@ -29,7 +29,8 @@ export EMAIL_VERIFICATION_STRATEGY="${usage_email_verification_strategy:-$EMAIL_
 export AUTH_PROVIDER="${usage_auth_provider:-$AUTH_PROVIDER}"
 export NOTIFICATIONS="${usage_notifications:-$NOTIFICATIONS}"
 export AGENT="${usage_agent:-$AGENT}"
-export AGENT_HOST="${usage_agent_host:-process}"
+# Claude can run anything, so it is never on this machine itself.
+export AGENT_HOST="${usage_agent_host:-$([[ "$AGENT" == "claude" ]] && echo "docker" || echo "process")}"
 export HOSTED_GLOBAL_WEBUI_URL="${usage_hosted_global_webui_url:-$HOSTED_GLOBAL_WEBUI_URL}"
 
 # The standard instance always has the same ports, which are not those of Thrive, so that both
@@ -39,6 +40,18 @@ STANDARD_POSTGRES_PORT=8105
 STANDARD_REDIS_PORT=8106
 STANDARD_WEBUI_PORT=8107
 STANDARD_LANDING_PORT=8108
+
+if [[ "$AGENT" == "claude" ]]; then
+  if [[ "$AGENT_HOST" != "docker" ]]; then
+    log error "Claude only works in a container: leave out --agent-host, or say docker"
+    exit 1
+  fi
+  if [[ -z "${ANTHROPIC_API_KEY:-}" ]] &&
+    ! grep --quiet --no-messages "^ANTHROPIC_API_KEY=." src/webapi/runs/Config.project.secret; then
+    log error "Claude needs a key: put ANTHROPIC_API_KEY=... in src/webapi/runs/Config.project.secret"
+    exit 1
+  fi
+fi
 
 instance="$(instance_name "${usage_instance:-}")"
 wake_pm2
@@ -116,6 +129,7 @@ log info "The landing page is at $(cat "$folder/landing.url")"
 log info "The server is at $(cat "$folder/webapi.url"), and describes itself at /docs"
 log info "Postgres is at $(cat "$folder/postgres.url")"
 log info "Redis is at $(cat "$folder/redis.url")"
+log info "The agent is $AGENT"
 log info "Agents work in $([[ "$AGENT_HOST" == "docker" ]] && echo "containers" || echo "plain processes")"
 log info "Instance $instance is up"
 

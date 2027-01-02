@@ -46,4 +46,4 @@ class DiscardQuickEditUseCase(
             app = await self._load_in_organisation(uow, App, quick_edit.app_ref_id)
             await uow.get_for(QuickEdit).save(quick_edit.discard(ctx))
             await uow.get_for(Run).save(run.end(ctx))
-        await FinishAcceptingService(self._ports).remove_branch(app, quick_edit)
+        await FinishAcceptingService(self._ports).tidy(app, quick_edit)

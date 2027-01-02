@@ -11,7 +11,7 @@ export type RunWorkerStart = {
     epoch: number;
     use_case: string;
     brief: RunPayload;
-    session_id?: (string | null);
+    memory?: (string | null);
     cost_left_usd: number;
     commands: Array<RunCommandGiven>;
     kind: RunWorkerStart.kind;
