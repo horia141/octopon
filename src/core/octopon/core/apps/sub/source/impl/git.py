@@ -226,9 +226,13 @@ class GitAppSource(AppSource):
         self, key: AppSourceKey, branch: SourceBranch
     ) -> list[SourceFileDiff]:
         """How a branch differs from the main branch."""
-        if not await self._has(key, branch):
+        # It can be deleted at any moment, and its commit is there for a while after that.
+        commit = await self._git(
+            key, "for-each-ref", "--format=%(objectname)", _ref(branch)
+        )
+        if not commit:
             return []
-        return await self._diff(key, _REF, _ref(branch))
+        return await self._diff(key, _REF, commit.decode().strip())
 
     async def accept(
         self,
