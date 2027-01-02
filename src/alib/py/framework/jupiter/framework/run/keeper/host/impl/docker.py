@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,15 +13,14 @@ from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.run.bus.access import RunBusAccess
 from jupiter.framework.run.keeper.host.host import RunHost, worker_environment
 
-# How long a worker has to stop by itself, before it is killed.
-_STOPS_IN_SECONDS: Final[int] = 3
 # What the image has: its user, which is not root, and where the agent works.
 _USER: Final[str] = "1000:1000"
 WORK_PATH: Final[Path] = Path("/work")
 # Where the sockets are in a container.
 SOCKETS_PATH: Final[Path] = Path("/sockets")
-# How Docker says that there is no such container.
+# How Docker says that there is no such container, and that it is almost so.
 _NO_SUCH: Final[str] = "No such container"
+_ALMOST_GONE: Final[str] = "is already in progress"
 
 
 class DockerError(Exception):
@@ -132,13 +132,26 @@ class DockerRunHost(RunHost):
         await self._listen(name, "--tail=0")
         return True
 
+    async def find_all(self) -> list[tuple[EntityId, int]]:
+        """All workers that are there, also if they never got to start."""
+        names = await self._ask_docker(
+            *("ps", "--all", f"--filter=name=^{self._name_prefix}-run-"),
+            "--format={{.Names}}",
+        )
+        pattern = re.compile(rf"{re.escape(self._name_prefix)}-run-(\d+)-(\d+)")
+        return [
+            (EntityId(found[1]), int(found[2]))
+            for name in names.splitlines()
+            if (found := pattern.fullmatch(name))
+        ]
+
     async def stop(self, run_ref_id: EntityId, epoch: int) -> None:
-        """Stop a worker, whatever it is doing."""
+        """Stop a worker, whatever it is doing. It can be stuck, so it is not asked to."""
         name = self._name(run_ref_id, epoch)
         try:
-            await self._ask_docker("stop", f"--time={_STOPS_IN_SECONDS}", name)
+            await self._ask_docker("rm", "--force", name)
         except DockerError as err:
-            if _NO_SUCH not in str(err):
+            if _NO_SUCH not in str(err) and _ALMOST_GONE not in str(err):
                 raise
         if listener := self._listeners.pop(name, None):
             await listener.wait()

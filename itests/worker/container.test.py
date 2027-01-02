@@ -68,6 +68,13 @@ def _docker(*args: str) -> str:
     ).stdout.strip()
 
 
+def _containers() -> list[str]:
+    """Those that agents work in now."""
+    return _docker(
+        "ps", "--format={{.Names}}", f"--filter=name=^octopon-{INSTANCE}-run-"
+    ).splitlines()
+
+
 def _python(container: str, code: str, *args: str) -> list[str]:
     """Run something as the agent could, and give the lines that it prints."""
     return _docker(
@@ -93,9 +100,7 @@ def test_an_agent_gets_its_work_done_and_at_nothing_else(page: Page) -> None:
     expect(page.get_by_text("I will only pretend to do this.")).to_be_visible(
         timeout=30_000
     )
-    [container] = _docker(
-        "ps", "--format={{.Names}}", f"--filter=name=^octopon-{INSTANCE}-run-"
-    ).splitlines()
+    [container] = _containers()
 
     # It is not root, and has nothing of the machine.
     assert _docker("exec", container, "id", "--user") == "1000"
@@ -134,3 +139,22 @@ def test_an_agent_gets_its_work_done_and_at_nothing_else(page: Page) -> None:
     expect(page.get_by_title("How far it is")).to_have_text("Ready", timeout=60_000)
     changed = page.get_by_role("region", name=re.compile("^What changed in PRETEND"))
     expect(changed).to_contain_text("+Write the total, slowly")
+
+
+def test_an_agent_whose_container_is_gone_goes_on_in_another(page: Page) -> None:
+    """Nobody has to do anything, or reload the page."""
+    before = _containers()
+    sign_up_and_go_on(page, "Ivy")
+    create_organisation(page)
+    create_app(page, "Groceries")
+    start_quick_edit(page, "Write the total, slowly")
+    begins = page.get_by_text("I will only pretend to do this.")
+    expect(begins).to_be_visible(timeout=30_000)
+    [container] = set(_containers()) - set(before)
+
+    _docker("kill", container)
+
+    expect(begins).to_have_count(2, timeout=30_000)
+    expect(page.get_by_title("How far it is")).to_have_text("Ready", timeout=60_000)
+    [another] = set(_containers()) - set(before)
+    assert another != container

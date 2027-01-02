@@ -33,13 +33,19 @@ if args[0] == "run":
     name = next(a for a in args if a.startswith("--name=")).removeprefix("--name=")
     (folder / name).write_text("true")
     sys.exit()
+if args[0] == "ps":
+    print("\\n".join(it.name for it in folder.iterdir() if it.name.startswith("sample")))
+    sys.exit()
 container = folder / args[-1]
 if not container.exists():
     sys.exit(f"Error response from daemon: No such container: {args[-1]}")
 if args[0] == "container":
     print(container.read_text())
-elif args[0] == "stop":
+elif args[0] == "rm":
+    stuck = container.read_text() == "stuck"
     container.unlink()
+    if stuck:
+        sys.exit(f"Error: removal of container {args[-1]} is already in progress")
 elif args[0] == "logs":
     print("It says something", flush=True)
     while container.exists() and container.read_text() == "true":
@@ -169,7 +175,35 @@ async def test_it_can_be_stopped(docker: SampleDocker) -> None:
     await host.stop(RUN, 3)
 
     assert not await host.is_there(RUN, 3)
-    assert docker.asked("stop")[0]["args"] == ["stop", "--time=3", NAME]
+    assert docker.asked("rm")[0]["args"] == ["rm", "--force", NAME]
+
+
+async def test_one_that_is_about_to_be_gone_is_not_waited_for(
+    docker: SampleDocker,
+) -> None:
+    """Docker deletes it by itself too, and then says that it does already."""
+    host = docker.host()
+    (docker.folder / NAME).write_text("stuck")
+
+    await host.stop(RUN, 3)
+
+    assert not await host.is_there(RUN, 3)
+
+
+async def test_all_of_them_can_be_found(docker: SampleDocker) -> None:
+    """Of this instance, whoever started them, and nothing that is only called alike."""
+    await docker.host().start(RUN, 3, ACCESS)
+    await docker.host().start(EntityId("12"), 1, ACCESS)
+    for other in ("sample-run-7-3-again", "sample-redis"):
+        (docker.folder / other).write_text("true")
+
+    found = await docker.host().find_all()
+
+    assert sorted(found, key=str) == [(EntityId("12"), 1), (RUN, 3)]
+    [asked] = docker.asked("ps")
+    assert asked["args"] == [
+        *("ps", "--all", "--filter=name=^sample-run-", "--format={{.Names}}")
+    ]
 
 
 async def test_closing_does_not_mind_what_ended(docker: SampleDocker) -> None:
@@ -192,5 +226,7 @@ async def test_not_reaching_docker_is_not_the_same_as_gone(
         await host.start(RUN, 3, ACCESS)
     with pytest.raises(DockerError, match="Cannot connect"):
         await host.is_there(RUN, 3)
+    with pytest.raises(DockerError, match="Cannot connect"):
+        await host.find_all()
     with pytest.raises(DockerError, match="Cannot connect"):
         await host.stop(RUN, 3)

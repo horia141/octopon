@@ -62,11 +62,13 @@ async def test_a_worker_can_be_stopped() -> None:
     await workers.start(RUN, 1, ACCESS)
     assert await workers.is_there(RUN, 1)
     assert not await workers.is_there(RUN, 2)
+    assert await workers.find_all() == [(RUN, 1)]
 
     await workers.stop(RUN, 1)
     await workers.stop(RUN, 1)
 
     assert not await workers.is_there(RUN, 1)
+    assert await workers.find_all() == []
 
 
 async def test_a_worker_that_does_not_want_to_stop_is_killed(

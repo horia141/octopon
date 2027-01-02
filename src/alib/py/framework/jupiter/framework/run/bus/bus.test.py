@@ -151,6 +151,13 @@ async def test_each_run_lets_in_somebody_else(bus: RunBus) -> None:
     assert (await bus.let_in(RUN)).user != (await bus.let_in(EntityId("11"))).user
 
 
+async def test_a_worker_can_be_kept_in(bus: RunBus) -> None:
+    """Also one that nobody let in, which changes nothing."""
+    await bus.keep_in(RUN)
+    await bus.let_in(RUN)
+    await bus.keep_in(RUN)
+
+
 async def test_nothing_is_left_of_one_that_is_removed(bus: RunBus) -> None:
     """Removing it again is fine."""
     await bus.publish(RUN, [event(1, 1)])

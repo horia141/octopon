@@ -38,6 +38,8 @@ class SampleRunHost(RunHost):
     started: Final[list[tuple[EntityId, int]]]
     # Each of them gets a folder in this one.
     folder: Final[Path]
+    # What works in those that start from now on.
+    agent: Agent
     # Have those that start from now on be gone at once.
     loses_workers: bool
 
@@ -52,7 +54,7 @@ class SampleRunHost(RunHost):
         self._bus = bus
         self.folder = folder
         self._pace = pace
-        self._agent = agent or PretendAgent(pause_seconds=0.005)
+        self.agent = agent or PretendAgent(pause_seconds=0.005)
         self._workers: dict[tuple[EntityId, int], asyncio.Task[None]] = {}
         self.started = []
         self.loses_workers = False
@@ -66,7 +68,7 @@ class SampleRunHost(RunHost):
             return
         runner = RunRunner(
             self._bus,
-            self._agent,
+            self.agent,
             find_agent_use_cases(sample_run_world),
             run_codecs(),
             CronRunTimeProvider(),
@@ -81,6 +83,10 @@ class SampleRunHost(RunHost):
         """Whether a worker still runs."""
         worker = self._workers.get((run_ref_id, epoch))
         return worker is not None and not worker.done()
+
+    async def find_all(self) -> list[tuple[EntityId, int]]:
+        """All workers that are there."""
+        return [key for key, worker in self._workers.items() if not worker.done()]
 
     async def stop(self, run_ref_id: EntityId, epoch: int) -> None:
         """Stop a worker, whatever it is doing."""

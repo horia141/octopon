@@ -6,15 +6,18 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from itertools import chain
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 from unittest.mock import Mock
 
 import pytest
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.run.agent.impl import pretend
+from jupiter.framework.run.agent.impl.pretend import PretendAgent
 from jupiter.framework.run.agent.question import AgentQuestion
 from jupiter.framework.run.agent.said import AgentSaid
 from jupiter.framework.run.agent.writing import AgentWriting
 from jupiter.framework.run.agent_use_case import find_agent_use_cases
+from jupiter.framework.run.bus.access import RunBusAccess
 from jupiter.framework.run.bus.bus import RunBusError
 from jupiter.framework.run.bus.impl.in_memory import InMemoryRunBus
 from jupiter.framework.run.command_kind import RunCommandKind
@@ -55,6 +58,9 @@ QUICK: Final[RunKeeperPace] = RunKeeperPace(
     before_retry=0.01,
 )
 START, SAY, ANSWER, STOP = RunCommandKind
+# What is told to do something slowly takes about a second, or is not done before it is stopped.
+SLOW: Final[PretendAgent] = PretendAgent(pause_seconds=0.05)
+AT_WORK: Final[PretendAgent] = PretendAgent(pause_seconds=600)
 
 
 @pytest.fixture()
@@ -200,6 +206,7 @@ async def test_a_question_can_be_answered(
 
 async def test_a_run_can_be_stopped(world: SampleRunWorld, host: SampleRunHost) -> None:
     """While the agent works."""
+    host.agent = AT_WORK
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)
@@ -219,6 +226,7 @@ async def test_whoever_follows_can_go_from_one_server_to_the_other(
     async with run_bus(kind) as bus:
         world = SampleRunWorld.on(sample_world, bus, tmp_path)
         host = SampleRunHost(bus, tmp_path)
+        host.agent = SLOW
         servers = [
             FollowRunService(world.ports, run_codecs(), lasts_seconds, 0.02)
             for lasts_seconds in (0.03, 0.05)
@@ -249,6 +257,7 @@ async def test_another_one_goes_on_if_the_first_one_stops(
     world: SampleRunWorld, host: SampleRunHost
 ) -> None:
     """The worker does not notice, and nothing is lost or saved twice."""
+    host.agent = SLOW
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)
@@ -283,6 +292,7 @@ async def test_there_are_only_so_many_at_work_at_once(
     slow_to_leave = SampleRunHost(
         world.bus, host.folder, replace(QUICK_WORKER, idle=60)
     )
+    slow_to_leave.agent = AT_WORK
     first, second = [await world.start_review("slowly") for _ in range(2)]
     async with keeping(world, slow_to_leave, most_at_work=1):
         await until_it_is(world, first, RunStatus.WORKING)
@@ -299,9 +309,12 @@ async def test_a_worker_that_is_gone_is_replaced(
     world: SampleRunWorld, host: SampleRunHost
 ) -> None:
     """The next one does it again."""
+    quick = host.agent
+    host.agent = AT_WORK
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)
+        host.agent = quick
         await host.stop_all()
         run = await until_it_is(world, run_ref_id, RunStatus.IDLE)
 
@@ -320,6 +333,142 @@ async def test_a_run_whose_workers_are_gone_all_the_time_fails(
         await asyncio.sleep(0.05)
 
     assert host.started == [(run_ref_id, 1), (run_ref_id, 2)]
+
+
+class HostOfSilentWorkers(SampleRunHost):
+    """One whose workers are there, and never say anything."""
+
+    how_many: int = 1
+
+    async def start(
+        self, run_ref_id: EntityId, epoch: int, access: RunBusAccess
+    ) -> None:
+        """Start one, which works as it should after those that are silent."""
+        if len(self.started) >= self.how_many:
+            await super().start(run_ref_id, epoch, access)
+            return
+        self.started.append((run_ref_id, epoch))
+        self._workers[(run_ref_id, epoch)] = asyncio.create_task(asyncio.sleep(1000))
+
+
+async def test_a_worker_that_went_silent_is_replaced(
+    world: SampleRunWorld, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """It is stopped first. Most often the next one does better."""
+    host = HostOfSilentWorkers(world.bus, tmp_path)
+    async with keeping(world, host, pace=replace(QUICK, until_silent=1)):
+        run_ref_id = await world.start_review()
+        run = await until_it_is(world, run_ref_id, RunStatus.IDLE)
+
+    assert host.started == [(run_ref_id, 1), (run_ref_id, 2)]
+    assert not await host.is_there(run_ref_id, 1)
+    assert run.problem is None
+    assert "is gone: The agent did not answer any more" in caplog.text
+    await host.stop_all()
+
+
+async def test_a_run_whose_workers_go_silent_all_the_time_fails(
+    world: SampleRunWorld, tmp_path: Path
+) -> None:
+    """A third one would not do better."""
+    host = HostOfSilentWorkers(world.bus, tmp_path)
+    host.how_many = 2
+    async with keeping(world, host, pace=replace(QUICK, until_silent=0.1)):
+        run_ref_id = await world.start_review()
+        run = await until_it_is(world, run_ref_id, RunStatus.FAILED)
+
+    assert run.problem == "The agent did not answer any more"
+    assert await host.find_all() == []
+
+
+async def test_a_worker_is_not_silent_because_nobody_can_hear_it(
+    world: SampleRunWorld, host: SampleRunHost, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The bus was gone for longer than it may be silent for."""
+    works = world.bus.published
+    down_until = asyncio.get_running_loop().time() + 1.5
+
+    async def published(*args: Any) -> list[RunEvent]:
+        if asyncio.get_running_loop().time() < down_until:
+            raise RunBusError("Cannot reach it")
+        return await works(*args)
+
+    monkeypatch.setattr(world.bus, "published", published)
+    async with keeping(world, host, pace=replace(QUICK, until_silent=1)):
+        run_ref_id = await world.start_review()
+        await until_it_is(world, run_ref_id, RunStatus.IDLE)
+
+    assert host.started == [(run_ref_id, 1)]
+
+
+async def test_an_agent_that_ignores_a_stop_is_stopped_with_its_worker(
+    world: SampleRunWorld, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """That is what somebody wanted. They can still say how to go on."""
+
+    async def ignore(_: object) -> None:
+        """Go on."""
+
+    monkeypatch.setattr(pretend._PretendConversation, "interrupt", ignore)
+    host = SampleRunHost(world.bus, tmp_path, agent=AT_WORK)
+    async with keeping(world, host, pace=replace(QUICK, until_stopped=0.3)):
+        run_ref_id = await world.start_review()
+        await until_it_is(world, run_ref_id, RunStatus.WORKING)
+        await world.tell(run_ref_id, STOP)
+        run = await until_it_is(world, run_ref_id, RunStatus.STOPPED, has_worker=False)
+
+        assert (run.problem, run.lost_worker_count) == (None, 0)
+        assert await host.find_all() == []
+        assert [c.status for c in await world.load_commands(run_ref_id)] == [
+            RunCommandStatus.DROPPED,
+            RunCommandStatus.DONE,
+        ]
+        await world.tell(run_ref_id, SAY, "Like this")
+        await until_it_is(world, run_ref_id, RunStatus.WORKING)
+    await host.stop_all()
+
+
+async def test_workers_that_no_run_has_any_more_are_stopped(
+    world: SampleRunWorld, host: SampleRunHost, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Of a run that is deleted, and one that another worker took over from."""
+    access = RunBusAccess("somebody", "")
+    deleted = EntityId("999")
+    host.agent = SLOW
+    await host.start(deleted, 1, access)
+    async with keeping(world, host, pace=replace(QUICK, between_cleanups=0.05)):
+
+        async def is_none_left_behind() -> bool:
+            return not {(deleted, 1), (run_ref_id, 0)} & set(await host.find_all())
+
+        run_ref_id = await world.start_review("slowly")
+        await until_it_is(world, run_ref_id, RunStatus.WORKING)
+        await host.start(run_ref_id, 0, access)
+        await until(is_none_left_behind)
+        await until_it_is(world, run_ref_id, RunStatus.IDLE, has_worker=False)
+
+    assert f"Worker 1 of run {deleted} was left behind" in caplog.text
+    assert f"Worker 0 of run {run_ref_id} was left behind" in caplog.text
+    assert (await world.load_run(run_ref_id)).epoch == 1
+
+
+async def test_runs_go_on_if_that_cannot_be_looked_for(
+    world: SampleRunWorld,
+    host: SampleRunHost,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Those can wait for the next time."""
+
+    async def fail() -> None:
+        raise OSError("Cannot reach it")
+
+    monkeypatch.setattr(host, "find_all", fail)
+    async with keeping(world, host):
+        run_ref_id = await world.start_review()
+        await until_it_is(world, run_ref_id, RunStatus.IDLE)
+
+    assert "Could not look for workers that were left behind" in caplog.text
 
 
 class HostOfThisProgram(SampleRunHost):
@@ -372,6 +521,7 @@ async def test_runs_wait_for_the_next_one_if_their_workers_stop_with_this_one(
 ) -> None:
     """That is nothing that went wrong with them, however often it happens."""
     workers = HostOfThisProgram(world.bus, tmp_path)
+    workers.agent = AT_WORK
     run_ref_id = await world.start_review("slowly")
     for epoch in range(1, 4):
         async with keeping(world, workers):
@@ -385,6 +535,7 @@ async def test_the_worker_of_a_run_that_is_over_is_stopped(
     world: SampleRunWorld, host: SampleRunHost
 ) -> None:
     """Nobody needs what it does."""
+    host.agent = AT_WORK
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)
@@ -403,7 +554,7 @@ async def test_a_bus_that_is_not_there_for_a_while_is_no_problem(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Everything that goes through it is tried again."""
-    for name in ("let_in", "tell_worker", "published", "forget_published"):
+    for name in ("let_in", "keep_in", "tell_worker", "published", "forget_published"):
         fail_some(monkeypatch, world, name)
 
     async with keeping(world, host):
@@ -482,6 +633,7 @@ async def test_it_lets_go_of_a_run_that_somebody_else_has(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """It could not say in time that it is still there."""
+    host.agent = SLOW
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)

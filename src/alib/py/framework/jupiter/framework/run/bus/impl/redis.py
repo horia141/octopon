@@ -40,11 +40,14 @@ class RedisRunBus(RunBus):
     """
 
     _redis: Final[Redis]
+    # What Redis knows the passwords of the workers by, as it does not save its users.
+    _password_hashes: Final[dict[str, str]]
 
     def __init__(self, codecs: RealmCodecRegistry, redis: Redis) -> None:
         """Constructor."""
         super().__init__(codecs)
         self._redis = redis
+        self._password_hashes = {}
 
     async def tell_worker(self, run_ref_id: EntityId, message: RunInput) -> None:
         """Tell the worker of a run something."""
@@ -122,21 +125,37 @@ class RedisRunBus(RunBus):
         async with _reaching_redis():
             # This also ends what the one before has open, which a new password would not.
             await self._redis.acl_deluser(access.user)
-            await self._redis.execute_command(  # type: ignore[no-untyped-call]
-                "ACL",
-                "SETUSER",
-                access.user,
-                *("reset", "on", f">{access.password}"),
-                *(f"%R~{_input_key(run_ref_id)}", f"%RW~{_event_key(run_ref_id)}"),
-                *("+xread", "+xadd", "+xrevrange"),
-            )
+            await self._let_in(run_ref_id, f">{access.password}")
         return access
+
+    async def keep_in(self, run_ref_id: EntityId) -> None:
+        """Have a worker still be let in, also if Redis was started again since."""
+        user = _user(run_ref_id)
+        async with _reaching_redis():
+            known = await self._redis.acl_getuser(user)
+            hashes = cast(list[str], known["passwords"]) if known else []
+            if hashes:
+                self._password_hashes[user] = hashes[0]
+            elif password_hash := self._password_hashes.get(user):
+                await self._let_in(run_ref_id, f"#{password_hash}")
 
     async def remove(self, run_ref_id: EntityId) -> None:
         """Throw away all there is of a run."""
+        self._password_hashes.pop(_user(run_ref_id), None)
         async with _reaching_redis():
             await self._redis.acl_deluser(_user(run_ref_id))
             await self._redis.delete(_input_key(run_ref_id), _event_key(run_ref_id))
+
+    async def _let_in(self, run_ref_id: EntityId, password: str) -> None:
+        """Have a user for a run, with a password in one of the ways that Redis takes it."""
+        await self._redis.execute_command(  # type: ignore[no-untyped-call]
+            "ACL",
+            "SETUSER",
+            _user(run_ref_id),
+            *("reset", "on", password),
+            *(f"%R~{_input_key(run_ref_id)}", f"%RW~{_event_key(run_ref_id)}"),
+            *("+xread", "+xadd", "+xrevrange"),
+        )
 
     async def _read(
         self, key: str, after: str | None, wait_seconds: float

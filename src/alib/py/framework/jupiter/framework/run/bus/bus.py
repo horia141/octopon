@@ -84,6 +84,10 @@ class RunBus(abc.ABC):
         """
 
     @abc.abstractmethod
+    async def keep_in(self, run_ref_id: EntityId) -> None:
+        """Have a worker that was let in still be so, also if the bus forgot about it."""
+
+    @abc.abstractmethod
     async def remove(self, run_ref_id: EntityId) -> None:
         """Throw away all there is of a run. Its worker is not let in any more."""
 

@@ -73,6 +73,10 @@ class ProcessRunHost(RunHost):
         """Whether a worker still runs."""
         return (run_ref_id, epoch) in self._workers
 
+    async def find_all(self) -> list[tuple[EntityId, int]]:
+        """All workers that are there, which this program started."""
+        return list(self._workers)
+
     async def stop(self, run_ref_id: EntityId, epoch: int) -> None:
         """Stop a worker, whatever it is doing."""
         worker = self._workers.get((run_ref_id, epoch))

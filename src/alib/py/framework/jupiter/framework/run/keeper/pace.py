@@ -15,5 +15,11 @@ class RunKeeperPace:
     until_saved: float = 2
     # How often it checks that a worker is there, and tells it again what it did not take.
     between_checks: float = 5
+    # After this long without a word, a worker counts as gone.
+    until_silent: float = 60
+    # How long the agent has to stop when it is told to, before its worker is.
+    until_stopped: float = 30
+    # How often it looks for workers that no run has any more.
+    between_cleanups: float = 60
     # Before it tries again after something went wrong.
     before_retry: float = 1
