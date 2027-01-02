@@ -29,6 +29,8 @@ _WHILE_OPEN: Final[dict[RunStatus, QuickEditStatus]] = {
 class QuickEditSummary(CompositeValue):
     """What people see of a quick edit, but for what was said in it."""
 
+    # Grows each time that something changes, to tell which of two is the newer one.
+    version: int
     ref_id: EntityId
     app_ref_id: EntityId
     started_by: UserName
@@ -54,6 +56,7 @@ class QuickEditSummary(CompositeValue):
                 # If it is not in the app yet, it will be.
                 status = QuickEditStatus.ACCEPTED
         return QuickEditSummary(
+            version=quick_edit.version + run.version,
             ref_id=quick_edit.ref_id,
             app_ref_id=quick_edit.app_ref_id,
             started_by=started_by,

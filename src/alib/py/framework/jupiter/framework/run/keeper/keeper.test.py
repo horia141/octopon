@@ -11,6 +11,7 @@ from unittest.mock import Mock
 
 import pytest
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.run.agent.question import AgentQuestion
 from jupiter.framework.run.agent.said import AgentSaid
 from jupiter.framework.run.agent.writing import AgentWriting
 from jupiter.framework.run.agent_use_case import find_agent_use_cases
@@ -184,7 +185,12 @@ async def test_a_question_can_be_answered(
     async with keeping(world, patient):
         run_ref_id = await world.start_review("question")
         await until_it_is(world, run_ref_id, RunStatus.ASKING)
-        await world.tell(run_ref_id, ANSWER, "Red")
+        [question] = [
+            event.what
+            for event in await saved_events(world, run_ref_id)
+            if isinstance(event.what, AgentQuestion)
+        ]
+        await world.tell(run_ref_id, ANSWER, "Red", question.question_id)
         await until_it_is(world, run_ref_id, RunStatus.IDLE)
 
     said = texts(await saved_events(world, run_ref_id))

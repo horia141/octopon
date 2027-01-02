@@ -12,6 +12,7 @@ import type { UserName } from './UserName';
  * What people see of a quick edit, but for what was said in it.
  */
 export type QuickEditSummary = {
+    version: number;
     ref_id: EntityId;
     app_ref_id: EntityId;
     started_by: UserName;

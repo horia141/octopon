@@ -263,10 +263,16 @@ def _build_composite_schema(
         CompositeValue | Entity | Record | UseCaseArgsBase | UseCaseResultBase
     ],
 ) -> dict[str, Any]:
+    fields = [
+        f
+        for f in dataclasses.fields(composite_value_type)
+        # What happened to an entity stays with it. Others can have a field of that name.
+        if f.name != "events" or not issubclass(composite_value_type, Entity)
+    ]
     required = [
         _build_field_name(f, f.type)
-        for f in dataclasses.fields(composite_value_type)
-        if f.name != "events" and not normalize_optional(cast(type[object], f.type))[1]
+        for f in fields
+        if not normalize_optional(cast(type[object], f.type))[1]
     ]
     result: dict[str, None | str | list[str] | dict[str, Any]] = {
         "title": composite_value_type.__name__,
@@ -274,8 +280,7 @@ def _build_composite_schema(
         "type": "object",
         "properties": {
             _build_field_name(f, f.type): _build_composite_field(f, f.type)
-            for f in dataclasses.fields(composite_value_type)
-            if f.name != "events"
+            for f in fields
         },
     }
     if len(required) > 0:

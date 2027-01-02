@@ -78,6 +78,8 @@ _STANDARD_CONFIG: Mapping[str, Any] = {
 
 
 _EVENT_STREAM: Final[str] = "text/event-stream"
+# How a browser asks again once it ended, in milliseconds. Otherwise it waits for a few seconds.
+_RETRY_SOON: Final[str] = "retry: 500\n\n"
 
 
 class Command:
@@ -394,6 +396,7 @@ class LoggedInReadonlyCommand(
 
         async def events() -> AsyncIterator[str]:
             async with aclosing(results):
+                yield _RETRY_SOON
                 yield _event(first)
                 async for result in results:
                     yield _event(result)

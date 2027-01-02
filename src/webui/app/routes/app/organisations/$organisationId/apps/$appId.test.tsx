@@ -1,4 +1,5 @@
 import { SOME_TEMPLATES } from "@octopon/core/apps/sub/template/testing/template";
+import { aQuickEdit } from "@octopon/core/builder/sub/quick_edit/testing/quick-edit";
 import {
   makeApiError,
   validationErrorBody,
@@ -12,7 +13,11 @@ import {
   recordPosts,
 } from "@octopon/core/testing/route-page";
 import { signedInPage } from "@octopon/core/testing/signed-in-page";
-import { AppStatus, OrganisationRole } from "@octopon/webapi-client";
+import {
+  AppStatus,
+  OrganisationRole,
+  QuickEditStatus,
+} from "@octopon/webapi-client";
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -37,6 +42,11 @@ const APP = {
   template_version: "0.2.0",
 };
 
+const config = vi.hoisted(() => ({
+  GLOBAL_PROPERTIES: { agentBackend: "pretend" },
+}));
+vi.mock("@octopon/core/config-server", () => config);
+
 describe("opening an app", () => {
   it.each([
     ["python-cli", "Command line program"],
@@ -48,13 +58,37 @@ describe("opening an app", () => {
     apiClient.useCase.findAppTemplates.mockResolvedValue({
       templates: SOME_TEMPLATES,
     });
+    apiClient.useCase.findQuickEdits.mockResolvedValue({
+      quick_edits: [aQuickEdit()],
+    });
 
     expect(await page.loader(loaderArgs(PATH, PARAMS))).toEqual({
       organisationId: "12",
       app,
+      hasAgent: true,
+      openQuickEdit: aQuickEdit(),
       templateTitle: title,
     });
     expect(apiClient.useCase.loadApp).toHaveBeenCalledWith(ABOUT);
+  });
+
+  it.each([
+    ["pretend", true],
+    ["noop", false],
+  ])("has no open quick edit with the agent %s", async (agent, hasAgent) => {
+    config.GLOBAL_PROPERTIES.agentBackend = agent;
+    apiClient.useCase.loadApp.mockResolvedValue({ app: APP } as never);
+    apiClient.useCase.findAppTemplates.mockResolvedValue({ templates: [] });
+    if (hasAgent) {
+      apiClient.useCase.findQuickEdits.mockResolvedValue({
+        quick_edits: [aQuickEdit({ status: QuickEditStatus.ACCEPTED })],
+      });
+    }
+
+    expect(await page.loader(loaderArgs(PATH, PARAMS))).toMatchObject({
+      hasAgent,
+      openQuickEdit: null,
+    });
   });
 
   it("finds nothing at the address of no app", async () => {
@@ -156,6 +190,7 @@ describe("an app, shown", () => {
     archived: boolean,
     role: OrganisationRole,
     status = AppStatus.READY,
+    others: object = {},
   ) {
     const posts = recordPosts();
     const rendered = renderRoute(page, {
@@ -163,7 +198,10 @@ describe("an app, shown", () => {
       loaderData: {
         organisationId: "12",
         app: { ...APP, archived, status },
+        hasAgent: true,
+        openQuickEdit: null,
         templateTitle: "Command line program",
+        ...others,
       },
       action: posts.action,
       wrapper: signedInPage({
@@ -200,6 +238,23 @@ describe("an app, shown", () => {
       "href",
       `${PATH}/history`,
     );
+  });
+
+  it("leads to its quick edits, and says how far an open one is", async () => {
+    show(false, OrganisationRole.MEMBER, AppStatus.READY, {
+      openQuickEdit: aQuickEdit(),
+    });
+
+    expect(
+      await screen.findByRole("link", { name: "Quick edits Working" }),
+    ).toHaveAttribute("href", `${PATH}/quick-edits`);
+  });
+
+  it("says so if there is no agent", async () => {
+    show(false, OrganisationRole.MEMBER, AppStatus.READY, { hasAgent: false });
+
+    expect(await screen.findByText(/There is no agent here/u)).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Quick edits/u })).toBeNull();
   });
 
   it.each([false, true])(

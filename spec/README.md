@@ -48,13 +48,11 @@ What must always be true.
   also when two people try at the same moment
 - Someone who is not in an organisation cannot tell that it, or anything in it, exists
 - An app is never deleted because making it failed
-- An app changes only when a member accepts a quick edit (planned, 0010)
+- An app changes only when a member accepts a quick edit
 - An app never has more than one open quick edit, also when two people start one at the same moment
-  (planned, 0010)
 - Nothing that an agent finished is lost because something of ours stopped (planned, 0010)
 - An agent can reach only the app that it works on, and nothing else that is in ThoughtForge (planned, 0010)
 - Whoever follows a run sees all of it, once and in order, however often they lose the connection
-  (planned, 0010)
 - An address cannot be invited if it is a member already, or has a pending invite to the same
   organisation
 - An invite can only be used by an account with its email address, and a verified one where

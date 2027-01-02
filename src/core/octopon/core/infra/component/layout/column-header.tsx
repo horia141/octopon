@@ -205,20 +205,31 @@ export function ColumnHeader(props: ColumnHeaderProps) {
           </IconButton>
         </Position>
       )}
-      {chips.map((chip) => (
-        <Chip
-          key={chip.id}
-          type="button"
-          data-strata-chip={chip.id}
-          title={chip.title}
-          aria-label={chip.title}
-          live={chip.live === true}
-          onClick={chip.onClick}
-        >
-          {chip.live === true && <span aria-hidden>● </span>}
-          {chip.label}
-        </Chip>
-      ))}
+      {chips.map((chip) =>
+        chip.onClick === undefined ? (
+          <Fact
+            key={chip.id}
+            data-strata-chip={chip.id}
+            title={chip.title}
+            live={chip.live === true}
+          >
+            {chip.label}
+          </Fact>
+        ) : (
+          <Chip
+            key={chip.id}
+            type="button"
+            data-strata-chip={chip.id}
+            title={chip.title}
+            aria-label={chip.title}
+            live={chip.live === true}
+            onClick={chip.onClick}
+          >
+            {chip.live === true && <span aria-hidden>● </span>}
+            {chip.label}
+          </Chip>
+        ),
+      )}
       {(props.controls !== undefined || props.slot !== undefined) && (
         <BarControls>
           {props.controls}
@@ -293,6 +304,17 @@ const Chip = styled(ButtonBase, {
     outline: `1px solid ${theme.palette.primary.main}`,
     outlineOffset: 2,
   },
+}));
+
+// The same for one that only says something, so without a border: nothing opens.
+const Fact = styled("span", {
+  shouldForwardProp: (prop) => prop !== "live",
+})<{ live: boolean }>(({ theme, live }) => ({
+  flex: "none",
+  fontFamily: theme.typography.caption.fontFamily,
+  fontSize: strataType.meta.size,
+  whiteSpace: "nowrap",
+  color: live ? theme.palette.success.main : theme.palette.text.secondary,
 }));
 
 // `12/63` and the arrows that move along the collection, close together.

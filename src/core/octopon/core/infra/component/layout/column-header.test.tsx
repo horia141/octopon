@@ -96,6 +96,30 @@ describe("ColumnHeader", () => {
     expect(screen.getByRole("button", { name: "Sort" })).toBeTruthy();
   });
 
+  it("has facts, which are nothing to click", async () => {
+    renderWithProviders(
+      <ColumnHeader
+        id="app-header"
+        title="Groceries"
+        chips={[
+          {
+            id: "status",
+            label: "Working",
+            title: "How far it is",
+            live: true,
+          },
+          { id: "cost", label: "$1.00", title: "What it cost" },
+        ]}
+      />,
+    );
+
+    expect(await screen.findByTitle("How far it is")).toHaveTextContent(
+      "Working",
+    );
+    expect(screen.getByText("$1.00")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /cost/u })).toBeNull();
+  });
+
   it("has a menu and a close", async () => {
     const onSelect = vi.fn();
     const { user } = renderWithProviders(

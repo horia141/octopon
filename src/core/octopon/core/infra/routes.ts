@@ -107,6 +107,18 @@ export function appHistory(
   return changeId === undefined ? history : `${history}/${changeId}`;
 }
 
+/** The quick edits of an app, or one of them beside the others. */
+export function appQuickEdits(
+  organisationId: string,
+  refId: string,
+  quickEditId?: string,
+): string {
+  const quickEdits = `${appPath(organisationId, refId)}/quick-edits`;
+  return quickEditId === undefined
+    ? quickEdits
+    : `${quickEdits}/${quickEditId}`;
+}
+
 /** A path in an app can have anything in it, such as a `#` or a `?`. */
 function inAddress(path: string): string {
   return path.split("/").map(encodeURIComponent).join("/");

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from playwright.sync_api import Page, expect
 
 from itests.helpers import (
+    create_app,
     create_organisation,
     invite,
     open_members,
@@ -14,33 +15,6 @@ from itests.helpers import (
     sign_up_with_invite,
     wait_for_hydration,
 )
-
-
-def _create_app(page: Page, name: str) -> None:
-    """Without a mouse: `n` for something new, and `a` for an app.
-
-    It starts from the first of the templates. None is picked, so nothing happens without.
-    """
-    page.keyboard.press("n")
-    page.keyboard.press("a")
-    expect(page.get_by_label("Name", exact=True)).to_be_focused()
-    page.keyboard.type(name)
-    page.keyboard.press("Enter")
-    template = page.get_by_role("radio", name="Command line program")
-    expect(page.get_by_text("Pick what the app starts from")).to_be_visible()
-    # The form takes nothing until the page is done with the answer.
-    expect(template).to_be_enabled()
-    page.keyboard.press("Tab")
-    page.keyboard.press("Tab")
-    page.keyboard.press("Space")
-    expect(template).to_be_checked()
-    page.keyboard.press("Enter")
-    expect(page).to_have_url(re.compile(r"/apps/\d+$"))
-    expect(page.get_by_role("textbox", name="Name")).to_have_value(name)
-    expect(page.get_by_label("Made from")).to_have_value(
-        re.compile("^Command line program, version")
-    )
-    expect(page.get_by_text("not ready")).to_be_hidden()
 
 
 def _in_the_list(page: Page, name: str) -> None:
@@ -64,7 +38,7 @@ def test_only_who_is_in_the_organisation_sees_its_app(
     """A second person joins and sees it. A third, with one of their own, does not."""
     sign_up_and_go_on(page, "Leo")
     create_organisation(page)
-    _create_app(page, "Groceries")
+    create_app(page, "Groceries")
     app = page.url
 
     open_members(page)
@@ -95,7 +69,7 @@ def test_a_member_looks_through_the_files(page: Page) -> None:
     """Folders open in the same column, and a file beside it, each at its own address."""
     sign_up_and_go_on(page, "Iris")
     create_organisation(page)
-    _create_app(page, "Groceries")
+    create_app(page, "Groceries")
 
     page.get_by_role("link", name="Files").click()
     page.get_by_role("link", name="Folder src").click()
@@ -120,7 +94,7 @@ def test_a_member_looks_through_the_history(page: Page) -> None:
     """A new app has one change, which added all its files."""
     sign_up_and_go_on(page, "Hugo")
     create_organisation(page)
-    _create_app(page, "Groceries")
+    create_app(page, "Groceries")
 
     page.get_by_role("link", name="History").click()
     page.get_by_role("link", name=re.compile("^Start from")).click()
@@ -139,7 +113,7 @@ def test_an_app_is_renamed_archived_restored_and_deleted(page: Page) -> None:
     """Its name saves itself, and only the last of these asks first."""
     sign_up_and_go_on(page, "Oscar")
     create_organisation(page)
-    _create_app(page, "Groceries")
+    create_app(page, "Groceries")
 
     page.get_by_role("textbox", name="Name").fill("Shopping")
     page.get_by_role("textbox", name="Name").press("Enter")
