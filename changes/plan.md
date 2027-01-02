@@ -19,7 +19,7 @@ an app from a template, and improves it together with an agent.
 | No admin | Owners look after their people, and nobody after all users | [0008](0008.no-admin/prd.md), done |
 | In the stores | Packaging and signing those, and a place where ThoughtForge is hosted for them to open | |
 | C. App source and templates | An app has a git repository, made from a template. Its files and history can be browsed | [0009](0009.app-source-and-templates/prd.md), done |
-| D. Quick edit | Somebody asks an agent for a change, watches it work, and accepts or discards the result. They are notified when it is done or needs them | |
+| D. Quick edit | Somebody asks an agent for a change, watches it work, and accepts or discards the result. They are notified when it is done or needs them | [0010](0010.quick-edit/prd.md), approved |
 
 After those, each with a plan of its own: a live preview of an app, a template with a server and
 a database, suggesting a template, changing an app through its spec, plans that agents carry out,

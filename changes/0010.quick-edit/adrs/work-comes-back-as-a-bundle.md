@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. It builds on [0009/git-on-disk](../../0009.app-source-and-templates/adrs/git-on-disk.md).
+Accepted (2027-01-02). It builds on [0009/git-on-disk](../../0009.app-source-and-templates/adrs/git-on-disk.md).
 
 ## Context
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. It says how the [separate program that runs agents](../../0002.scaffold/adrs/one-server-with-modules.md)
+Accepted (2027-01-02). It says how the [separate program that runs agents](../../0002.scaffold/adrs/one-server-with-modules.md)
 is kept apart.
 
 ## Context
