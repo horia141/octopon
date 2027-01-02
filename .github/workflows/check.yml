@@ -27,6 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      # To see whether a template that changed has a new version.
+      - run: git fetch --quiet --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - run: mise run check
 
   test:

@@ -101,7 +101,8 @@ def _reaches_into(importer: str, imported: str) -> bool:
 def test_every_package_is_placed() -> None:
     """A new one says what it may import, and one that is gone leaves the list."""
     folders = [
-        path.removesuffix("/pyproject.toml") for path in repo_files("**/pyproject.toml")
+        path.removesuffix("/pyproject.toml")
+        for path in repo_files("src/**/pyproject.toml", "itests/pyproject.toml")
     ]
     assert sorted(_PACKAGES) == folders
 

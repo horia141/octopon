@@ -1,0 +1,5 @@
+# The tools that the app needs, each at a fixed version.
+[tools]
+
+[task_config]
+includes = ["tasks"]

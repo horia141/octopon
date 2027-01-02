@@ -14,17 +14,18 @@ run = "pnpm install"
 hide = true
 run = "mkdir -p secrets && touch secrets/Config.secrets"
 
+# What is Python or TypeScript in `templates` is only that once it has the name of an app.
 ["root:lint:black"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- black --check --quiet"
+run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' ':!templates' -- black --check --quiet"
 
 ["root:lint:ruff"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- ruff check --quiet"
+run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' ':!templates' -- ruff check --quiet"
 
 ["root:lint:pyflakes"]
 hide = true
-run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- pyflakes"
+run = "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' ':!templates' -- pyflakes"
 
 ["root:lint:mypy"]
 hide = true
@@ -59,9 +60,9 @@ depends = ["root:lint:*"]
 ["root:fix"]
 description = "Fix what can be fixed automatically in what is in no package"
 run = [
-  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- autoflake --config=tasks/_resources/check/lint/autoflake",
-  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- ruff check --quiet --fix",
-  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' ':!templates' -- autoflake --config=tasks/_resources/check/lint/autoflake",
+  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' ':!templates' -- ruff check --quiet --fix",
+  "bash tasks/_resources/check/lint/over.sh '*.py' ':!src' ':!gen' ':!itests' ':!templates' -- black --quiet",
   "bash tasks/_resources/check/lint/over.sh '*.toml' ':!src' ':!gen' ':!itests' -- pnpm exec eslint --fix",
   "bash tasks/_resources/check/lint/over.sh '*.md' ':!src' ':!gen' ':!itests' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
 ]

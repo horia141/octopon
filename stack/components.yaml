@@ -231,7 +231,7 @@ components:
         how: uses it as a person would
 
   templates:
-    status: planned
+    status: changing
     change: "0009"
     type: files
     path: templates
