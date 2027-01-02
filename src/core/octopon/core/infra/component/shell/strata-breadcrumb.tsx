@@ -1,9 +1,9 @@
 import { Box, useTheme } from "@mui/material";
 import { Fragment, useContext } from "react";
-import { useMatches } from "react-router";
 
 import { StrataColumnsContext } from "#/core/infra/component/layout/strata-columns-context";
 import { strataCrumbs } from "#/core/infra/strata/strata-crumbs";
+import { useOpenMatches } from "#/core/infra/strata/use-open-matches";
 
 /**
  * The mono path in the top bar, e.g. `Apps / Groceries`, made of the labels
@@ -13,7 +13,7 @@ import { strataCrumbs } from "#/core/infra/strata/strata-crumbs";
  */
 export function StrataBreadcrumb() {
   const theme = useTheme();
-  const matches = useMatches();
+  const matches = useOpenMatches();
   const columns = useContext(StrataColumnsContext);
 
   const crumbs = strataCrumbs(matches);

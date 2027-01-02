@@ -7,6 +7,7 @@ import { GlobalPropertiesContext } from "#/core/config-client";
 import {
   makeBranchErrorBoundary,
   makeLeafErrorBoundary,
+  makeLeafletErrorBoundary,
   makeRootErrorBoundary,
   makeTrunkErrorBoundary,
 } from "#/core/infra/component/error-boundary";
@@ -146,6 +147,24 @@ describe("makeLeafErrorBoundary", () => {
     expect(await screen.findByRole("link", { name: "Close" })).toHaveAttribute(
       "href",
       "/teams/none",
+    );
+  });
+});
+
+describe("makeLeafletErrorBoundary", () => {
+  it("says it in a column that can be closed", async () => {
+    show(
+      new Error("a bug"),
+      Env.PRODUCTION,
+      makeLeafletErrorBoundary((params) => `/files/${params.appId ?? "none"}`, {
+        error: () => "Could not open the file",
+      }),
+    );
+
+    expect(await screen.findByText("Could not open the file")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Close" })).toHaveAttribute(
+      "href",
+      "/files/none",
     );
   });
 });

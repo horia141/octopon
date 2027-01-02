@@ -22,6 +22,8 @@ import type { CreateInviteResult } from '../models/CreateInviteResult';
 import type { CreateOrganisationArgs } from '../models/CreateOrganisationArgs';
 import type { CreateOrganisationResult } from '../models/CreateOrganisationResult';
 import type { DisconnectNotificationsArgs } from '../models/DisconnectNotificationsArgs';
+import type { FindAppFilesArgs } from '../models/FindAppFilesArgs';
+import type { FindAppFilesResult } from '../models/FindAppFilesResult';
 import type { FindAppsArgs } from '../models/FindAppsArgs';
 import type { FindAppsResult } from '../models/FindAppsResult';
 import type { FindAppTemplatesArgs } from '../models/FindAppTemplatesArgs';
@@ -49,6 +51,8 @@ import type { LinkAppleNativeArgs } from '../models/LinkAppleNativeArgs';
 import type { LinkGoogleArgs } from '../models/LinkGoogleArgs';
 import type { LinkGoogleNativeArgs } from '../models/LinkGoogleNativeArgs';
 import type { LoadAppArgs } from '../models/LoadAppArgs';
+import type { LoadAppFileArgs } from '../models/LoadAppFileArgs';
+import type { LoadAppFileResult } from '../models/LoadAppFileResult';
 import type { LoadAppResult } from '../models/LoadAppResult';
 import type { LoadDeviceArgs } from '../models/LoadDeviceArgs';
 import type { LoadDeviceResult } from '../models/LoadDeviceResult';
@@ -99,6 +103,62 @@ import type { CancelablePromise } from '../core/CancelablePromise';
 import type { BaseHttpRequest } from '../core/BaseHttpRequest';
 export class UseCaseService {
     constructor(public readonly httpRequest: BaseHttpRequest) {}
+    /**
+     * Find the folders and files in a folder of an app, archived or not.
+     * @param requestBody The input data
+     * @returns FindAppFilesResult Successful response
+     * @throws ApiError
+     */
+    public findAppFiles(
+        requestBody?: FindAppFilesArgs,
+    ): CancelablePromise<FindAppFilesResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/find-app-files',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load a file of an app, archived or not, as it is now.
+     * @param requestBody The input data
+     * @returns LoadAppFileResult Successful response
+     * @throws ApiError
+     */
+    public loadAppFile(
+        requestBody?: LoadAppFileArgs,
+    ): CancelablePromise<LoadAppFileResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-app-file',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
     /**
      * Find the templates that an app can be made from.
      * @param requestBody The input data

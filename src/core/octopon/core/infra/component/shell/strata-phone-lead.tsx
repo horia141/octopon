@@ -2,7 +2,6 @@ import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import MenuIcon from "@mui/icons-material/Menu";
 import { Box, IconButton } from "@mui/material";
 import { useContext } from "react";
-import { useMatches } from "react-router";
 
 import { GlobalPropertiesContext } from "#/core/config-client";
 import { StrataColumnsContext } from "#/core/infra/component/layout/strata-columns-context";
@@ -13,6 +12,7 @@ import {
   strataType,
 } from "#/core/infra/component/strata-tokens";
 import { strataCrumbs } from "#/core/infra/strata/strata-crumbs";
+import { useOpenMatches } from "#/core/infra/strata/use-open-matches";
 
 interface StrataPhoneLeadProps {
   onOpenDrawer: () => void;
@@ -26,7 +26,7 @@ interface StrataPhoneLeadProps {
 export function StrataPhoneLead(props: StrataPhoneLeadProps) {
   const columns = useContext(StrataColumnsContext);
   const { publicName } = useContext(GlobalPropertiesContext);
-  const matches = useMatches();
+  const matches = useOpenMatches();
   const { trail, title } = strataPhoneTitle(strataCrumbs(matches), publicName);
   const canGoOut = columns !== null && columns.position.index > 0;
 

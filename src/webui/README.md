@@ -1,8 +1,8 @@
 # The web UI
 
 The app that people use in the browser. So far they can sign up, sign in and out, replace a
-forgotten password, create organisations, switch between them, and
-invite others.
+forgotten password, create organisations, switch between them, invite others, create apps, and look
+through the files of those.
 
 It is made with [React Router](https://reactrouter.com). The server of the site makes each page, and
 calls the [web API](../webapi/srv/README.md) for it, with the
@@ -18,6 +18,8 @@ calls the [web API](../webapi/srv/README.md) for it, with the
   such as the one to sign in, have it in their address as `?invite=`, and go on with it.
 - The pages for people who are signed in are inside of `app/routes/app/signed-in.tsx`, which has the
   menu. Those of an organisation are in `app/routes/app/organisations/$organisationId`.
+- The address of a folder or file of an app ends in its path, as in `/files/file/src/main.py`.
+  `appFolder` and `appFile` in the `routes.ts` of the core make it, for names with anything in them.
 - `public/service-worker.js` shows the notifications that the browser gets when no page is open, and
   opens one on a click. The browser takes it as it is, so it is plain JavaScript with no imports. The
   desktop and mobile apps get them from Apple or Google instead. Who gets notifications on which device is in `account.tsx` and `account/devices/$deviceId.tsx`, and

@@ -14,6 +14,7 @@ from jupiter.framework.update_action import UpdateAction
 from octopon.core.apps.description import AppDescription
 from octopon.core.apps.name import AppName
 from octopon.core.apps.status import AppStatus
+from octopon.core.apps.sub.source.app_source import SourceNotFoundError
 from octopon.core.apps.sub.source.key import AppSourceKey
 from octopon.core.apps.sub.template.name import AppTemplateName
 from octopon.core.apps.sub.template.version import AppTemplateVersion
@@ -31,6 +32,13 @@ class App(LeafEntity):
     template: AppTemplateName
     template_version: AppTemplateVersion
     source_key: AppSourceKey
+
+    @property
+    def ready_source_key(self) -> AppSourceKey:
+        """The key to look at its source with, which nobody can before it is ready."""
+        if self.status != AppStatus.READY:
+            raise SourceNotFoundError(f"The app {self.ref_id} is not ready")
+        return self.source_key
 
     @staticmethod
     @create_entity_action

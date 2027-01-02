@@ -29,6 +29,23 @@ export default [
             route(
               ":appId",
               "routes/app/organisations/$organisationId/apps/$appId.tsx",
+              [
+                route(
+                  "files",
+                  "routes/app/organisations/$organisationId/apps/$appId/files.tsx",
+                  [
+                    // The list around it shows the folder, so this has nothing to.
+                    route(
+                      "folder/*",
+                      "routes/app/organisations/$organisationId/apps/$appId/files/folder.tsx",
+                    ),
+                    route(
+                      "file/*",
+                      "routes/app/organisations/$organisationId/apps/$appId/files/file.tsx",
+                    ),
+                  ],
+                ),
+              ],
             ),
           ]),
           route("about", "routes/app/organisations/$organisationId/about.tsx", [

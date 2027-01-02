@@ -72,3 +72,60 @@ export function organisationGeneral(refId: string): string {
 export function organisationMembers(refId: string): string {
   return `${organisationAbout(refId)}/members`;
 }
+
+/** An app, with the places in it. */
+export function appPath(organisationId: string, refId: string): string {
+  return `${organisationHome(organisationId)}/${refId}`;
+}
+
+/** What is in a folder of an app. The top one is the empty path. */
+export function appFolder(
+  organisationId: string,
+  refId: string,
+  folder: string,
+): string {
+  const files = `${appPath(organisationId, refId)}/files`;
+  return folder === "" ? files : `${files}/folder/${inAddress(folder)}`;
+}
+
+/** A file of an app, beside the folder that it is in. */
+export function appFile(
+  organisationId: string,
+  refId: string,
+  file: string,
+): string {
+  return `${appPath(organisationId, refId)}/files/file/${inAddress(file)}`;
+}
+
+/** A path in an app can have anything in it, such as a `#` or a `?`. */
+function inAddress(path: string): string {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+/** The folder of an app that an address shows, also when it shows a file in there. */
+export function extractFolderFromPath(path: string): string {
+  const folder = shownAt(path, "folder");
+  return folder ?? folderOf(extractFileFromPath(path));
+}
+
+/**
+ * The file of an app that an address shows. What the router makes of the
+ * address is not it, as there a `%2F` in a name is a `/` too.
+ */
+export function extractFileFromPath(path: string): string {
+  return shownAt(path, "file") ?? "";
+}
+
+function shownAt(path: string, what: "folder" | "file"): string | undefined {
+  // From the start, as what is in an app can have folders called the same.
+  return new RegExp(`^(?:/[^/]+){5}/files/${what}/(.+)$`)
+    .exec(path)?.[1]
+    .split("/")
+    .map(decodeURIComponent)
+    .join("/");
+}
+
+/** The folder that a file or folder is in. */
+export function folderOf(path: string): string {
+  return path.split("/").slice(0, -1).join("/");
+}

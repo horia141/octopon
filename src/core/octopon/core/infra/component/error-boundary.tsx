@@ -187,3 +187,25 @@ export function makeLeafErrorBoundary(
 
   return ErrorBoundary;
 }
+
+/** What shows instead of the side detail of a leaf, which stays beside it. */
+export function makeLeafletErrorBoundary(
+  returnLocation: (params: Params) => string,
+  labelsFor: ErrorLabels,
+) {
+  function ErrorBoundary() {
+    return (
+      <EntityPanel
+        kind="leaflet"
+        key="error"
+        fakeKey="error"
+        inputsEnabled={true}
+        returnLocation={returnLocation(useParams())}
+      >
+        <ErrorAlert labelsFor={labelsFor} />
+      </EntityPanel>
+    );
+  }
+
+  return ErrorBoundary;
+}

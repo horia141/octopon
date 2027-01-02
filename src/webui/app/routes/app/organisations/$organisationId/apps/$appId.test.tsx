@@ -192,6 +192,10 @@ describe("an app, shown", () => {
     );
     expect(screen.queryByText(/not ready/u)).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Files" })).toHaveAttribute(
+      "href",
+      `${PATH}/files`,
+    );
   });
 
   it.each([false, true])(
@@ -204,6 +208,7 @@ describe("an app, shown", () => {
       );
 
       expect(await screen.findByText(/This app is not ready/u)).toBeVisible();
+      expect(screen.queryByRole("link", { name: "Files" })).toBeNull();
       await user.click(screen.getByRole("button", { name: "Try again" }));
 
       await expect.poll(() => posts.last()).toMatchObject({ intent: "finish" });

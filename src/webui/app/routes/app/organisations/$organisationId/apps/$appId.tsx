@@ -2,13 +2,18 @@ import { Box, Typography } from "@mui/material";
 import { noErrorNoData } from "@octopon/core/infra/action-result";
 import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
 import { ConfirmDialog } from "@octopon/core/infra/component/confirm-dialog";
-import { makeLeafErrorBoundary } from "@octopon/core/infra/component/error-boundary";
+import {
+  EntityCard,
+  EntityLink,
+} from "@octopon/core/infra/component/entity-card";
+import { makeBranchErrorBoundary } from "@octopon/core/infra/component/error-boundary";
 import { GlobalError } from "@octopon/core/infra/component/errors";
 import {
   InlineTextRow,
   needsText,
 } from "@octopon/core/infra/component/inline-text-row";
 import { EntityPanel } from "@octopon/core/infra/component/layout/entity-panel";
+import { NestedOutlet } from "@octopon/core/infra/component/layout/nested-outlet";
 import { ReadOnlyField } from "@octopon/core/infra/component/read-only-field";
 import {
   ActionSingle,
@@ -20,8 +25,14 @@ import {
   handleActionApiError,
   handleLoaderApiError,
 } from "@octopon/core/infra/errors.server";
-import { RefIdSchema, organisationHome } from "@octopon/core/infra/routes";
+import {
+  RefIdSchema,
+  appFolder,
+  appPath,
+  organisationHome,
+} from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
+import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
 import type { StrataLabelInput } from "@octopon/core/infra/strata/strata-label";
 import { TopLevelInfoContext } from "@octopon/core/infra/top-level-context";
 import { AppStatus, OrganisationRole } from "@octopon/webapi-client";
@@ -60,9 +71,10 @@ const AppFormSchema = z.union([
 ]);
 
 export const handle = {
-  displayType: DisplayType.LEAF,
+  displayType: DisplayType.BRANCH,
   label: ({ loaderData }: StrataLabelInput) =>
     (loaderData as LoadAppResult | undefined)?.app.name ?? "App",
+  strata: { size: "M" } satisfies StrataHandle,
 };
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
@@ -124,7 +136,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       case "restore":
         await apiClient.useCase.restoreApp(about);
         // Among the active ones, where it is now.
-        return redirect(`${apps}/${appId}`);
+        return redirect(appPath(organisationId, appId));
 
       case "remove":
         await apiClient.useCase.removeApp(about);
@@ -138,7 +150,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 
 export const shouldRevalidate = standardShouldRevalidate;
 
-/** An app, which every member can change. */
+/** An app, which every member can change, and the places in it. */
 export default function App() {
   const { organisationId, app, templateTitle } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
@@ -151,7 +163,7 @@ export default function App() {
   const isReady = app.status === AppStatus.READY;
   const amOwner = organisation?.role === OrganisationRole.OWNER;
   const apps = organisationHome(organisationId);
-  const here = `${apps}/${app.ref_id}`;
+  const here = appPath(organisationId, app.ref_id);
 
   function menu() {
     if (!app.archived) {
@@ -181,9 +193,9 @@ export default function App() {
 
   return (
     <EntityPanel
-      kind="leaf"
+      kind="branch"
       key={app.ref_id}
-      fakeKey={`apps/${app.ref_id}`}
+      selectionFollowsPage={true}
       returnLocation={apps}
       inputsEnabled={inputsEnabled}
       menu={menu()}
@@ -262,6 +274,16 @@ export default function App() {
         </Box>
       </SectionCard>
 
+      {isReady && (
+        <div>
+          <EntityCard entityId="app-files">
+            <EntityLink to={appFolder(organisationId, app.ref_id, "")}>
+              Files
+            </EntityLink>
+          </EntityCard>
+        </div>
+      )}
+
       <Form method="post">
         <ConfirmDialog
           open={asksToDelete}
@@ -274,11 +296,13 @@ export default function App() {
           It is then gone for good, for everybody in the organisation.
         </ConfirmDialog>
       </Form>
+
+      <NestedOutlet />
     </EntityPanel>
   );
 }
 
-export const ErrorBoundary = makeLeafErrorBoundary(
+export const ErrorBoundary = makeBranchErrorBoundary(
   ({ organisationId }) => organisationHome(organisationId as string),
   {
     notFound: () => "There is no such app. It may have been deleted.",

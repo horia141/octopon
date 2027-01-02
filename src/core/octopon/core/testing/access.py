@@ -16,6 +16,15 @@ from jupiter.framework.update_action import UpdateAction
 from jupiter.framework.use_case import UseCase
 from jupiter.framework.use_case_io import UseCaseArgsBase
 from octopon.core.apps.name import AppName
+from octopon.core.apps.sub.source.path import SourcePath
+from octopon.core.apps.sub.source.use_case.find_files import (
+    FindAppFilesArgs,
+    FindAppFilesUseCase,
+)
+from octopon.core.apps.sub.source.use_case.load_file import (
+    LoadAppFileArgs,
+    LoadAppFileUseCase,
+)
 from octopon.core.apps.sub.template.name import AppTemplateName
 from octopon.core.apps.sub.template.use_case.find import (
     FindAppTemplatesArgs,
@@ -620,6 +629,22 @@ ACCESS: Final[
             name=AppName("Another"),
             description=None,
             template=AppTemplateName("empty"),
+        ),
+    ),
+    FindAppFilesUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: FindAppFilesArgs(
+            organisation_ref_id=scene.organisation,
+            app_ref_id=scene.app,
+            folder=SourcePath.top(),
+        ),
+    ),
+    LoadAppFileUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: LoadAppFileArgs(
+            organisation_ref_id=scene.organisation,
+            app_ref_id=scene.app,
+            path=SourcePath("README.md"),
         ),
     ),
     FindAppTemplatesUseCase: Access(
