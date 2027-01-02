@@ -35,6 +35,8 @@ class SampleRunHost(RunHost):
 
     # The workers that were started, in order.
     started: Final[list[tuple[EntityId, int]]]
+    # What works in those that start from now on.
+    agent: Agent
     # Have those that start from now on be gone at once.
     loses_workers: bool
 
@@ -49,7 +51,7 @@ class SampleRunHost(RunHost):
         self._bus = bus
         self._folder = folder
         self._pace = pace
-        self._agent = agent or PretendAgent(pause_seconds=0.005)
+        self.agent = agent or PretendAgent(pause_seconds=0.005)
         self._workers: dict[tuple[EntityId, int], asyncio.Task[None]] = {}
         self.started = []
         self.loses_workers = False
@@ -61,7 +63,7 @@ class SampleRunHost(RunHost):
             return
         runner = RunRunner(
             self._bus,
-            self._agent,
+            self.agent,
             find_agent_use_cases(sample_run_world),
             run_codecs(),
             CronRunTimeProvider(),
