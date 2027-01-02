@@ -15,6 +15,10 @@ of its own, such as `/health-check`. Outside of production and staging it descri
   needs `git` 2.32 or later, and does not start without. Back the folder up together with the database.
   What an app is made from is in `TEMPLATES_PATH`, which are our [templates](../../../templates/README.md).
   The program that [finishes apps](../finish-apps-do-all/README.md) makes the source where that failed.
+- What happened in the runs of agents is in files in the folder `RUNS_PATH`, and has to be backed up with the
+  database too. The program that [looks after runs](../runs/README.md) writes them, and the server only reads
+  them, to show a run while it happens. What is new comes through the Redis at `REDIS_URL`. Whoever follows
+  a run asks again after a minute, or when the server stops, and misses nothing.
 - With `EMAIL_VERIFICATION_STRATEGY=verify`, whoever signs up has to enter a code that is sent to
   their address. `WEBAPI_EMAIL_SENDER=resend` sends it through [Resend](https://resend.com), which
   needs a real `RESEND_API_KEY`, and a `RESEND_FROM_EMAIL` of a domain that is verified there. With

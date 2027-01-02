@@ -60,6 +60,8 @@ _PROPERTIES = OctoponWebApiProperties(
     alembic_migrations_path=Path("/migrations"),
     app_sources_path=Path("/appsources"),
     templates_path=Path("/templates"),
+    redis_url="redis://a",
+    runs_path=Path("/runs"),
     auth_token_secret="key",
     email_sender_backend=OctoponWebApiEmailSender.NOOP,
     resend_api_key="key",
@@ -88,6 +90,7 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         *("HOST", "PORT", "POSTGRES_DB_URL", "AUTH_TOKEN_SECRET"),
         *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH", "APP_SOURCES_PATH"),
+        *("REDIS_URL", "RUNS_PATH"),
         "TEMPLATES_PATH",
         *("WEBAPI_EMAIL_SENDER", "RESEND_API_KEY", "RESEND_FROM_EMAIL"),
         *("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"),
@@ -116,6 +119,8 @@ def test_the_properties_are_what_the_config_says() -> None:
         properties.alembic_migrations_path.resolve().parents[2]
         / ".build-cache/run/dev/appsources"
     )
+    assert properties.redis_url == "redis://127.0.0.1:8106"
+    assert properties.runs_path == properties.app_sources_path.with_name("runs")
     # Apple knows the mobile app by what the phones do.
     assert properties.apple_native_client_id == "com.example.mobile"
 
@@ -126,11 +131,13 @@ def test_the_folders_can_be_somewhere_else() -> None:
     os.environ["ALEMBIC_INI_PATH"] = "/migrations/alembic.ini"
     os.environ["ALEMBIC_MIGRATIONS_PATH"] = "/migrations"
     os.environ["APP_SOURCES_PATH"] = "/appsources"
+    os.environ["RUNS_PATH"] = "/runs"
     os.environ["TEMPLATES_PATH"] = "/templates"
     properties = build_web_api_properties(make_global_properties())
     assert properties.alembic_ini_path == Path("/migrations/alembic.ini")
     assert properties.alembic_migrations_path == Path("/migrations")
     assert properties.app_sources_path == Path("/appsources")
+    assert properties.runs_path == Path("/runs")
     assert properties.templates_path == Path("/templates")
 
 
@@ -352,10 +359,10 @@ def _app_form(
 ) -> OctoponWebApiAppForm:
     return OctoponWebApiAppForm.build_from_module_root(
         OctoponPorts(
-            Mock(),
-            FakeDatabaseCheck(database_works),
-            RecordingEmailSender(),
-            RecordingNotificationSender(),
+            domain_storage_engine=Mock(),
+            database_check=FakeDatabaseCheck(database_works),
+            email_sender=RecordingEmailSender(),
+            notification_sender=RecordingNotificationSender(),
         ),
         make_global_properties(env=env, notifications_backend=notifications),
         _PROPERTIES,

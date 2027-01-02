@@ -19,4 +19,6 @@ class AgentToolUse(CompositeValue):
     # Not there before it is over.
     output: str | None
     failed: bool = False
+    # The output is only its start, as all of it is long.
+    cut_off: bool = False
     kind: Literal["agent-tool-use"] = "agent-tool-use"

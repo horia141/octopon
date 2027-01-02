@@ -1,0 +1,268 @@
+"""What looks after runs."""
+
+import asyncio
+import logging
+import time
+import uuid
+from typing import Final
+
+from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.base.trace_id import TraceId
+from jupiter.framework.component_properties import ComponentProperties
+from jupiter.framework.context import DomainContext
+from jupiter.framework.run.agent.question import AgentQuestion
+from jupiter.framework.run.bus.bus import RunBusError
+from jupiter.framework.run.keeper.host.host import RunHost
+from jupiter.framework.run.keeper.pace import RunKeeperPace
+from jupiter.framework.run.lease import RunLeaseRepository
+from jupiter.framework.run.message.command_changed import RunCommandChanged
+from jupiter.framework.run.message.event import RunEvent
+from jupiter.framework.run.message.event_id import RunEventId
+from jupiter.framework.run.message.events_saved import RunEventsSaved
+from jupiter.framework.run.message.input import RunInput
+from jupiter.framework.run.message.turn_ended import RunTurnEnded
+from jupiter.framework.run.message.worker_sign import RunWorkerSign
+from jupiter.framework.run.message.worker_start import RunWorkerStart
+from jupiter.framework.run.ports import RunPorts
+from jupiter.framework.run.run import Run, RunRepository
+from jupiter.framework.run.segment import RunSegmentRepository
+from jupiter.framework.run.service.record import RecordRunService
+from jupiter.framework.run.service.tell import TellRunService
+from jupiter.framework.run.status import RunStatus
+from jupiter.framework.time_provider import TimeProvider
+
+LOGGER = logging.getLogger(__name__)
+
+# A file that is about this large is saved without waiting for more. In events, as most are
+# a few hundred letters, and none is much more than ten thousand.
+_MANY_EVENTS: Final[int] = 200
+
+
+class RunKeeper:
+    """What looks after runs: it starts their workers, and saves what those say.
+
+    It has no state of its own, so it can stop at any moment, and the next one goes on from
+    what is saved. There can also be several of it, as each run has one at a time.
+    """
+
+    _ports: Final[RunPorts]
+    _record_run: Final[RecordRunService]
+    _tell_run: Final[TellRunService]
+    _host: Final[RunHost]
+    _time_provider: Final[TimeProvider]
+    _component_properties: Final[ComponentProperties]
+    _most_at_work: Final[int]
+    _pace: Final[RunKeeperPace]
+    # What this one is known by to others.
+    _name: Final[str]
+    # The runs that this one looks after, and for how long it has them.
+    _tasks: Final[dict[EntityId, asyncio.Task[None]]]
+
+    def __init__(
+        self,
+        ports: RunPorts,
+        record_run: RecordRunService,
+        host: RunHost,
+        time_provider: TimeProvider,
+        component_properties: ComponentProperties,
+        *,
+        most_at_work: int,
+        pace: RunKeeperPace | None = None,
+    ) -> None:
+        """Constructor."""
+        self._ports = ports
+        self._record_run = record_run
+        self._tell_run = TellRunService(ports)
+        self._host = host
+        self._time_provider = time_provider
+        self._component_properties = component_properties
+        self._most_at_work = most_at_work
+        self._pace = pace or RunKeeperPace()
+        self._name = str(uuid.uuid4())
+        self._tasks = {}
+
+    async def run(self) -> None:
+        """Look after all runs, until this is cancelled."""
+        try:
+            while True:
+                try:
+                    await self._look()
+                except Exception:
+                    LOGGER.exception("Could not look which runs there are")
+                await asyncio.sleep(self._pace.between_looks)
+        finally:
+            await self._close()
+
+    async def _look(self) -> None:
+        """Look after all runs that nobody else does, those that wait the longest first."""
+        async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+            runs = await uow.get(RunRepository).find_to_look_after()
+        for run in runs:
+            if run.ref_id in self._tasks or not await self._take(run.ref_id):
+                continue
+            try:
+                await self._take_on(run)
+            except Exception:
+                # The others need not wait for this one.
+                LOGGER.exception("Could not take on run %s", run.ref_id)
+
+    async def _take_on(self, run: Run) -> None:
+        """Look after a run from now on, if it has a worker or there is room for one more."""
+        start = None
+        if not run.has_worker:
+            start = await self._tell_run.give_to_worker(
+                self._ctx(), run.ref_id, self._most_at_work
+            )
+            if start is None:
+                await self._give_back(run.ref_id)
+                return
+        self._tasks[run.ref_id] = asyncio.create_task(
+            self._look_after(run.ref_id, start)
+        )
+
+    async def _look_after(
+        self, run_ref_id: EntityId, start: RunWorkerStart | None
+    ) -> None:
+        """Look after one run, for as long as it has a worker."""
+        working = asyncio.create_task(self._work_on(run_ref_id, start))
+        try:
+            while not working.done():
+                await asyncio.wait([working], timeout=self._pace.lease / 3)
+                if not working.done() and not await self._take(run_ref_id):
+                    LOGGER.warning("Somebody else looks after run %s now", run_ref_id)
+                    return
+            await working
+            await self._give_back(run_ref_id)
+        except Exception:
+            LOGGER.exception("Could not look after run %s", run_ref_id)
+            # Nobody else would do better right away.
+            await asyncio.sleep(self._pace.before_retry)
+        finally:
+            working.cancel()
+            await asyncio.gather(working, return_exceptions=True)
+            del self._tasks[run_ref_id]
+
+    async def _work_on(
+        self, run_ref_id: EntityId, start: RunWorkerStart | None
+    ) -> None:
+        """Start a worker if the run got one just now, and save all that it says."""
+        if start is not None:
+            await self._tell(run_ref_id, RunInput(start))
+            await self._host.start(run_ref_id, start.epoch)
+        async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+            run = await uow.get(RunRepository).load_by_id(run_ref_id)
+            heard = await uow.get(RunSegmentRepository).find_last(run_ref_id)
+        checked = time.monotonic()
+        while run.has_worker:
+            events = await self._hear(run_ref_id, heard)
+            if events:
+                heard = events[-1].event_id
+                run = await self._save(run, events)
+            if time.monotonic() - checked < self._pace.between_checks:
+                continue
+            checked = time.monotonic()
+            run = await self._check(run, heard)
+        await self._ports.need_run_bus().remove(run_ref_id)
+
+    async def _hear(
+        self, run_ref_id: EntityId, after: RunEventId | None
+    ) -> list[RunEvent]:
+        """What the worker says next, as much as is worth a file, or nothing for now."""
+        events: list[RunEvent] = []
+        until = time.monotonic() + self._pace.until_saved
+        while (left := until - time.monotonic()) > 0:
+            try:
+                events += await self._ports.need_run_bus().published(
+                    run_ref_id, events[-1].event_id if events else after, left
+                )
+            except RunBusError:
+                LOGGER.warning("Could not hear the worker of run %s", run_ref_id)
+                await asyncio.sleep(self._pace.before_retry)
+            if len(events) >= _MANY_EVENTS or any(map(_is_urgent, events)):
+                break
+        return events
+
+    async def _save(self, run: Run, events: list[RunEvent]) -> Run:
+        """Save what the worker said, and tell it so."""
+        if any(event.is_kept or _is_urgent(event) for event in events):
+            run = await self._record_run.record(self._ctx(), run.ref_id, events)
+        through = events[-1].event_id
+        await self._tell(run.ref_id, RunInput(RunEventsSaved(through)))
+        try:
+            await self._ports.need_run_bus().forget_published(run.ref_id, through)
+        except RunBusError:
+            # It is only there for longer.
+            LOGGER.warning("Could not clean up after run %s", run.ref_id)
+        return run
+
+    async def _check(self, run: Run, heard: RunEventId | None) -> Run:
+        """Make sure that a run has a worker, and that this knows all it was told."""
+        if run.status == RunStatus.ENDED:
+            await self._host.stop(run.ref_id, run.epoch)
+        if await self._host.is_there(run.ref_id, run.epoch):
+            await self._tell_run.send(run.ref_id)
+            async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+                return await uow.get(RunRepository).load_by_id(run.ref_id)
+        # It can have said something just before.
+        if last_words := await self._hear(run.ref_id, heard):
+            run = await self._save(run, last_words)
+        if not run.has_worker:
+            return run
+        LOGGER.warning("The worker of run %s is gone", run.ref_id)
+        return await self._record_run.lose_worker(self._ctx(), run.ref_id)
+
+    async def _tell(self, run_ref_id: EntityId, message: RunInput) -> None:
+        """Tell the worker something that nobody else would, however long it takes."""
+        while True:
+            try:
+                await self._ports.need_run_bus().tell_worker(run_ref_id, message)
+            except RunBusError:
+                LOGGER.warning("Could not tell the worker of run %s", run_ref_id)
+                await asyncio.sleep(self._pace.before_retry)
+            else:
+                return
+
+    async def _close(self) -> None:
+        """Stop, and leave all runs so that the next one can go on with them at once."""
+        run_ref_ids = list(self._tasks)
+        tasks = list(self._tasks.values())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await self._host.close()
+        for run_ref_id in run_ref_ids:
+            async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+                run = await uow.get(RunRepository).load_by_id(run_ref_id)
+            if run.has_worker and not await self._host.is_there(run_ref_id, run.epoch):
+                await self._record_run.lose_worker(
+                    self._ctx(), run_ref_id, on_purpose=True
+                )
+            await self._give_back(run_ref_id)
+
+    async def _take(self, run_ref_id: EntityId) -> bool:
+        async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+            return await uow.get(RunLeaseRepository).take(
+                run_ref_id, self._name, self._pace.lease
+            )
+
+    async def _give_back(self, run_ref_id: EntityId) -> None:
+        async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+            await uow.get(RunLeaseRepository).give_back(run_ref_id, self._name)
+
+    def _ctx(self) -> DomainContext:
+        return DomainContext.build_with_no_context_str(
+            self._component_properties,
+            TraceId.new(),
+            self._time_provider.get_current_time(),
+        )
+
+
+def _is_urgent(event: RunEvent) -> bool:
+    """Whether others wait for this to be saved, as it says how far the run is."""
+    match event.what:
+        case RunTurnEnded() | AgentQuestion() | RunCommandChanged():
+            return True
+        case RunWorkerSign(leaving=leaving):
+            return leaving
+        case _:
+            return False

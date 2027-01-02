@@ -2,6 +2,7 @@
 
 import octopon.core
 import pytest
+from jupiter.framework import run as framework_run
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.mutation_id import MutationId
 from jupiter.framework.base.timestamp import Timestamp
@@ -13,6 +14,10 @@ from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
     PostgresMutationInvocationStorageEngine,
 )
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
+from jupiter.framework.run.impl.postgres_lease_repository import build_run_lease_table
+from jupiter.framework.run.impl.postgres_segment_repository import (
+    build_run_segment_table,
+)
 from jupiter.framework.storage.postgres.storage_engine import (
     PostgresDomainStorageEngine,
 )
@@ -133,13 +138,15 @@ async def test_the_migrations_make_what_the_entities_are_kept_in(
     by_itself = make_postgres_connection(await postgres_server.database_from())
     migrated = make_postgres_connection(await postgres_server.database_from())
     engine = PostgresDomainStorageEngine.build_from_module_root(
-        realm_codec_registry(), by_itself, octopon.core
+        realm_codec_registry(), by_itself, octopon.core, framework_run
     )
     try:
         await migrated.prepare()
         async with engine.get_unit_of_work() as uow:
             for entity_type in engine._entity_repository_factories:
                 uow.get_for(entity_type)  # type: ignore[type-var]
+        build_run_segment_table(engine._metadata)
+        build_run_lease_table(engine._metadata)
         async with by_itself.sql_engine.begin() as connection:
             await connection.run_sync(engine._metadata.create_all)
             expected = await connection.run_sync(_columns)
@@ -147,7 +154,7 @@ async def test_the_migrations_make_what_the_entities_are_kept_in(
         async with migrated.sql_engine.connect() as connection:
             columns = await connection.run_sync(_columns)
             references = await connection.run_sync(_references)
-        assert "user" in expected
+        assert {"user", "run", "run_segment", "run_lease"} <= expected.keys()
         assert {name: columns.get(name) for name in expected} == expected
         assert expected_references
         assert expected_references <= references

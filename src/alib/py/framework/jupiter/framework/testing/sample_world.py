@@ -21,6 +21,10 @@ from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.entity_name import EntityName
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.run.command import RunCommand
+from jupiter.framework.run.impl.postgres_lease_repository import build_run_lease_table
+from jupiter.framework.run.impl.postgres_segment_repository import (
+    build_run_segment_table,
+)
 from jupiter.framework.run.run import Run
 from jupiter.framework.storage.postgres import events as postgres_events
 from jupiter.framework.storage.postgres.connection import PostgresConnection
@@ -178,6 +182,8 @@ def sample_metadata() -> MetaData:
     )
     postgres_events.build_event_table(book_table, metadata)
     build_postgres_review_table(metadata)
+    build_run_segment_table(metadata)
+    build_run_lease_table(metadata)
     return metadata
 
 

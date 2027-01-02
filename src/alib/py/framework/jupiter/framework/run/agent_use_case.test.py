@@ -5,11 +5,13 @@ from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.mutation_inovcation.invocation_record import (
     MutationInvocationResult,
 )
+from jupiter.framework.run.agent_use_case import find_agent_use_cases
 from jupiter.framework.run.command import RunCommand
 from jupiter.framework.run.command_kind import RunCommandKind
 from jupiter.framework.run.run import Run
 from jupiter.framework.run.status import RunStatus
 from jupiter.framework.storage.repository import EntityNotFoundError
+from jupiter.framework.testing import sample_run_world
 from jupiter.framework.testing.sample_run_world import (
     COST_LIMIT_USD,
     ReviewBookBrief,
@@ -62,3 +64,10 @@ def test_it_knows_the_types_of_what_goes_in_and_comes_out() -> None:
     """The worker reads the one, and the server the other."""
     assert ReviewBookUseCase.brief_type() is ReviewBookBrief
     assert ReviewBookUseCase.result_type() is ReviewBookResult
+
+
+def test_they_are_found_by_name() -> None:
+    """That is what their runs have."""
+    found = find_agent_use_cases(sample_run_world)
+
+    assert found == {"ReviewBookUseCase": ReviewBookUseCase}

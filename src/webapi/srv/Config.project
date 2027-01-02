@@ -10,6 +10,10 @@ ALEMBIC_MIGRATIONS_PATH=../../core/migrations
 APP_SOURCES_PATH=../../../.build-cache/run/dev/appsources
 # What apps are made from, from the folder of this file
 TEMPLATES_PATH=../../../templates
+# What carries the messages of the runs of agents
+REDIS_URL=redis://127.0.0.1:8106
+# Where what happened in those runs is, in files. The instance dev, as above
+RUNS_PATH=../../../.build-cache/run/dev/runs
 # What the tokens of those who are signed in are signed with
 AUTH_TOKEN_SECRET=FAKEFAKE
 # What sends those codes: resend, or noop, which prints them if the instance is a local one

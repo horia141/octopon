@@ -4,7 +4,6 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from dataclasses import replace
 from pathlib import Path
 from typing import TypeVar
 
@@ -39,23 +38,17 @@ from jupiter.framework.run.message.turn_ended import RunTurnEnded
 from jupiter.framework.run.message.worker_sign import RunWorkerSign
 from jupiter.framework.run.message.worker_start import RunWorkerStart
 from jupiter.framework.run.payload import RunPayload
-from jupiter.framework.run.run import Run, RunRepository
 from jupiter.framework.run.runner.pace import RunPace
 from jupiter.framework.run.runner.runner import RunRunner
-from jupiter.framework.run.service.tell import TellRunService
-from jupiter.framework.run.status import RunStatus
 from jupiter.framework.testing.fixed_time_provider import FixedTimeProvider
-from jupiter.framework.testing.sample_context import sample_ctx
 from jupiter.framework.testing.sample_run_world import (
     BUS_KINDS,
     ReviewBookBrief,
     ReviewBookResult,
     ReviewBookUseCase,
-    SampleRunWorld,
     run_bus,
     run_codecs,
 )
-from jupiter.framework.testing.sample_world import AnySampleWorld
 
 START, SAY, ANSWER, STOP = RunCommandKind
 RUN = EntityId("1")
@@ -585,36 +578,3 @@ async def test_it_leaves_also_without_a_bus(
             await asyncio.wait_for(task, 5)
 
     assert "Could not say goodbye to run 1" in caplog.text
-
-
-@pytest.mark.parametrize("bus_kind", BUS_KINDS)
-async def test_a_run_from_the_use_case_to_what_the_agent_did(
-    sample_world: AnySampleWorld, tmp_path: Path, bus_kind: str
-) -> None:
-    """The parts fit together: somebody asks, a worker dies, and the next one gets it done."""
-    async with run_bus("redis" if bus_kind == "redis" else "in-memory") as bus:
-        world = SampleRunWorld.on(sample_world, bus)
-        run_ref_id = await world.start_review("slowly")
-        server = Server(bus, run_ref_id)
-        tell_run = TellRunService(world.ports)
-
-        async def status_after_all() -> RunStatus:
-            async with sample_world.uow() as uow:
-                run = await uow.get(RunRepository).load_locked(run_ref_id)
-                for event in server.events:
-                    run = run.after(sample_ctx(), event)
-                return (await uow.get_for(Run).save(run)).status
-
-        await tell_run.start_worker(sample_ctx(), run_ref_id)
-        async with worker(server, tmp_path, epoch=1):
-            await server.wait_for(AgentToolUse)
-        assert await status_after_all() == RunStatus.WORKING
-
-        await tell_run.start_worker(sample_ctx(), run_ref_id)
-        async with worker(
-            server, tmp_path, epoch=2, pace=replace(QUICK, between_signs=1)
-        ):
-            ended = await server.turn_ended()
-        assert await status_after_all() == RunStatus.IDLE
-
-    assert result_of(ended).count("Review this: slowly") == 1

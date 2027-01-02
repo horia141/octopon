@@ -2,7 +2,8 @@
 
 import abc
 import logging
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
+from contextlib import aclosing
 from dataclasses import dataclass
 from typing import (
     Any,
@@ -995,6 +996,72 @@ class LoggedInReadonlyUseCase(
         self, auth_token: AuthToken
     ) -> _LoggedInReadonlyContextT:
         """Build a context here."""
+
+
+class LoggedInStreamingUseCase(
+    LoggedInReadonlyUseCase[
+        _PortsT,
+        _GlobalPropertiesT,
+        _ComponentPropertiesT,
+        _LoggedInSessionT,
+        _LoggedInReadonlyContextT,
+        _UseCaseArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[
+        _PortsT,
+        _GlobalPropertiesT,
+        _ComponentPropertiesT,
+        _LoggedInSessionT,
+        _LoggedInReadonlyContextT,
+        _UseCaseArgsT,
+        _UseCaseResultT,
+    ],
+):
+    """A command which follows something, for a logged-in user.
+
+    There is a result at once, and another one each time that there is something new. Who
+    only executes it gets the first one.
+    """
+
+    async def stream(
+        self,
+        session: _LoggedInSessionT,
+        args: _UseCaseArgsT,
+    ) -> AsyncGenerator[_UseCaseResultT, None]:
+        """Execute the command's action, and give each result when it is there."""
+        with bind_log_context(use_case=self.__class__.__name__):
+            LOGGER.info(
+                "Streaming command %s with args of type %s",
+                self.__class__.__name__,
+                args.__class__.__name__,
+            )
+        context = await self._build_context(session)
+        async with aclosing(self._perform_stream(context, args)) as results:
+            async for result in results:
+                yield result
+
+    async def _execute(
+        self,
+        context: _LoggedInReadonlyContextT,
+        args: _UseCaseArgsT,
+    ) -> _UseCaseResultT:
+        """Execute the command's action."""
+        async with aclosing(self._perform_stream(context, args)) as results:
+            return await anext(results)
+
+    @abc.abstractmethod
+    def _perform_stream(
+        self,
+        context: _LoggedInReadonlyContextT,
+        args: _UseCaseArgsT,
+    ) -> AsyncGenerator[_UseCaseResultT, None]:
+        """Execute the command's action. This is an async generator."""
+
+    @abc.abstractmethod
+    def get_place(self, result: _UseCaseResultT) -> str | None:
+        """What to ask for the rest with, for who loses the connection after a result."""
 
 
 class TransactionalLoggedInReadOnlyUseCase(

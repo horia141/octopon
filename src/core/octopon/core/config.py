@@ -3,7 +3,8 @@
 import abc
 import copy
 import os
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
+from contextlib import aclosing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Generic, Self, TypeVar, cast
@@ -17,7 +18,8 @@ from jupiter.framework.context import DomainContext
 from jupiter.framework.entity import CrownEntity
 from jupiter.framework.errors import InputValidationError
 from jupiter.framework.global_properties import GlobalProperties
-from jupiter.framework.ports import DomainPorts
+from jupiter.framework.run.agent_use_case import AgentUseCase, RunStartedResult
+from jupiter.framework.run.ports import RunPorts
 from jupiter.framework.storage.repository import (
     DomainStorageEngine,
     DomainUnitOfWork,
@@ -38,6 +40,7 @@ from jupiter.framework.use_case import (
     LoggedInReadonlyContext,
     LoggedInReadonlyUseCase,
     LoggedInSession,
+    LoggedInStreamingUseCase,
     TransactionalLoggedInMutationUseCase,
     TransactionalLoggedInReadOnlyUseCase,
     background_mutation_use_case,
@@ -48,7 +51,7 @@ from jupiter.framework.use_case_io import (
     use_case_args,
 )
 from jupiter.framework.utils.find_up_the_dir_tree import find_up_the_dir_tree
-from jupiter.framework.value import EnumValue
+from jupiter.framework.value import CompositeValue, EnumValue
 from octopon.core.app import (
     AppComponent,
     AppCore,
@@ -82,10 +85,13 @@ from octopon.core.users.sub.organisation.sub.membership.root import Membership
 
 _UseCaseArgsT = TypeVar("_UseCaseArgsT", bound=UseCaseArgsBase)
 _UseCaseResultT = TypeVar("_UseCaseResultT", bound=UseCaseResultBase | None)
+_BriefT = TypeVar("_BriefT", bound=CompositeValue)
+_ResultT = TypeVar("_ResultT", bound=CompositeValue)
 
 
-@dataclass(frozen=True)
-class OctoponPorts(DomainPorts):
+# Only with names, as those of the framework are not there in every program either.
+@dataclass(frozen=True, kw_only=True)
+class OctoponPorts(RunPorts):
     """The ports for the ThoughtForge app."""
 
     domain_storage_engine: DomainStorageEngine
@@ -620,6 +626,23 @@ class OctoponTransactionalLoggedInReadOnlyUseCase(
     """A command that does some sort of read in the app transactionally, and assumes a logged-in user."""
 
 
+class OctoponLoggedInStreamingUseCase(
+    OctoponLoggedInReadonlyUseCase[_UseCaseArgsT, _UseCaseResultT],
+    LoggedInStreamingUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponLoggedInReadonlyContext,
+        _UseCaseArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_UseCaseArgsT, _UseCaseResultT],
+):
+    """A command that follows something in the app, and assumes a logged-in user."""
+
+
 class _AboutAnOrganisation:
     """What the use cases about an organisation have in common."""
 
@@ -717,6 +740,24 @@ class OctoponTransactionalOrganisationMutationUseCase(
     """A command that does some sort of mutation in an organisation transactionally, for one of its members."""
 
 
+class OctoponOrganisationAgentUseCase(
+    OctoponOrganisationMutationUseCase[_OrganisationArgsT, RunStartedResult],
+    AgentUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponOrganisationMutationContext,
+        _OrganisationArgsT,
+        _BriefT,
+        _ResultT,
+    ],
+    abc.ABC,
+    Generic[_OrganisationArgsT, _BriefT, _ResultT],
+):
+    """A command that an agent works for in an organisation, for one of its members."""
+
+
 class OctoponOrganisationReadonlyUseCase(
     _AboutAnOrganisation,
     LoggedInReadonlyUseCase[
@@ -773,6 +814,35 @@ class OctoponTransactionalOrganisationReadOnlyUseCase(
     Generic[_OrganisationArgsT, _UseCaseResultT],
 ):
     """A command that does some sort of read in an organisation transactionally, for one of its members."""
+
+
+class OctoponOrganisationStreamingUseCase(
+    OctoponOrganisationReadonlyUseCase[_OrganisationArgsT, _UseCaseResultT],
+    LoggedInStreamingUseCase[
+        OctoponPorts,
+        OctoponGlobalProperties,
+        OctoponComponentProperties,
+        OctoponLoggedInSession,
+        OctoponOrganisationReadonlyContext,
+        _OrganisationArgsT,
+        _UseCaseResultT,
+    ],
+    abc.ABC,
+    Generic[_OrganisationArgsT, _UseCaseResultT],
+):
+    """A command that follows something in an organisation, for one of its members."""
+
+    async def stream(
+        self, session: OctoponLoggedInSession, args: _OrganisationArgsT
+    ) -> AsyncGenerator[_UseCaseResultT, None]:
+        """Execute the command's action, and give each result when it is there."""
+        async with aclosing(
+            super(OctoponOrganisationStreamingUseCase, self._about(args)).stream(
+                session, args
+            )
+        ) as results:
+            async for result in results:
+                yield result
 
 
 @background_mutation_use_case("0 * * * *")

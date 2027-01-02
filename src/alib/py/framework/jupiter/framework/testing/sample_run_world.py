@@ -16,17 +16,23 @@ from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.trace_id import TraceId
 from jupiter.framework.context import DomainContext
+from jupiter.framework.object_store.impl.folder import FolderObjectStore
 from jupiter.framework.progress_reporter.reporters.noop import (
     NoOpProgressReporterFactory,
 )
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.run.agent.options import AgentOptions
 from jupiter.framework.run.agent.outcome import AgentOutcome
-from jupiter.framework.run.agent_use_case import AgentUseCase
+from jupiter.framework.run.agent_use_case import AgentUseCase, find_agent_use_cases
 from jupiter.framework.run.bus.bus import RunBus
 from jupiter.framework.run.bus.impl.in_memory import InMemoryRunBus
 from jupiter.framework.run.bus.impl.redis import RedisRunBus
+from jupiter.framework.run.command import RunCommand
+from jupiter.framework.run.command_kind import RunCommandKind
 from jupiter.framework.run.ports import RunPorts
+from jupiter.framework.run.run import Run
+from jupiter.framework.run.service.record import RecordRunService
+from jupiter.framework.run.service.tell import TellRunService
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.testing import sample
 from jupiter.framework.testing import sample_run_world as this_module
@@ -35,14 +41,19 @@ from jupiter.framework.testing.kept_invocation_recorder import (
     KeptMutationInvocationRecorder,
 )
 from jupiter.framework.testing.sample.book import Book
+from jupiter.framework.testing.sample.book_name import BookName
 from jupiter.framework.testing.sample_app_support import (
     SAMPLE_AUTH_TOKEN_SECRET,
     SampleLoggedInMutationContext,
 )
-from jupiter.framework.testing.sample_context import SampleComponentProperties
+from jupiter.framework.testing.sample_context import (
+    SampleComponentProperties,
+    sample_ctx,
+)
 from jupiter.framework.testing.sample_properties import SampleGlobalProperties
 from jupiter.framework.testing.sample_world import AnySampleWorld
 from jupiter.framework.time_provider import TimeProvider
+from jupiter.framework.update_action import UpdateAction
 from jupiter.framework.use_case import LoggedInSession
 from jupiter.framework.use_case_io import UseCaseArgsBase, use_case_args
 from jupiter.framework.value import CompositeValue, value
@@ -134,14 +145,25 @@ class ReviewBookUseCase(
             text="".join(path.read_text() for path in sorted(folder.iterdir()))
         )
 
+    @staticmethod
     async def apply(
-        self,
+        ports: RunPorts,
         uow: DomainUnitOfWork,
         ctx: DomainContext,
         brief: ReviewBookBrief,
         result: ReviewBookResult,
     ) -> None:
-        """Nothing keeps a review that an agent wrote."""
+        """Keep what was wished for as the name of the book, as this domain has no texts."""
+        if result.text == "Nonsense":
+            raise Exception("The review makes no sense")
+        book = await uow.get_for(Book).load_by_id(brief.book_ref_id)
+        await uow.get_for(Book).save(
+            book.update(
+                ctx,
+                name=UpdateAction.change_to(BookName(brief.wish)),
+                genre=UpdateAction.do_nothing(),
+            )
+        )
 
 
 def run_codecs() -> ModuleExplorerRealmCodecRegistry:
@@ -187,14 +209,58 @@ class SampleRunWorld:
     invocations: KeptMutationInvocationRecorder
 
     @staticmethod
-    def on(world: AnySampleWorld, bus: RunBus) -> "SampleRunWorld":
-        """The sample domain of a world, with a bus for its runs."""
+    def on(
+        world: AnySampleWorld, bus: RunBus, folder: Path | None = None
+    ) -> "SampleRunWorld":
+        """The sample domain of a world, with a bus for its runs and a folder for files."""
         return SampleRunWorld(
             sample=world,
             bus=bus,
-            ports=RunPorts(domain_storage_engine=world.storage_engine, run_bus=bus),
+            ports=RunPorts(
+                domain_storage_engine=world.storage_engine,
+                run_bus=bus,
+                object_store=None if folder is None else FolderObjectStore(folder),
+            ),
             invocations=KeptMutationInvocationRecorder(),
         )
+
+    def record_run(self) -> RecordRunService:
+        """What saves what happens in the runs."""
+        return RecordRunService(
+            self.ports,
+            run_codecs(),
+            find_agent_use_cases(this_module),
+            self.invocations,
+        )
+
+    async def load_run(self, run_ref_id: EntityId) -> Run:
+        """A run, as it is saved."""
+        async with self.sample.uow() as uow:
+            return await uow.get_for(Run).load_by_id(run_ref_id)
+
+    async def load_commands(self, run_ref_id: EntityId) -> list[RunCommand]:
+        """What a run was told, the oldest first."""
+        async with self.sample.uow() as uow:
+            commands = await uow.get_for(RunCommand).find_all(run_ref_id)
+        return sorted(commands, key=lambda command: command.number)
+
+    async def tell(
+        self, run_ref_id: EntityId, kind: RunCommandKind, text: str = ""
+    ) -> RunCommand:
+        """Tell a run something, as the server does."""
+        tell_run = TellRunService(self.ports)
+        async with self.sample.uow() as uow:
+            command = await tell_run.save(
+                uow,
+                sample_ctx(),
+                run_ref_id=run_ref_id,
+                user_ref_id=EntityId("8"),
+                kind=kind,
+                text=text,
+                question_id="question-0" if kind == RunCommandKind.ANSWER else None,
+            )
+        await tell_run.send(run_ref_id)
+        return command
 
     async def start_review(self, wish: str = "be kind") -> EntityId:
         """Have an agent review a book, and give the id of the run."""

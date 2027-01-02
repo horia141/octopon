@@ -1,5 +1,6 @@
 """Tests for telling a run something."""
 
+import asyncio
 import logging
 
 import pytest
@@ -13,6 +14,7 @@ from jupiter.framework.run.message.command_given import RunCommandGiven
 from jupiter.framework.run.message.worker_start import RunWorkerStart
 from jupiter.framework.run.run import Run
 from jupiter.framework.run.service.tell import TellRunService
+from jupiter.framework.run.status import RunStatus
 from jupiter.framework.testing.sample_context import sample_ctx
 from jupiter.framework.testing.sample_run_world import SampleRunWorld, run_bus
 from jupiter.framework.testing.sample_world import AnySampleWorld
@@ -83,9 +85,8 @@ async def test_nobody_is_told_before_there_is_a_worker(world: SampleRunWorld) ->
     await tell_run.send(run_ref_id)
     assert await told(world, run_ref_id) == []
 
-    await tell_run.start_worker(sample_ctx(), run_ref_id)
-    (start,) = await told(world, run_ref_id)
-    assert isinstance(start, RunWorkerStart)
+    start = await tell_run.give_to_worker(sample_ctx(), run_ref_id, at_most=1)
+    assert start is not None
     assert (start.epoch, start.use_case) == (1, "ReviewBookUseCase")
     assert (start.session_id, start.cost_left_usd) == (None, 2.0)
     assert [(c.number, c.what, c.text) for c in start.commands] == [
@@ -94,13 +95,38 @@ async def test_nobody_is_told_before_there_is_a_worker(world: SampleRunWorld) ->
     ]
 
 
+async def test_a_run_gets_one_worker_at_a_time(world: SampleRunWorld) -> None:
+    """Whoever wants to start another one is told that there is no need."""
+    run_ref_id = await world.start_review()
+    tell_run = TellRunService(world.ports)
+
+    starts = await asyncio.gather(
+        *(tell_run.give_to_worker(sample_ctx(), run_ref_id, 10) for _ in range(3))
+    )
+
+    assert sum(start is not None for start in starts) == 1
+    assert (await world.load_run(run_ref_id)).epoch == 1
+
+
+async def test_only_so_many_are_at_work_at_once(world: SampleRunWorld) -> None:
+    """Also if all of them are started at the same moment."""
+    run_ref_ids = [await world.start_review(f"Number {at}") for at in range(3)]
+    tell_run = TellRunService(world.ports)
+
+    starts = await asyncio.gather(
+        *(tell_run.give_to_worker(sample_ctx(), it, at_most=2) for it in run_ref_ids)
+    )
+
+    assert sum(start is not None for start in starts) == 2
+
+
 async def test_the_worker_is_told_all_that_it_did_not_take(
     world: SampleRunWorld,
 ) -> None:
     """That is also what somebody else could not send."""
     run_ref_id = await world.start_review()
     tell_run = TellRunService(world.ports)
-    await tell_run.start_worker(sample_ctx(), run_ref_id)
+    await tell_run.give_to_worker(sample_ctx(), run_ref_id, at_most=1)
     async with world.sample.uow() as uow:
         (start,) = await uow.get_for(RunCommand).find_all(run_ref_id)
         await uow.get_for(RunCommand).save(
@@ -111,7 +137,7 @@ async def test_the_worker_is_told_all_that_it_did_not_take(
 
     await tell_run.send(run_ref_id)
 
-    _, *given = await told(world, run_ref_id)
+    given = await told(world, run_ref_id)
     assert [(g.epoch, g.text) for g in given if isinstance(g, RunCommandGiven)] == [
         (1, "Be brief"),
         (1, "Be kind"),
@@ -124,7 +150,7 @@ async def test_the_next_worker_is_told_what_the_one_before_did_not_get_done(
     """It may have taken it, and is not there any more."""
     run_ref_id = await world.start_review()
     tell_run = TellRunService(world.ports)
-    await tell_run.start_worker(sample_ctx(), run_ref_id)
+    await tell_run.give_to_worker(sample_ctx(), run_ref_id, at_most=1)
     for text, status in (
         ("Taken", RunCommandStatus.TAKEN),
         ("Dropped", RunCommandStatus.DROPPED),
@@ -133,13 +159,29 @@ async def test_the_next_worker_is_told_what_the_one_before_did_not_get_done(
         command = await say(world, run_ref_id, text)
         async with world.sample.uow() as uow:
             await uow.get_for(RunCommand).save(command.became(sample_ctx(), status))
+    await world.record_run().lose_worker(sample_ctx(), run_ref_id)
 
-    run = await tell_run.start_worker(sample_ctx(), run_ref_id)
+    start = await tell_run.give_to_worker(sample_ctx(), run_ref_id, at_most=1)
 
-    start = (await told(world, run_ref_id))[-1]
-    assert isinstance(start, RunWorkerStart)
-    assert (run.epoch, start.epoch) == (2, 2)
+    assert start is not None
+    assert start.epoch == 2
     assert [(c.epoch, c.number) for c in start.commands] == [(2, 1), (2, 2)]
+
+
+async def test_a_run_without_a_worker_stops_at_once(world: SampleRunWorld) -> None:
+    """There is nobody who would say that it did."""
+    run_ref_id = await world.start_review()
+    await say(world, run_ref_id, "Be brief")
+
+    stop = await world.tell(run_ref_id, RunCommandKind.STOP)
+
+    assert stop.status == RunCommandStatus.DONE
+    assert (await world.load_run(run_ref_id)).status == RunStatus.STOPPED
+    assert [command.status for command in await world.load_commands(run_ref_id)] == [
+        RunCommandStatus.DROPPED,
+        RunCommandStatus.DROPPED,
+        RunCommandStatus.DONE,
+    ]
 
 
 async def test_what_is_saved_stays_so_if_it_cannot_be_sent(
@@ -150,7 +192,7 @@ async def test_what_is_saved_stays_so_if_it_cannot_be_sent(
     """It can be sent later, so who said it need not know."""
     run_ref_id = await world.start_review()
     tell_run = TellRunService(world.ports)
-    await tell_run.start_worker(sample_ctx(), run_ref_id)
+    await tell_run.give_to_worker(sample_ctx(), run_ref_id, at_most=1)
     await say(world, run_ref_id, "Be brief")
 
     async def not_there(*_: object) -> None:
@@ -169,4 +211,4 @@ async def test_a_run_has_to_have_something_for_an_agent(world: SampleRunWorld) -
         run = await uow.get_for(Run).create(Run.new_run(sample_ctx(), "Nothing", 1.0))
 
     with pytest.raises(Exception, match="has nothing for an agent"):
-        await TellRunService(world.ports).start_worker(sample_ctx(), run.ref_id)
+        await TellRunService(world.ports).give_to_worker(sample_ctx(), run.ref_id, 1)

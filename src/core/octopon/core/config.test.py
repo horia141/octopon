@@ -3,20 +3,25 @@
 import dataclasses
 import os
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
 from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
 
 import octopon.core
 import pytest
+from jupiter.framework import run as framework_run
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.context import DomainContext
 from jupiter.framework.errors import InputValidationError
 from jupiter.framework.mutation_inovcation.invocation_record import (
     MutationInvocationRecord,
 )
 from jupiter.framework.progress_reporter.reporter import ProgressReporter
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
+from jupiter.framework.run.agent.options import AgentOptions
+from jupiter.framework.run.agent.outcome import AgentOutcome
+from jupiter.framework.run.run import Run
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.telemetry.log_context import LogIdentity
 from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
@@ -31,7 +36,7 @@ from jupiter.framework.use_case_io import (
     use_case_args,
     use_case_result,
 )
-from jupiter.framework.value import EnumValue
+from jupiter.framework.value import CompositeValue, EnumValue, value
 from octopon.core import config
 from octopon.core.app import (
     AppComponent,
@@ -60,11 +65,15 @@ from octopon.core.config import (
     OctoponLoggedInMutationUseCase,
     OctoponLoggedInReadonlyContext,
     OctoponLoggedInReadonlyUseCase,
+    OctoponLoggedInStreamingUseCase,
+    OctoponOrganisationAgentUseCase,
     OctoponOrganisationArgs,
     OctoponOrganisationMutationContext,
     OctoponOrganisationMutationUseCase,
     OctoponOrganisationReadonlyContext,
     OctoponOrganisationReadonlyUseCase,
+    OctoponOrganisationStreamingUseCase,
+    OctoponPorts,
     OctoponTransactionalLoggedInMutationUseCase,
     OctoponTransactionalLoggedInReadOnlyUseCase,
     OctoponTransactionalOrganisationMutationUseCase,
@@ -410,6 +419,75 @@ class _OwnerReadonlyUseCase(_OrganisationReadonlyUseCase):
     """Only for owners too, who are the ones that have both."""
 
 
+class _LoggedInStreamingUseCase(OctoponLoggedInStreamingUseCase[_WhoArgs, _WhoResult]):
+    async def _perform_stream(
+        self, context: OctoponLoggedInReadonlyContext, args: _WhoArgs
+    ) -> AsyncGenerator[_WhoResult, None]:
+        yield _WhoResult(context.as_str())
+        yield _WhoResult("more")
+
+    def get_place(self, result: _WhoResult) -> str | None:
+        return None
+
+
+class _OrganisationStreamingUseCase(
+    OctoponOrganisationStreamingUseCase[_WhereArgs, _WhoResult]
+):
+    async def _perform_stream(
+        self, context: OctoponOrganisationReadonlyContext, args: _WhereArgs
+    ) -> AsyncGenerator[_WhoResult, None]:
+        yield _WhoResult(context.as_str())
+        yield _WhoResult("more")
+
+    def get_place(self, result: _WhoResult) -> str | None:
+        return None
+
+
+@value
+class _Brief(CompositeValue):
+    """What an agent gets."""
+
+    wish: str
+
+
+class _OrganisationAgentUseCase(
+    OctoponOrganisationAgentUseCase[_WhereArgs, _Brief, _Brief]
+):
+    def get_cost_limit_usd(self) -> float:
+        return 5
+
+    async def prepare(
+        self,
+        uow: DomainUnitOfWork,
+        context: OctoponOrganisationMutationContext,
+        args: _WhereArgs,
+        run_ref_id: EntityId,
+    ) -> _Brief:
+        return _Brief(f"{run_ref_id} for {context.as_str()}")
+
+    @staticmethod
+    def options(brief: _Brief, folder: Path) -> AgentOptions:
+        raise NotImplementedError
+
+    @staticmethod
+    def first_prompt(brief: _Brief) -> str:
+        raise NotImplementedError
+
+    @staticmethod
+    async def collect(brief: _Brief, outcome: AgentOutcome, folder: Path) -> _Brief:
+        raise NotImplementedError
+
+    @staticmethod
+    async def apply(
+        ports: OctoponPorts,
+        uow: DomainUnitOfWork,
+        ctx: DomainContext,
+        brief: _Brief,
+        result: _Brief,
+    ) -> None:
+        raise NotImplementedError
+
+
 class _CleanUpUseCase(OctoponBackgroundMutationUseCase[_WhoArgs, _WhoResult]):
     async def _execute(
         self, context: OctoponBackgroundMutationContext, args: _WhoArgs
@@ -425,7 +503,7 @@ _CleanUpUseCase.__name__ = "CleanUpUseCase"
 async def world(make_world: MakeWorld) -> AsyncIterator[World]:
     """One that knows what the use cases of this file take and give."""
     realms = ModuleExplorerRealmCodecRegistry.build_from_module_root(
-        octopon.core, sys.modules[__name__]
+        octopon.core, framework_run, sys.modules[__name__]
     )
     async with make_world(realms=realms) as the_world:
         yield the_world
@@ -455,6 +533,7 @@ async def test_a_mutation_is_recorded_for_who_made_it(
         (_GuestReadonlyUseCase, "guest"),
         (_LoggedInReadonlyUseCase, "user:{}"),
         (_TransactionalReadonlyUseCase, "user:{}"),
+        (_LoggedInStreamingUseCase, "user:{}"),
     ],
 )
 async def test_something_is_read_for_who_asks(
@@ -504,6 +583,7 @@ _FOR_MEMBERS = [
     _TransactionalOrganisationMutationUseCase,
     _OrganisationReadonlyUseCase,
     _TransactionalOrganisationReadonlyUseCase,
+    _OrganisationStreamingUseCase,
 ]
 _FOR_OWNERS = [_OwnerMutationUseCase, _OwnerReadonlyUseCase]
 
@@ -522,6 +602,48 @@ async def test_something_is_done_in_the_organisation_that_it_is_about(
         )
     # The use case is there for all requests, so it knows of none of them.
     assert not hasattr(use_case, "_organisation_ref_id")
+
+
+async def test_something_is_followed(world: World) -> None:
+    """By somebody, and in the organisation that it is about."""
+    who = f"user:{world.user_ref_id}"
+    results = [it async for it in world.stream(_LoggedInStreamingUseCase, _WhoArgs())]
+    assert results == [_WhoResult(who), _WhoResult("more")]
+
+    organisation = await world.create_organisation()
+    args = _WhereArgs(organisation)
+    results = [it async for it in world.stream(_OrganisationStreamingUseCase, args)]
+    assert results == [
+        _WhoResult(f"{who}+organisation:{organisation}"),
+        _WhoResult("more"),
+    ]
+    with pytest.raises(OrganisationNotFoundError):
+        await anext(
+            world.stream(
+                _OrganisationStreamingUseCase,
+                args,
+                as_user=(await world.grace()).ref_id,
+            )
+        )
+
+
+async def test_an_agent_works_in_an_organisation(world: World) -> None:
+    """Its run knows who it is for, and so does what it gets."""
+    organisation = await world.create_organisation()
+    args = _WhereArgs(organisation)
+    result = await world.execute(_OrganisationAgentUseCase, args)
+
+    async with world.uow() as uow:
+        run = await uow.get_for(Run).load_by_id(result.run_ref_id)
+    who = f"user:{world.user_ref_id}+organisation:{organisation}"
+    assert run.context_str == who
+    assert run.brief is not None
+    assert f"{run.ref_id} for {who}" in str(run.brief)
+    assert _OrganisationAgentUseCase.brief_type() is _Brief
+    with pytest.raises(OrganisationNotFoundError):
+        await world.execute(
+            _OrganisationAgentUseCase, args, as_user=(await world.grace()).ref_id
+        )
 
 
 async def test_a_mutation_is_recorded_for_the_organisation(world: World) -> None:
@@ -570,13 +692,13 @@ async def test_a_role_and_a_membership_count_from_the_next_request(
             await repository.remove(world.domain_context(), membership.ref_id)
 
     await world.add_member(organisation, bob, OrganisationRole.MEMBER)
-    assert [await can(kind) for kind in _FOR_MEMBERS] == [True] * 4
+    assert [await can(kind) for kind in _FOR_MEMBERS] == [True] * 5
     assert [await can(kind) for kind in _FOR_OWNERS] == [False] * 2
     await lose_membership()
     await world.add_member(organisation, bob, OrganisationRole.OWNER)
     assert [await can(kind) for kind in _FOR_OWNERS] == [True] * 2
     await lose_membership()
-    assert [await can(kind) for kind in _FOR_MEMBERS] == [False] * 4
+    assert [await can(kind) for kind in _FOR_MEMBERS] == [False] * 5
 
 
 async def test_a_background_job_is_recorded_for_the_system(world: World) -> None:

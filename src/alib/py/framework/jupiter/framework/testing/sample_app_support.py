@@ -32,6 +32,7 @@ from jupiter.framework.use_case import (
     LoggedInReadonlyContext,
     LoggedInReadonlyUseCase,
     LoggedInSession,
+    LoggedInStreamingUseCase,
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
 from jupiter.framework.value import EnumValue
@@ -209,6 +210,27 @@ class SampleLoggedInReadonlyUseCase(
     Generic[_ArgsT, _ResultT],
 ):
     """A look a reader takes."""
+
+    async def _construct_context(
+        self, auth_token: AuthToken
+    ) -> SampleLoggedInReadonlyContext:
+        return SampleLoggedInReadonlyContext(auth_token=auth_token)
+
+
+class SampleLoggedInStreamingUseCase(
+    LoggedInStreamingUseCase[
+        SampleAppPorts,
+        SampleGlobalProperties,
+        SampleComponentProperties,
+        LoggedInSession,
+        SampleLoggedInReadonlyContext,
+        _ArgsT,
+        _ResultT,
+    ],
+    abc.ABC,
+    Generic[_ArgsT, _ResultT],
+):
+    """Something that a reader follows."""
 
     async def _construct_context(
         self, auth_token: AuthToken

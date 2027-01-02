@@ -65,6 +65,11 @@ from jupiter.framework.testing.sample_app.shelving.count_shelf import (
     CountShelfResult,
     CountShelfUseCase,
 )
+from jupiter.framework.testing.sample_app.shelving.follow_shelf import (
+    FollowShelfArgs,
+    FollowShelfResult,
+    FollowShelfUseCase,
+)
 from jupiter.framework.testing.sample_app.shelving.shelve_book import (
     ShelveBookUseCase,
 )
@@ -394,6 +399,11 @@ class _CountSomewhere(_PickyCount):
     """Only somewhere."""
 
 
+@readonly_use_case(exclude_component=[Genre.FICTION])
+class _FollowNotInOneComponent(FollowShelfUseCase):
+    """Not in one component."""
+
+
 @guest_mutation_use_case(only_for_globally=[Genre.FICTION])
 class _SignSomewhere(SignGuestbookUseCase):
     """Only somewhere."""
@@ -691,3 +701,26 @@ async def test_the_transactional_use_cases_work_in_a_unit_of_work(
     assert shelved.name == BookName("Dune")
     assert len(_ShelveInATransaction.seen) == 1
     assert counted.count == 1
+
+
+async def test_a_streaming_use_case_gives_each_result_when_it_is_there() -> None:
+    """Who only executes it gets the first one."""
+    ports = SampleAppPorts(SampleLedger())
+    use_case = _readonly(FollowShelfUseCase, ports)
+    args = FollowShelfArgs(until=2)
+
+    assert [it.count async for it in use_case.stream(_logged_in(), args)] == [0, 1, 2]
+    context, first = await use_case.execute(_logged_in(), args)
+
+    assert (context.as_str(), first) == ("reader:7", FollowShelfResult(count=0))
+    assert [call.context for call in ports.ledger.calls] == ["reader:7"] * 2
+
+
+async def test_a_streaming_use_case_is_refused_before_the_first_result() -> None:
+    """As with every other one."""
+    with pytest.raises(UnavailableForComponentError):
+        await anext(
+            _readonly(_FollowNotInOneComponent).stream(
+                _logged_in(_PickyComponentProperties()), FollowShelfArgs(until=2)
+            )
+        )

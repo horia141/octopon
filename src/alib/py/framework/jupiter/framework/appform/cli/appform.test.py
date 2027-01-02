@@ -98,6 +98,7 @@ def test_the_app_finds_every_kind_of_command(cli: SampleCli) -> None:
     """Use cases, an app's own command of a use case, and commands of no use case."""
     assert {c.name() for c in cli.app._use_case_commands.values()} == {
         "count-shelf",
+        "follow-shelf",
         "greet-guest",
         "rename-book",
         "shelve-book",

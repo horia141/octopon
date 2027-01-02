@@ -13,6 +13,7 @@ from jupiter.framework.run.message.event import RunEvent, RunHappening
 from jupiter.framework.run.message.event_id import RunEventId
 from jupiter.framework.run.message.turn_ended import RunTurnEnded
 from jupiter.framework.run.message.worker_sign import RunWorkerSign
+from jupiter.framework.run.payload import RunPayload
 from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
 from jupiter.framework.testing.sample_run_world import there_and_back
 
@@ -36,3 +37,39 @@ def test_what_comes_out_is_what_went_in(what: RunHappening, is_kept: bool) -> No
 
     assert there_and_back(event) == event
     assert event.is_kept == is_kept
+
+
+def test_a_long_output_is_cut_off_for_people() -> None:
+    """All of it is somewhere else."""
+    output = "a" * 10_001
+    event = RunEvent(
+        RunEventId(1, 2), DEFAULT_TEST_TIME, AgentToolUse("1", "Bash", "ls", output)
+    )
+
+    short = event.in_short()
+
+    assert event.long_output() == output
+    assert isinstance(short.what, AgentToolUse)
+    assert (short.what.output, short.what.cut_off) == ("a" * 10_000, True)
+    assert short.long_output() is None
+
+
+@pytest.mark.parametrize("output", [None, "", "a" * 10_000])
+def test_an_output_that_is_not_long_goes_along(output: str | None) -> None:
+    """That is most of them."""
+    event = RunEvent(
+        RunEventId(1, 2), DEFAULT_TEST_TIME, AgentToolUse("1", "Bash", "ls", output)
+    )
+
+    assert event.in_short() == event
+    assert event.long_output() is None
+
+
+def test_what_came_out_is_not_for_people() -> None:
+    """It is for the use case."""
+    outcome = AgentOutcome.failed("broke")
+    event = RunEvent(
+        RunEventId(1, 2), DEFAULT_TEST_TIME, RunTurnEnded(outcome, RunPayload("{}"))
+    )
+
+    assert event.in_short().what == RunTurnEnded(outcome, None)
