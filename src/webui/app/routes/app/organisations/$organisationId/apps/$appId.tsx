@@ -28,6 +28,7 @@ import {
 import {
   RefIdSchema,
   appFolder,
+  appHistory,
   appPath,
   organisationHome,
 } from "@octopon/core/infra/routes";
@@ -279,6 +280,11 @@ export default function App() {
           <EntityCard entityId="app-files">
             <EntityLink to={appFolder(organisationId, app.ref_id, "")}>
               Files
+            </EntityLink>
+          </EntityCard>
+          <EntityCard entityId="app-history">
+            <EntityLink to={appHistory(organisationId, app.ref_id)}>
+              History
             </EntityLink>
           </EntityCard>
         </div>

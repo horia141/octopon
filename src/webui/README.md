@@ -2,7 +2,7 @@
 
 The app that people use in the browser. So far they can sign up, sign in and out, replace a
 forgotten password, create organisations, switch between them, invite others, create apps, and look
-through the files of those.
+through the files and the history of those.
 
 It is made with [React Router](https://reactrouter.com). The server of the site makes each page, and
 calls the [web API](../webapi/srv/README.md) for it, with the

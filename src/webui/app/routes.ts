@@ -45,6 +45,16 @@ export default [
                     ),
                   ],
                 ),
+                route(
+                  "history",
+                  "routes/app/organisations/$organisationId/apps/$appId/history.tsx",
+                  [
+                    route(
+                      ":changeId",
+                      "routes/app/organisations/$organisationId/apps/$appId/history/$changeId.tsx",
+                    ),
+                  ],
+                ),
               ],
             ),
           ]),

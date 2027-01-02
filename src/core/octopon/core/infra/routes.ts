@@ -97,6 +97,16 @@ export function appFile(
   return `${appPath(organisationId, refId)}/files/file/${inAddress(file)}`;
 }
 
+/** The changes to an app, or one of them beside the others. */
+export function appHistory(
+  organisationId: string,
+  refId: string,
+  changeId?: string,
+): string {
+  const history = `${appPath(organisationId, refId)}/history`;
+  return changeId === undefined ? history : `${history}/${changeId}`;
+}
+
 /** A path in an app can have anything in it, such as a `#` or a `?`. */
 function inAddress(path: string): string {
   return path.split("/").map(encodeURIComponent).join("/");

@@ -22,6 +22,8 @@ import type { CreateInviteResult } from '../models/CreateInviteResult';
 import type { CreateOrganisationArgs } from '../models/CreateOrganisationArgs';
 import type { CreateOrganisationResult } from '../models/CreateOrganisationResult';
 import type { DisconnectNotificationsArgs } from '../models/DisconnectNotificationsArgs';
+import type { FindAppChangesArgs } from '../models/FindAppChangesArgs';
+import type { FindAppChangesResult } from '../models/FindAppChangesResult';
 import type { FindAppFilesArgs } from '../models/FindAppFilesArgs';
 import type { FindAppFilesResult } from '../models/FindAppFilesResult';
 import type { FindAppsArgs } from '../models/FindAppsArgs';
@@ -51,6 +53,8 @@ import type { LinkAppleNativeArgs } from '../models/LinkAppleNativeArgs';
 import type { LinkGoogleArgs } from '../models/LinkGoogleArgs';
 import type { LinkGoogleNativeArgs } from '../models/LinkGoogleNativeArgs';
 import type { LoadAppArgs } from '../models/LoadAppArgs';
+import type { LoadAppChangeArgs } from '../models/LoadAppChangeArgs';
+import type { LoadAppChangeResult } from '../models/LoadAppChangeResult';
 import type { LoadAppFileArgs } from '../models/LoadAppFileArgs';
 import type { LoadAppFileResult } from '../models/LoadAppFileResult';
 import type { LoadAppResult } from '../models/LoadAppResult';
@@ -104,6 +108,34 @@ import type { BaseHttpRequest } from '../core/BaseHttpRequest';
 export class UseCaseService {
     constructor(public readonly httpRequest: BaseHttpRequest) {}
     /**
+     * Find the latest changes to an app, archived or not.
+     * @param requestBody The input data
+     * @returns FindAppChangesResult Successful response
+     * @throws ApiError
+     */
+    public findAppChanges(
+        requestBody?: FindAppChangesArgs,
+    ): CancelablePromise<FindAppChangesResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/find-app-changes',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
      * Find the folders and files in a folder of an app, archived or not.
      * @param requestBody The input data
      * @returns FindAppFilesResult Successful response
@@ -115,6 +147,34 @@ export class UseCaseService {
         return this.httpRequest.request({
             method: 'POST',
             url: '/find-app-files',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Error response for EntityAlreadyExistsError`,
+                401: `Error response for ExpiredAuthTokenError`,
+                403: `Error response for UserEmailNotVerifiedError`,
+                404: `Error response for EntityNotFoundError`,
+                406: `Error response for UnavailableGloballyError, UnavailableForComponentError, UnavailableForContextError`,
+                410: `Error response for UserNotFoundError`,
+                422: `Error response for JSONDecodeError, InputValidationError, MultiInputValidationError, RealmDecodingError, UserAlreadyExistsError, UserAlreadyExistsButIsArchivedError, InvalidLoginCredentialsError, InvalidChangePasswordCredentialsError, InvalidResetPasswordCredentialsError, UserEmailAlreadyVerifiedError, NoActiveEmailVerificationAttemptError`,
+                426: `Error response for InvalidAuthTokenError`,
+                429: `Error response for TooManyEmailVerificationAttemptsError`,
+                502: `Error response for EmailSendError`,
+            },
+        });
+    }
+    /**
+     * Load a change to an app, archived or not, with what it did to each file.
+     * @param requestBody The input data
+     * @returns LoadAppChangeResult Successful response
+     * @throws ApiError
+     */
+    public loadAppChange(
+        requestBody?: LoadAppChangeArgs,
+    ): CancelablePromise<LoadAppChangeResult> {
+        return this.httpRequest.request({
+            method: 'POST',
+            url: '/load-app-change',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

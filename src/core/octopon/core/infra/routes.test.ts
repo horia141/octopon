@@ -4,6 +4,7 @@ import {
   ACCOUNT_PATH,
   appFile,
   appFolder,
+  appHistory,
   appPath,
   devicePath,
   extractFileFromPath,
@@ -115,6 +116,8 @@ describe("the addresses in an app", () => {
     expect(appFolder("12", "7", "")).toBe(files);
     expect(appFolder("12", "7", "src/core")).toBe(`${files}/folder/src/core`);
     expect(appFile("12", "7", "src/a.py")).toBe(`${files}/file/src/a.py`);
+    expect(appHistory("12", "7")).toBe(`${appPath("12", "7")}/history`);
+    expect(appHistory("12", "7", "a1")).toBe(`${appHistory("12", "7")}/a1`);
   });
 
   it.each([

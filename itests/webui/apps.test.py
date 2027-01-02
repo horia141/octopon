@@ -83,6 +83,7 @@ def test_only_who_is_in_the_organisation_sees_its_app(
         app,
         f"{app}/files",
         f"{app}/files/file/README.md",
+        f"{app}/history",
         re.sub(r"/apps$", f"/apps/{app.split('/')[-1]}", stranger.url),
     ):
         stranger.goto(address)
@@ -113,6 +114,25 @@ def test_a_member_looks_through_the_files(page: Page) -> None:
     expect(page.get_by_role("link", name="Folder src")).to_be_visible()
     page.goto(re.sub(r"README\.md$", "nothing%20%231.md", page.url))
     expect(page.get_by_text("There is no such file")).to_be_visible()
+
+
+def test_a_member_looks_through_the_history(page: Page) -> None:
+    """A new app has one change, which added all its files."""
+    sign_up_and_go_on(page, "Hugo")
+    create_organisation(page)
+    _create_app(page, "Groceries")
+
+    page.get_by_role("link", name="History").click()
+    page.get_by_role("link", name=re.compile("^Start from")).click()
+    readme = page.get_by_role("region", name="What changed in README.md", exact=True)
+    expect(readme).to_contain_text("+# Groceries")
+    expect(page.get_by_text("README.md added", exact=True)).to_be_visible()
+
+    page.reload()
+    wait_for_hydration(page)
+    expect(readme).to_contain_text("+# Groceries")
+    page.goto(re.sub("[0-9a-f]{40}$", "0" * 40, page.url))
+    expect(page.get_by_text("There is no such change")).to_be_visible()
 
 
 def test_an_app_is_renamed_archived_restored_and_deleted(page: Page) -> None:

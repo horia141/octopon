@@ -16,10 +16,20 @@ from jupiter.framework.update_action import UpdateAction
 from jupiter.framework.use_case import UseCase
 from jupiter.framework.use_case_io import UseCaseArgsBase
 from octopon.core.apps.name import AppName
+from octopon.core.apps.sub.source.app_source import SourceNotFoundError
+from octopon.core.apps.sub.source.change_id import SourceChangeId
 from octopon.core.apps.sub.source.path import SourcePath
+from octopon.core.apps.sub.source.use_case.find_changes import (
+    FindAppChangesArgs,
+    FindAppChangesUseCase,
+)
 from octopon.core.apps.sub.source.use_case.find_files import (
     FindAppFilesArgs,
     FindAppFilesUseCase,
+)
+from octopon.core.apps.sub.source.use_case.load_change import (
+    LoadAppChangeArgs,
+    LoadAppChangeUseCase,
 )
 from octopon.core.apps.sub.source.use_case.load_file import (
     LoadAppFileArgs,
@@ -646,6 +656,22 @@ ACCESS: Final[
             app_ref_id=scene.app,
             path=SourcePath("README.md"),
         ),
+    ),
+    FindAppChangesUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: FindAppChangesArgs(
+            organisation_ref_id=scene.organisation, app_ref_id=scene.app, limit=10
+        ),
+    ),
+    LoadAppChangeUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: LoadAppChangeArgs(
+            organisation_ref_id=scene.organisation,
+            app_ref_id=scene.app,
+            change_id=SourceChangeId("0" * 40),
+        ),
+        # There is no such change.
+        then=SourceNotFoundError,
     ),
     FindAppTemplatesUseCase: Access(
         A_USER, lambda _who, _scene: FindAppTemplatesArgs()
