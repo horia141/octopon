@@ -5,11 +5,14 @@ from collections.abc import Sequence
 
 from jupiter.framework.base.timestamp import Timestamp
 from jupiter.framework.storage.repository import EntityNotFoundError
+from octopon.core.apps.sub.source.branch import SourceBranch
+from octopon.core.apps.sub.source.bundle import SourceBundle
 from octopon.core.apps.sub.source.change import SourceChange
 from octopon.core.apps.sub.source.change_id import SourceChangeId
 from octopon.core.apps.sub.source.diff import SourceDiff
 from octopon.core.apps.sub.source.entry import SourceEntry
 from octopon.core.apps.sub.source.file import SourceFile
+from octopon.core.apps.sub.source.file_diff import SourceFileDiff
 from octopon.core.apps.sub.source.key import AppSourceKey
 from octopon.core.apps.sub.source.new_file import NewSourceFile
 from octopon.core.apps.sub.source.path import SourcePath
@@ -19,10 +22,17 @@ class SourceNotFoundError(EntityNotFoundError):
     """Raised when there is no such source, or no such thing in it."""
 
 
+class SourceMovedError(Exception):
+    """Error raised when an app is not any more what the work on it started from."""
+
+
 class AppSource(ABC):
     """Keeps the source of apps, each under a key that only its app knows.
 
     It does not ask who may see what. That is up to the use cases.
+
+    What somebody works on is on a branch. Nothing of that is in the app, its files or its
+    changes, before it is accepted.
     """
 
     @abstractmethod
@@ -72,3 +82,51 @@ class AppSource(ABC):
         self, key: AppSourceKey, change_id: SourceChangeId
     ) -> SourceDiff:
         """A change, with what it did to each file."""
+
+    @abstractmethod
+    async def pack(self, key: AppSourceKey, branch: SourceBranch) -> SourceBundle:
+        """All that somebody needs to work on an app, with what is on a branch so far."""
+
+    @abstractmethod
+    async def take_over(
+        self, key: AppSourceKey, branch: SourceBranch, work: SourceBundle
+    ) -> bool:
+        """Put what was done to an app on a branch, in place of what was there.
+
+        It can be from anybody, so nothing else that is in there gets in. Says whether it is
+        different from the app.
+        """
+
+    @abstractmethod
+    async def compare(
+        self, key: AppSourceKey, branch: SourceBranch
+    ) -> list[SourceFileDiff]:
+        """What is different on a branch. Nothing is if there is no such branch."""
+
+    @abstractmethod
+    async def accept(
+        self,
+        key: AppSourceKey,
+        branch: SourceBranch,
+        *,
+        onto: SourceChangeId,
+        author: str,
+        message: str,
+        made_at: Timestamp,
+    ) -> SourceChangeId:
+        """Make what is on a branch one new change of the app, after its last one.
+
+        Doing it again changes nothing. The branch stays.
+        """
+
+    @abstractmethod
+    async def remove_branch(self, key: AppSourceKey, branch: SourceBranch) -> None:
+        """Delete a branch, if it is there."""
+
+    @abstractmethod
+    async def find_branches(self, key: AppSourceKey) -> list[SourceBranch]:
+        """All branches that there are."""
+
+    @abstractmethod
+    async def tidy(self, key: AppSourceKey) -> None:
+        """Give back the room of what is not in the app or on a branch any more."""

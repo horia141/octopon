@@ -35,6 +35,8 @@ class SampleRunHost(RunHost):
 
     # The workers that were started, in order.
     started: Final[list[tuple[EntityId, int]]]
+    # Each of them gets a folder in this one.
+    folder: Final[Path]
     # Have those that start from now on be gone at once.
     loses_workers: bool
 
@@ -47,7 +49,7 @@ class SampleRunHost(RunHost):
     ) -> None:
         """Constructor."""
         self._bus = bus
-        self._folder = folder
+        self.folder = folder
         self._pace = pace
         self._agent = agent or PretendAgent(pause_seconds=0.005)
         self._workers: dict[tuple[EntityId, int], asyncio.Task[None]] = {}
@@ -67,7 +69,7 @@ class SampleRunHost(RunHost):
             CronRunTimeProvider(),
             run_ref_id=run_ref_id,
             epoch=epoch,
-            folder=Path(tempfile.mkdtemp(dir=self._folder)),
+            folder=Path(tempfile.mkdtemp(dir=self.folder)),
             pace=self._pace,
         )
         self._workers[(run_ref_id, epoch)] = asyncio.create_task(runner.work())

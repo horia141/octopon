@@ -23,6 +23,11 @@ EMAIL_VERIFICATION_STRATEGY=none
 # Whether people can be sent notifications on their devices: noop, which is never, or push, which needs
 # a key in Config.project of the server
 NOTIFICATIONS=noop
+# What changes apps when somebody asks for it: noop, which is nothing, or pretend, which only writes
+# down what it was asked
+AGENT=pretend
+# What a quick edit may cost before it pauses. A member can let it cost that much again
+QUICK_EDIT_COST_LIMIT_USD=5
 # The images that a local instance runs. The programs do not use these.
 POSTGRES_VERSION=18.7
 REDIS_VERSION=8.12.2

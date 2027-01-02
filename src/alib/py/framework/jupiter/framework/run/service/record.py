@@ -103,14 +103,19 @@ class RecordRunService:
         return run
 
     async def lose_worker(
-        self, ctx: DomainContext, run_ref_id: EntityId, *, on_purpose: bool = False
+        self,
+        ctx: DomainContext,
+        run_ref_id: EntityId,
+        *,
+        on_purpose: bool = False,
+        problem: str = "What the agent runs in stopped",
     ) -> Run:
         """Say that the worker of a run is not there any more, and did not say so itself."""
         async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
             run = await uow.get(RunRepository).load_locked(run_ref_id)
             before = await uow.get_for(RunCommand).find_all(run_ref_id)
             commands = {command.number: command for command in before}
-            run = run.lose_worker(ctx, on_purpose)
+            run = run.lose_worker(ctx, on_purpose, problem)
             if run.status == RunStatus.FAILED:
                 # The next worker would only fail on it again.
                 for command in before:

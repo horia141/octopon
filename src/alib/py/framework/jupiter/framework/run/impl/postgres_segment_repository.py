@@ -12,6 +12,7 @@ from sqlalchemy import (
     MetaData,
     String,
     Table,
+    delete,
     insert,
     literal,
     select,
@@ -86,3 +87,9 @@ class PostgresRunSegmentRepository(PostgresRepository, RunSegmentRepository):
             )
         ).first()
         return None if row is None else RunEventId(row.epoch, row.last_seq)
+
+    async def remove_all(self, run_ref_id: EntityId) -> None:
+        """Forget all files of a run."""
+        await self._connection.execute(
+            delete(self._table).where(self._table.c.run_ref_id == run_ref_id.as_int())
+        )

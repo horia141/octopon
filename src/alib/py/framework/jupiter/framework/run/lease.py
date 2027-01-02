@@ -20,3 +20,7 @@ class RunLeaseRepository(Repository, abc.ABC):
     @abc.abstractmethod
     async def give_back(self, run_ref_id: EntityId, keeper: str) -> None:
         """Stop looking after a run."""
+
+    @abc.abstractmethod
+    async def remove(self, run_ref_id: EntityId) -> None:
+        """Forget who looked after a run, whoever that was."""

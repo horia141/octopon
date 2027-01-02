@@ -1,5 +1,7 @@
 """What people build."""
 
+import abc
+
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.context import DomainContext
 from jupiter.framework.entity import (
@@ -10,6 +12,10 @@ from jupiter.framework.entity import (
     update_entity_action,
 )
 from jupiter.framework.errors import InputValidationError
+from jupiter.framework.storage.repository import (
+    EntityNotFoundError,
+    LeafEntityRepository,
+)
 from jupiter.framework.update_action import UpdateAction
 from octopon.core.apps.description import AppDescription
 from octopon.core.apps.name import AppName
@@ -96,3 +102,19 @@ class App(LeafEntity):
         return self._new_version(
             ctx, archived=False, archived_time=None, archival_reason=None
         )
+
+
+class AppNotFoundError(EntityNotFoundError):
+    """Error raised when an app does not exist."""
+
+
+class AppRepository(LeafEntityRepository[App], abc.ABC):
+    """A repository for apps."""
+
+    @abc.abstractmethod
+    async def lock(self, ref_id: EntityId) -> None:
+        """Have others wait who want to lock it too, until this unit of work is done.
+
+        What may not happen to an app at the same time, such as archiving it and starting to
+        change it, does this first and then looks at what there is.
+        """

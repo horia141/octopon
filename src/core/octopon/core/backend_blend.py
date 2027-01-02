@@ -28,6 +28,19 @@ class OctoponWebApiEmailSender(EnumValue):
 
 
 @enum_value
+class OctoponAgentBackend(EnumValue):
+    """What changes apps when somebody asks for it."""
+
+    NOOP = "noop"
+    PRETEND = "pretend"
+
+    @staticmethod
+    def any_agent() -> list[EnumValue]:
+        """All that do something, for the use cases that need one."""
+        return [it for it in OctoponAgentBackend if it != OctoponAgentBackend.NOOP]
+
+
+@enum_value
 class OctoponNotificationsBackend(EnumValue):
     """Whether users can be reached on their devices."""
 

@@ -1,17 +1,22 @@
 """Keeps the source of apps in git repositories on disk."""
 
 import asyncio
-import contextlib
-import os
 import re
 import shutil
+import tempfile
 import uuid
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Final
 
 from jupiter.framework.base.timestamp import Timestamp
-from octopon.core.apps.sub.source.app_source import AppSource, SourceNotFoundError
+from octopon.core.apps.sub.source.app_source import (
+    AppSource,
+    SourceMovedError,
+    SourceNotFoundError,
+)
+from octopon.core.apps.sub.source.branch import SourceBranch
+from octopon.core.apps.sub.source.bundle import WORK_REF, SourceBundle
 from octopon.core.apps.sub.source.change import SourceChange
 from octopon.core.apps.sub.source.change_id import SourceChangeId
 from octopon.core.apps.sub.source.content import SourceContent
@@ -23,14 +28,13 @@ from octopon.core.apps.sub.source.file_diff import SourceFileDiff
 from octopon.core.apps.sub.source.key import AppSourceKey
 from octopon.core.apps.sub.source.new_file import NewSourceFile
 from octopon.core.apps.sub.source.path import SourcePath
+from octopon.core.apps.sub.source.run_git import run_git
 
 # The first one that can be told to leave the settings of a user alone.
 _MIN_VERSION: Final[tuple[int, int]] = (2, 32)
 _BRANCH: Final[str] = "main"
 # In full, or a tag of that name would win.
 _REF: Final[str] = f"refs/heads/{_BRANCH}"
-# No call should take more than a moment, and one that waits for something waits forever.
-_TIMEOUT_SECONDS: Final[float] = 60
 # In bytes, for all the files of a change together. The rest is too long.
 _MAX_DIFF_SIZE: Final[int] = 4 * MAX_TEXT_SIZE
 
@@ -42,6 +46,16 @@ _FILE_CHANGES: Final[dict[str, SourceFileChange]] = {
     "D": SourceFileChange.REMOVED,
     "R": SourceFileChange.MOVED,
 }
+
+
+def _ref(branch: SourceBranch) -> str:
+    """The full name of a branch."""
+    return f"refs/heads/{branch}"
+
+
+def _plain(author: str) -> str:
+    """A name without what means something in a commit, as git leaves that out too."""
+    return " ".join(re.sub(r"[<>\0]", "", author).split()) or "Somebody"
 
 
 class GitAppSource(AppSource):
@@ -63,7 +77,7 @@ class GitAppSource(AppSource):
         """Make the folder, and check that there is a git that can do what we need."""
         self._folder.mkdir(parents=True, exist_ok=True)
         try:
-            said = (await self._run("--version")).decode()
+            said = (await run_git("--version")).decode()
         except FileNotFoundError as err:
             raise Exception("The source of apps is kept with git: install it") from err
         version = re.search(r"(\d+)\.(\d+)", said)
@@ -86,11 +100,11 @@ class GitAppSource(AppSource):
         if not repository.exists():
             unfinished = self._folder / f"{key}.new-{uuid.uuid4().hex}"
             try:
-                await self._run(
+                await run_git(
                     *("init", "--quiet", "--bare", "--template="),
                     *(f"--initial-branch={_BRANCH}", str(unfinished)),
                 )
-                await self._run(
+                await run_git(
                     *(f"--git-dir={unfinished}", "fast-import", "--quiet", "--done"),
                     stdin=self._first_commit(files, message, created_at),
                 )
@@ -168,16 +182,104 @@ class GitAppSource(AppSource):
         if found != b"commit\n":
             raise SourceNotFoundError(f"There is no change {change_id}")
         [change] = await self._log(key, str(change_id), limit=1)
-        diff = (
-            *("diff-tree", "-r", "--root", "--no-commit-id", "--find-renames"),
-            *("--diff-merges=first-parent", "--no-ext-diff", "--no-textconv"),
+        files = await self._diff(
+            *(key, "--root", "--no-commit-id", "--diff-merges=first-parent"),
+            str(change_id),
         )
-        # The names are only safe to read in the first, and the lines are only in the second.
-        names = await self._git(key, *diff, "--raw", "-z", str(change_id), "--")
-        patch = await self._git(
-            *(key, *diff, "--patch", str(change_id), "--"), at_most=_MAX_DIFF_SIZE
+        return SourceDiff(change=change, files=files)
+
+    async def pack(self, key: AppSourceKey, branch: SourceBranch) -> SourceBundle:
+        """A bundle of the main branch, and of this one if it is there."""
+        refs = [_REF, *([_ref(branch)] if await self._has(key, branch) else [])]
+        return SourceBundle.from_bytes(
+            await self._git(key, "bundle", "create", "--quiet", "-", *refs)
         )
-        return SourceDiff(change=change, files=list(self._file_diffs(names, patch)))
+
+    async def take_over(
+        self, key: AppSourceKey, branch: SourceBranch, work: SourceBundle
+    ) -> bool:
+        """Get the one commit that is work from a bundle, and have the branch be that.
+
+        Git does not check what it gets from a bundle. So that first goes into a repository
+        of its own, which is thrown away, and ours gets it from there.
+        """
+        content = SourceBundle.of_work(work.to_bytes()).to_bytes()
+        fetch = ("fetch", "--quiet", "--no-tags", "--no-write-fetch-head")
+        with tempfile.TemporaryDirectory(prefix="octopon-work-") as name:
+            bundle, other = Path(name) / "bundle", Path(name) / "git"
+            bundle.write_bytes(content)
+            await run_git("init", "--quiet", "--bare", "--template=", str(other))
+            # The bundle only has what is new.
+            alternates = other / "objects" / "info" / "alternates"
+            alternates.parent.mkdir(exist_ok=True)
+            alternates.write_text(f"{self._repository(key).absolute() / 'objects'}\n")
+            await run_git(
+                *(f"--git-dir={other}", *fetch, str(bundle), f"{WORK_REF}:{WORK_REF}")
+            )
+            await self._git(
+                *(key, "-c", "fetch.fsckObjects=true", "-c", "gc.auto=0", *fetch),
+                *("--no-recurse-submodules", str(other), f"+{WORK_REF}:{_ref(branch)}"),
+            )
+        return await self._tree_of(key, _REF) != await self._tree_of(key, _ref(branch))
+
+    async def compare(
+        self, key: AppSourceKey, branch: SourceBranch
+    ) -> list[SourceFileDiff]:
+        """How a branch differs from the main branch."""
+        if not await self._has(key, branch):
+            return []
+        return await self._diff(key, _REF, _ref(branch))
+
+    async def accept(
+        self,
+        key: AppSourceKey,
+        branch: SourceBranch,
+        *,
+        onto: SourceChangeId,
+        author: str,
+        message: str,
+        made_at: Timestamp,
+    ) -> SourceChangeId:
+        """Make one commit with all that is on a branch, and have the main branch be that."""
+        tree = await self._tree_of(key, _ref(branch))
+        [last, *earlier] = await self._log(key, _REF, limit=2)
+        if last.id != onto:
+            if (
+                [it.id for it in earlier] == [onto]
+                # It may have been done already, without us getting to know.
+                and await self._tree_of(key, _REF) == tree
+            ):
+                return last.id
+            raise SourceMovedError(f"The source {key} is not at {onto} any more")
+        by = f"{_plain(author)} <> {int(made_at.value.timestamp())} +0000"
+        made = await self._git(
+            *(key, "hash-object", "-t", "commit", "-w", "--stdin"),
+            stdin=(
+                f"tree {tree}\nparent {onto}\nauthor {by}\ncommitter {by}\n\n{message}\n"
+            ).encode(),
+        )
+        change_id = SourceChangeId(made.decode().strip())
+        # Only if nobody else was faster.
+        await self._git(key, "update-ref", _REF, str(change_id), str(onto))
+        return change_id
+
+    async def remove_branch(self, key: AppSourceKey, branch: SourceBranch) -> None:
+        """Delete a branch, if it is there."""
+        await self._git(key, "update-ref", "-d", _ref(branch))
+
+    async def find_branches(self, key: AppSourceKey) -> list[SourceBranch]:
+        """All of ours, which the main branch is not."""
+        found = await self._git(
+            key, "for-each-ref", "--format=%(refname:strip=2)", "refs/heads/"
+        )
+        return [
+            SourceBranch(name) for name in found.decode().split() if name != _BRANCH
+        ]
+
+    async def tidy(self, key: AppSourceKey) -> None:
+        """Delete the objects that no branch has."""
+        # What was just put in may not be on a branch yet.
+        await self._git(key, "gc", "--quiet", "--prune=1.hour.ago")
 
     def _repository(self, key: AppSourceKey) -> Path:
         return self._folder / f"{key}.git"
@@ -206,6 +308,31 @@ class GitAppSource(AppSource):
             parts.append(f'M {mode} inline "{path}"\n'.encode())
             parts.append(b"data %d\n%b\n" % (len(file.content), file.content))
         return b"".join((*parts, b"done\n"))
+
+    async def _has(self, key: AppSourceKey, branch: SourceBranch) -> bool:
+        """Whether there is a branch."""
+        return bool(await self._git(key, "for-each-ref", _ref(branch)))
+
+    async def _tree_of(self, key: AppSourceKey, ref: str) -> str:
+        """The id of all the files together."""
+        return (
+            (await self._git(key, "rev-parse", "--verify", f"{ref}^{{tree}}"))
+            .decode()
+            .strip()
+        )
+
+    async def _diff(self, key: AppSourceKey, *what: str) -> list[SourceFileDiff]:
+        """How a commit differs from the one before it, or two from each other."""
+        diff = (
+            *("diff-tree", "-r", "--find-renames", "--no-ext-diff", "--no-textconv"),
+            *what[:-1],
+        )
+        # The names are only safe to read in the first, and the lines are only in the second.
+        names = await self._git(key, *diff, "--raw", "-z", what[-1], "--")
+        patch = await self._git(
+            key, *diff, "--patch", what[-1], "--", at_most=_MAX_DIFF_SIZE
+        )
+        return list(self._file_diffs(names, patch))
 
     async def _tree(
         self, key: AppSourceKey, path: str | None
@@ -293,59 +420,9 @@ class GitAppSource(AppSource):
         repository = self._repository(key)
         if not repository.is_dir():
             raise SourceNotFoundError(f"There is no source {key}")
-        return await self._run(
+        return await run_git(
             # A path is only a path, and no pattern.
             *(f"--git-dir={repository}", "--literal-pathspecs", *args),
             stdin=stdin,
             at_most=at_most,
         )
-
-    @staticmethod
-    async def _run(
-        *args: str, stdin: bytes | None = None, at_most: int | None = None
-    ) -> bytes:
-        """Run git, and give back what it says, or one byte more than `at_most` if it is more."""
-        process = await asyncio.create_subprocess_exec(
-            "git",
-            *(arg.encode() for arg in args),
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-            # None of the settings of whoever runs us, and nothing that they have in their
-            # environment for git.
-            env={
-                "PATH": os.environ.get("PATH", os.defpath),
-                "LC_ALL": "C",
-                "GIT_CONFIG_NOSYSTEM": "1",
-                "GIT_CONFIG_GLOBAL": os.devnull,
-                "GIT_TERMINAL_PROMPT": "0",
-            },
-        )
-        assert process.stdin
-        assert process.stdout
-        assert process.stderr
-        is_cut = False
-        try:
-            async with asyncio.timeout(_TIMEOUT_SECONDS):
-                errors = asyncio.ensure_future(process.stderr.read())
-                # It reads all of it before it says much, so this cannot get stuck.
-                with contextlib.suppress(BrokenPipeError, ConnectionResetError):
-                    process.stdin.write(stdin or b"")
-                    await process.stdin.drain()
-                process.stdin.close()
-                said = bytearray()
-                while not is_cut and (more := await process.stdout.read(2**16)):
-                    said += more
-                    is_cut = at_most is not None and len(said) > at_most
-                if is_cut:
-                    process.kill()
-                await process.wait()
-                wrong = await errors
-        finally:
-            if process.returncode is None:
-                process.kill()
-                await process.wait()
-        if process.returncode != 0 and not is_cut:
-            raise Exception(f"git failed: {wrong.decode(errors='replace').strip()}")
-        # It comes in pieces of any size, so there can be more than that already.
-        return bytes(said if at_most is None else said[: at_most + 1])

@@ -4,7 +4,7 @@ import json
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final, Literal, TypeVar
 from unittest.mock import MagicMock
@@ -81,6 +81,8 @@ class ReviewBookBrief(CompositeValue):
 
     book_ref_id: EntityId
     wish: str
+    # What the book is called by the time that a worker starts.
+    called: str | None = None
 
 
 @value
@@ -125,6 +127,19 @@ class ReviewBookUseCase(
         """Check that there is such a book."""
         book = await uow.get_for(Book).load_by_id(args.book_ref_id)
         return ReviewBookBrief(book_ref_id=book.ref_id, wish=args.wish)
+
+    @staticmethod
+    async def equip(ports: RunPorts, brief: ReviewBookBrief) -> ReviewBookBrief:
+        """Look up the book as it is now."""
+        async with ports.domain_storage_engine.get_unit_of_work() as uow:
+            book = await uow.get_for(Book).load_by_id(brief.book_ref_id)
+        return replace(brief, called=str(book.name))
+
+    @staticmethod
+    async def set_up(brief: ReviewBookBrief, folder: Path) -> None:
+        """Put it where the agent can read it."""
+        if brief.called is not None:
+            (folder / "book.txt").write_text(f"The book is called {brief.called}. ")
 
     @staticmethod
     def options(brief: ReviewBookBrief, folder: Path) -> AgentOptions:

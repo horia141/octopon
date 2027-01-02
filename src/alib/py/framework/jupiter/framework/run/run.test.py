@@ -191,17 +191,23 @@ def test_its_worker_says_goodbye() -> None:
 
 def test_the_next_worker_does_again_what_a_lost_one_was_at() -> None:
     """Only once, as the one after that would be lost too."""
-    run = a_run(RunStatus.WORKING).lose_worker(sample_ctx(), on_purpose=False)
+    run = a_run(RunStatus.WORKING).lose_worker(
+        sample_ctx(), on_purpose=False, problem="It broke"
+    )
     assert (run.has_worker, run.status) == (False, RunStatus.QUEUED)
 
-    run = run.give_to_worker(sample_ctx()).lose_worker(sample_ctx(), on_purpose=False)
+    run = run.give_to_worker(sample_ctx()).lose_worker(
+        sample_ctx(), on_purpose=False, problem="It broke"
+    )
     assert (run.has_worker, run.status) == (False, RunStatus.FAILED)
-    assert run.problem == "What the agent runs in stopped"
+    assert run.problem == "It broke"
 
 
 def test_what_a_worker_finished_makes_up_for_one_that_was_lost() -> None:
     """Then it was no more than an accident."""
-    run = a_run(RunStatus.WORKING).lose_worker(sample_ctx(), on_purpose=False)
+    run = a_run(RunStatus.WORKING).lose_worker(
+        sample_ctx(), on_purpose=False, problem="It broke"
+    )
     run = run.give_to_worker(sample_ctx())
 
     run = run.after(
@@ -216,14 +222,16 @@ def test_stopping_workers_on_purpose_is_no_problem() -> None:
     """However often."""
     run = a_run(RunStatus.WORKING)
     for _ in range(3):
-        run = run.lose_worker(sample_ctx(), on_purpose=True)
+        run = run.lose_worker(sample_ctx(), on_purpose=True, problem="It broke")
         assert run.status == RunStatus.QUEUED
         run = run.give_to_worker(sample_ctx())
 
 
 def test_a_worker_with_nothing_to_do_can_go() -> None:
     """Nothing is lost with it."""
-    run = a_run(RunStatus.IDLE).lose_worker(sample_ctx(), on_purpose=False)
+    run = a_run(RunStatus.IDLE).lose_worker(
+        sample_ctx(), on_purpose=False, problem="It broke"
+    )
 
     assert (run.has_worker, run.status) == (False, RunStatus.IDLE)
 
@@ -238,3 +246,16 @@ def test_something_else_can_go_wrong() -> None:
 
     over = a_run().end(sample_ctx())
     assert over.fail(sample_ctx(), "No such book") == over
+
+
+def test_it_can_cost_more_if_it_reached_its_limit() -> None:
+    """It may have gone over that, so it is what it did cost that counts."""
+    run = a_run(RunStatus.AT_LIMIT)
+    run = replace(run, cost_usd=2.3)
+
+    run = run.let_cost_more(sample_ctx(), 2.0)
+
+    assert (run.status, run.cost_left_usd) == (RunStatus.STOPPED, 2.0)
+    assert run.take_command(sample_ctx(), RunCommandKind.SAY).status == RunStatus.QUEUED
+    with pytest.raises(InputValidationError, match="did not reach its limit"):
+        run.let_cost_more(sample_ctx(), 2.0)

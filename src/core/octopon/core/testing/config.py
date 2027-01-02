@@ -19,6 +19,7 @@ from octopon.core.app import (
     AppVersion,
 )
 from octopon.core.backend_blend import (
+    OctoponAgentBackend,
     OctoponAuthProvider,
     OctoponEmailVerificationStrategy,
     OctoponNotificationsBackend,
@@ -55,6 +56,8 @@ def make_global_properties(**overrides: Any) -> OctoponGlobalProperties:
         auth_provider=OctoponAuthProvider.LOCAL,
         email_verification_strategy=OctoponEmailVerificationStrategy.NONE,
         notifications_backend=OctoponNotificationsBackend.NOOP,
+        agent_backend=OctoponAgentBackend.PRETEND,
+        quick_edit_cost_limit_usd=5.0,
     )
     return dataclasses.replace(properties, **overrides)
 

@@ -11,6 +11,7 @@ from typing import Any, Final
 
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.errors import InputValidationError
+from jupiter.framework.run.message.event_id import RunEventId
 from jupiter.framework.storage.repository import EntityNotFoundError
 from jupiter.framework.update_action import UpdateAction
 from jupiter.framework.use_case import UseCase
@@ -48,6 +49,55 @@ from octopon.core.apps.use_case.load import LoadAppArgs, LoadAppUseCase
 from octopon.core.apps.use_case.remove import RemoveAppArgs, RemoveAppUseCase
 from octopon.core.apps.use_case.restore import RestoreAppArgs, RestoreAppUseCase
 from octopon.core.apps.use_case.update import UpdateAppArgs, UpdateAppUseCase
+from octopon.core.builder.sub.quick_edit.text import QuickEditText
+from octopon.core.builder.sub.quick_edit.use_case.accept import (
+    AcceptQuickEditArgs,
+    AcceptQuickEditUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.answer import (
+    AnswerQuickEditArgs,
+    AnswerQuickEditUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.discard import (
+    DiscardQuickEditArgs,
+    DiscardQuickEditUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.find import (
+    FindQuickEditsArgs,
+    FindQuickEditsUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.follow import (
+    FollowQuickEditArgs,
+    FollowQuickEditUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.go_on import (
+    GoOnWithQuickEditArgs,
+    GoOnWithQuickEditUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.load import (
+    LoadQuickEditArgs,
+    LoadQuickEditUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.load_diff import (
+    LoadQuickEditDiffArgs,
+    LoadQuickEditDiffUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.load_output import (
+    LoadQuickEditOutputArgs,
+    LoadQuickEditOutputUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.say import (
+    SayToQuickEditArgs,
+    SayToQuickEditUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.start import (
+    StartQuickEditArgs,
+    StartQuickEditUseCase,
+)
+from octopon.core.builder.sub.quick_edit.use_case.stop import (
+    StopQuickEditArgs,
+    StopQuickEditUseCase,
+)
 from octopon.core.common.email_address import EmailAddress
 from octopon.core.common.system_url import SystemUrl
 from octopon.core.common.timezone import Timezone
@@ -304,6 +354,9 @@ class Scene:
     invite: InviteSummary
     app: EntityId
     archived_app: EntityId
+    # One with an open quick edit, where the agent is done.
+    app_with_quick_edit: EntityId
+    quick_edit: EntityId
 
 
 @dataclass(frozen=True)
@@ -720,5 +773,101 @@ ACCESS: Final[
         lambda _who, scene: RemoveAppArgs(
             organisation_ref_id=scene.organisation, ref_id=scene.archived_app
         ),
+    ),
+    # Quick edits.
+    StartQuickEditUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: StartQuickEditArgs(
+            organisation_ref_id=scene.organisation,
+            app_ref_id=scene.app_with_quick_edit,
+            wish=QuickEditText("Make it blue"),
+        ),
+        # The app has an open one, which takes a decision first.
+        then=InputValidationError,
+    ),
+    FindQuickEditsUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: FindQuickEditsArgs(
+            organisation_ref_id=scene.organisation, app_ref_id=scene.app_with_quick_edit
+        ),
+    ),
+    LoadQuickEditUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: LoadQuickEditArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.quick_edit
+        ),
+    ),
+    LoadQuickEditDiffUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: LoadQuickEditDiffArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.quick_edit
+        ),
+    ),
+    LoadQuickEditOutputUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: LoadQuickEditOutputArgs(
+            organisation_ref_id=scene.organisation,
+            ref_id=scene.quick_edit,
+            event_id=RunEventId(1, 1),
+        ),
+        # There is nothing that long in it.
+        then=InputValidationError,
+    ),
+    FollowQuickEditUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: FollowQuickEditArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.quick_edit, after=None
+        ),
+    ),
+    SayToQuickEditUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: SayToQuickEditArgs(
+            organisation_ref_id=scene.organisation,
+            ref_id=scene.quick_edit,
+            text=QuickEditText("And red"),
+        ),
+    ),
+    AnswerQuickEditUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: AnswerQuickEditArgs(
+            organisation_ref_id=scene.organisation,
+            ref_id=scene.quick_edit,
+            question_id="1",
+            text=QuickEditText("Yes"),
+        ),
+        # The agent waits for somebody to say something, and asked nothing.
+        then=InputValidationError,
+    ),
+    StopQuickEditUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: StopQuickEditArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.quick_edit
+        ),
+        # The agent is not at work.
+        then=InputValidationError,
+    ),
+    GoOnWithQuickEditUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: GoOnWithQuickEditArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.quick_edit, text=None
+        ),
+        # It is far from its limit.
+        then=InputValidationError,
+    ),
+    AcceptQuickEditUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: AcceptQuickEditArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.quick_edit
+        ),
+        # Nothing changed in it.
+        then=InputValidationError,
+    ),
+    DiscardQuickEditUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: DiscardQuickEditArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.quick_edit
+        ),
+        # It is over once the first one did.
+        then=InputValidationError,
     ),
 }

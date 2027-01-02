@@ -13,6 +13,9 @@
 #USAGE flag "--notifications <notifications>" help="Whether people can be sent notifications on their devices, which needs a key for browsers, for Apple or for Android (noop if you give none)" {
 #USAGE   choices "noop" "push"
 #USAGE }
+#USAGE flag "--agent <agent>" help="What changes apps: nothing, or something that only pretends to (pretend if you give none)" {
+#USAGE   choices "noop" "pretend"
+#USAGE }
 #USAGE flag "--hosted-global-webui-url <url>" help="Where Apple sends people back to, which only takes https: a tunnel to the web UI of the instance"
 
 set -euo pipefail
@@ -22,6 +25,7 @@ source tasks/run/_common.sh
 export EMAIL_VERIFICATION_STRATEGY="${usage_email_verification_strategy:-$EMAIL_VERIFICATION_STRATEGY}"
 export AUTH_PROVIDER="${usage_auth_provider:-$AUTH_PROVIDER}"
 export NOTIFICATIONS="${usage_notifications:-$NOTIFICATIONS}"
+export AGENT="${usage_agent:-$AGENT}"
 export HOSTED_GLOBAL_WEBUI_URL="${usage_hosted_global_webui_url:-$HOSTED_GLOBAL_WEBUI_URL}"
 
 # The standard instance always has the same ports, which are not those of Thrive, so that both

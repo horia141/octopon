@@ -36,3 +36,7 @@ class RunSegmentRepository(Repository, abc.ABC):
     @abc.abstractmethod
     async def find_last(self, run_ref_id: EntityId) -> RunEventId | None:
         """The last event that is in any of them."""
+
+    @abc.abstractmethod
+    async def remove_all(self, run_ref_id: EntityId) -> None:
+        """Forget all files of a run."""

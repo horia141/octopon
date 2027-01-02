@@ -5,6 +5,7 @@ import logging
 from jupiter.framework.use_case import background_mutation_use_case
 from jupiter.framework.use_case_io import UseCaseArgsBase, use_case_args
 from octopon.core.apps.public import RemoveLeftOverSourcesService
+from octopon.core.builder.public import RemoveLeftOverQuickEditsService
 from octopon.core.config import (
     OctoponBackgroundMutationContext,
     OctoponBackgroundMutationUseCase,
@@ -21,7 +22,10 @@ class GCDoAllArgs(UseCaseArgsBase):
 
 @background_mutation_use_case("0 3 * * *")
 class GCDoAllUseCase(OctoponBackgroundMutationUseCase[GCDoAllArgs, None]):
-    """Delete what nobody needs any more: old devices, and the sources of deleted apps."""
+    """Delete what nobody needs any more.
+
+    That is old devices, the sources of deleted apps, and what is left of quick edits.
+    """
 
     async def _execute(
         self, context: OctoponBackgroundMutationContext, args: GCDoAllArgs
@@ -29,6 +33,7 @@ class GCDoAllUseCase(OctoponBackgroundMutationUseCase[GCDoAllArgs, None]):
         """Execute the command's action."""
         await self._remove_unseen_devices(context)
         await self._remove_left_over_sources()
+        await self._remove_left_over_quick_edits(context)
 
     async def _remove_unseen_devices(
         self, context: OctoponBackgroundMutationContext
@@ -57,3 +62,12 @@ class GCDoAllUseCase(OctoponBackgroundMutationUseCase[GCDoAllArgs, None]):
             LOGGER.exception("Could not clean up after the apps that are gone")
         else:
             LOGGER.info("Deleted %d sources", removed)
+
+    async def _remove_left_over_quick_edits(
+        self, context: OctoponBackgroundMutationContext
+    ) -> None:
+        LOGGER.info("Looking for what is left of quick edits")
+        removed = await RemoveLeftOverQuickEditsService(self._ports).do_it(
+            context.domain_context
+        )
+        LOGGER.info("Deleted %d quick edits", removed)

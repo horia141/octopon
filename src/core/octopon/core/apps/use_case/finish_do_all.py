@@ -1,4 +1,4 @@
-"""Use case for making the source of every app where that failed."""
+"""Use case for finishing what we were stopped at with apps."""
 
 import logging
 
@@ -7,6 +7,7 @@ from jupiter.framework.use_case_io import UseCaseArgsBase, use_case_args
 from octopon.core.apps.root import App
 from octopon.core.apps.service.finish import FinishAppService
 from octopon.core.apps.status import AppStatus
+from octopon.core.builder.public import FinishAcceptingDoAllService
 from octopon.core.config import (
     OctoponBackgroundMutationContext,
     OctoponBackgroundMutationUseCase,
@@ -24,7 +25,11 @@ class FinishAppsDoAllArgs(UseCaseArgsBase):
 class FinishAppsDoAllUseCase(
     OctoponBackgroundMutationUseCase[FinishAppsDoAllArgs, None]
 ):
-    """Make the source of every app that is not ready, also of the archived ones."""
+    """Finish what we were stopped at with apps.
+
+    That is the source of every app that is not ready, also of the archived ones, and the change
+    of every quick edit that was accepted.
+    """
 
     async def _execute(
         self, context: OctoponBackgroundMutationContext, args: FinishAppsDoAllArgs
@@ -45,3 +50,8 @@ class FinishAppsDoAllUseCase(
             except Exception:
                 LOGGER.exception("Could not make the source of the app %s", app.ref_id)
         LOGGER.info("Finished %d apps", finished)
+
+        accepted = await FinishAcceptingDoAllService(self._ports).do_it(
+            context.domain_context
+        )
+        LOGGER.info("Put %d accepted quick edits in their apps", accepted)

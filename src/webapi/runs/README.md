@@ -10,8 +10,8 @@ not work, and everything else does.
   to do, and what becomes of its work, is in the use cases of the [core](../../core/README.md).
 - It has no state of its own. When it starts, it goes on with the runs that there are. Several of it can be
   up, as each run has only one at a time.
-- `Config.project` has its settings. The database, the Redis and the folder of the runs have to be those of
-  the same server.
+- `Config.project` has its settings. The database, the Redis, and the folders of the sources and of the runs
+  have to be those of the same server.
 - `octopon/webapi_runs/config.py` has how it is set up, and `main.py` next to it starts it.
 - In an instance, pm2 starts it once the server is up, as only that migrates the database.
   `mise run run:dev:logs runs` shows what it does, and what the workers say.

@@ -11,6 +11,7 @@ from octopon.core.apps.use_case.finish_do_all import (
     FinishAppsDoAllArgs,
     FinishAppsDoAllUseCase,
 )
+from octopon.core.testing.app_to_edit import AppToEdit
 from octopon.core.testing.world import World
 
 
@@ -59,3 +60,25 @@ async def test_every_app_is_ready_after_it_but_one_that_fails(
 
     await world.execute(FinishAppsDoAllUseCase, FinishAppsDoAllArgs())
     assert set((await _statuses(world)).values()) == {AppStatus.READY}
+
+
+async def test_quick_edits_that_were_accepted_get_into_their_apps(
+    world: World, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """If that failed when somebody accepted them."""
+
+    async def fail(*_args: object, **_kwargs: object) -> None:
+        raise Exception("the disk is full")
+
+    edit = await AppToEdit.make(world)
+    ref_id = await edit.start()
+    await edit.work(ref_id, a_txt="a")
+    with monkeypatch.context() as patched:
+        patched.setattr(GitAppSource, "accept", fail)
+        await edit.accept(ref_id)
+
+    with caplog.at_level(logging.INFO):
+        await world.execute(FinishAppsDoAllUseCase, FinishAppsDoAllArgs())
+
+    assert (await edit.load(ref_id)).change_id is not None
+    assert "Put 1 accepted quick edits in their apps" in caplog.text
