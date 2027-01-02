@@ -1,12 +1,14 @@
 """A bus on the streams of Redis."""
 
 import math
+import secrets
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from typing import Final, cast
 
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.realm.realm import RealmCodecRegistry
+from jupiter.framework.run.bus.access import RunBusAccess
 from jupiter.framework.run.bus.bus import RunBus, RunBusError
 from jupiter.framework.run.message.event import RunEvent
 from jupiter.framework.run.message.event_id import RunEventId
@@ -33,7 +35,8 @@ class RedisRunBus(RunBus):
     The ids of the events are those of the entries in the stream. So it is Redis that
     refuses what is there already, and what a worker says after the next one spoke.
 
-    The keys of a run all start with `run:<id>:`, and a worker needs no others.
+    Each run has a user of its own in Redis, for its worker, which can reach only the two
+    streams of that run.
     """
 
     _redis: Final[Redis]
@@ -113,9 +116,26 @@ class RedisRunBus(RunBus):
                 approximate=False,
             )
 
+    async def let_in(self, run_ref_id: EntityId) -> RunBusAccess:
+        """Let the next worker of a run in, and the one before it out."""
+        access = RunBusAccess(_user(run_ref_id), secrets.token_urlsafe(32))
+        async with _reaching_redis():
+            # This also ends what the one before has open, which a new password would not.
+            await self._redis.acl_deluser(access.user)
+            await self._redis.execute_command(  # type: ignore[no-untyped-call]
+                "ACL",
+                "SETUSER",
+                access.user,
+                *("reset", "on", f">{access.password}"),
+                *(f"%R~{_input_key(run_ref_id)}", f"%RW~{_event_key(run_ref_id)}"),
+                *("+xread", "+xadd", "+xrevrange"),
+            )
+        return access
+
     async def remove(self, run_ref_id: EntityId) -> None:
         """Throw away all there is of a run."""
         async with _reaching_redis():
+            await self._redis.acl_deluser(_user(run_ref_id))
             await self._redis.delete(_input_key(run_ref_id), _event_key(run_ref_id))
 
     async def _read(
@@ -152,6 +172,10 @@ async def _reaching_redis() -> AsyncIterator[None]:
         yield
     except RedisError as err:
         raise RunBusError("Cannot reach Redis") from err
+
+
+def _user(run_ref_id: EntityId) -> str:
+    return f"run-{run_ref_id}"
 
 
 def _input_key(run_ref_id: EntityId) -> str:

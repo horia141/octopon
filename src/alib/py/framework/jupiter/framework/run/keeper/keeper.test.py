@@ -398,7 +398,7 @@ async def test_a_bus_that_is_not_there_for_a_while_is_no_problem(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Everything that goes through it is tried again."""
-    for name in ("tell_worker", "published", "forget_published"):
+    for name in ("let_in", "tell_worker", "published", "forget_published"):
         fail_some(monkeypatch, world, name)
 
     async with keeping(world, host):

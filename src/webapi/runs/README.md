@@ -16,5 +16,8 @@ not work, and everything else does.
 - In an instance, pm2 starts it once the server is up, as only that migrates the database.
   `mise run run:dev:logs runs` shows what it does, and what the workers say.
 
-A worker is a plain process for now, which stops together with this. That is only for the agent that
-pretends, as nothing keeps such a process from anything that this program can do.
+`AGENT_HOST` says where workers run. With `process` they are plain processes, which stop together with
+this. That is only for the agent that pretends, as nothing keeps such a process from anything that this
+program can do. With `docker` each is in a container, which goes on when this stops, and is found again. For
+that it runs the `docker` command, which it needs on its path. [The README of the
+worker](../../agent-worker/README.md#where-it-runs) has the rest.

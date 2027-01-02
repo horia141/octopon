@@ -12,4 +12,20 @@ was nothing to do for a while.
 - `octopon/agent_worker/config.py` has what it has to know, which is only about its run. So it has no
   `Config.project`. `main.py` next to it starts it.
 
-So far the agent only pretends, and the worker is a plain process.
+## Where it runs
+
+With `--agent-host process`, as `mise run run:srv` has it unless it is told otherwise, a worker is a plain
+process, which is enough for an agent that pretends. With `docker` each has a container of its own:
+
+- `Dockerfile` has what is in there: the tools of the templates and this worker. `image.mise.toml` has
+  the tools, and `image.mise.lock` where they come from. After a change to the first, `mise lock --global` in a
+  container writes the second. The image is built each time that an instance starts, so a change to this
+  code takes a restart.
+- A container has no network and no folder of the machine, and is not root. How much it can use is in
+  `DockerLimits`, in the framework.
+- All that it can get to are two sockets, in a volume of the instance. One is that of Redis, where each
+  run has a user of its own. The other is that of `outside.py`, a proxy that leads to the places that
+  `AGENT_PLACES` in [`Config.global`](../Config.global) lists, and nowhere else. It is a container too, with the same
+  image. The worker puts it on a port, where every program finds it through `HTTPS_PROXY`.
+- `mise run test:worker` builds the image, has the pretending agent work in it, and tries to get at what it must
+  not.

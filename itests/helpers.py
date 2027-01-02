@@ -134,6 +134,16 @@ def create_app(page: Page, name: str) -> None:
     expect(page.get_by_text("not ready")).to_be_hidden()
 
 
+def start_quick_edit(page: Page, wish: str) -> None:
+    """Start a quick edit in the app that is open."""
+    page.get_by_role("link", name=re.compile("^Quick edits")).click()
+    page.wait_for_url("**/quick-edits")
+    page.locator("#leaf-panel").get_by_role("link", name="New").click()
+    page.get_by_label("What should change?").fill(wish)
+    page.get_by_role("button", name="Start").click()
+    expect(page).to_have_url(re.compile(r"/quick-edits/\d+$"))
+
+
 def open_organisation(page: Page) -> None:
     """From the menu of the account. It opens on what is general about it."""
     page.get_by_role("button", name="Account").click()

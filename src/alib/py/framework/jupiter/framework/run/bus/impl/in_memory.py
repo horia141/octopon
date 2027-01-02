@@ -7,6 +7,7 @@ from typing import Final, TypeVar
 
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.realm.realm import RealmCodecRegistry
+from jupiter.framework.run.bus.access import RunBusAccess
 from jupiter.framework.run.bus.bus import RunBus
 from jupiter.framework.run.message.event import RunEvent
 from jupiter.framework.run.message.event_id import RunEventId
@@ -85,6 +86,10 @@ class InMemoryRunBus(RunBus):
         kept = self._events[run_ref_id]
         for event_id in [event_id for event_id in kept if event_id <= through]:
             del kept[event_id]
+
+    async def let_in(self, run_ref_id: EntityId) -> RunBusAccess:
+        """Let the next worker of a run in, which is in this process already."""
+        return RunBusAccess(f"run-{run_ref_id}", "")
 
     async def remove(self, run_ref_id: EntityId) -> None:
         """Throw away all there is of a run."""

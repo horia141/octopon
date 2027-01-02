@@ -1,8 +1,8 @@
 # What only the server needs. The real keys go in Config.project.secret, which is not in git.
 HOST=127.0.0.1
 PORT=8104
-# The instance dev, as run:srv starts it
-POSTGRES_DB_URL=postgresql://octopon:secret@127.0.0.1:8105/octopon
+# The instance dev. Each instance has passwords of its own, which run:srv makes and gives to its programs
+POSTGRES_DB_URL=postgresql://octopon:FAKEFAKE@127.0.0.1:8105/octopon
 # Where the changes to the database are, from the folder of this file
 ALEMBIC_INI_PATH=../../core/migrations/alembic.ini
 ALEMBIC_MIGRATIONS_PATH=../../core/migrations
@@ -11,7 +11,7 @@ APP_SOURCES_PATH=../../../.build-cache/run/dev/appsources
 # What apps are made from, from the folder of this file
 TEMPLATES_PATH=../../../templates
 # What carries the messages of the runs of agents
-REDIS_URL=redis://127.0.0.1:8106
+REDIS_URL=redis://:FAKEFAKE@127.0.0.1:8106
 # Where what happened in those runs is, in files. The instance dev, as above
 RUNS_PATH=../../../.build-cache/run/dev/runs
 # What the tokens of those who are signed in are signed with

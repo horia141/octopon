@@ -1,7 +1,7 @@
 # What only this program needs. The real keys go in Config.project.secret, which is not in git.
-# The instance dev, as run:srv starts it
-POSTGRES_DB_URL=postgresql://octopon:secret@127.0.0.1:8105/octopon
-REDIS_URL=redis://127.0.0.1:8106
+# The instance dev. Each instance has passwords of its own, which run:srv makes and gives to its programs
+POSTGRES_DB_URL=postgresql://octopon:FAKEFAKE@127.0.0.1:8105/octopon
+REDIS_URL=redis://:FAKEFAKE@127.0.0.1:8106
 # Where the changes to the database are, from the folder of this file
 ALEMBIC_INI_PATH=../../core/migrations/alembic.ini
 ALEMBIC_MIGRATIONS_PATH=../../core/migrations
@@ -11,3 +11,11 @@ APP_SOURCES_PATH=../../../.build-cache/run/dev/appsources
 RUNS_PATH=../../../.build-cache/run/dev/runs
 # How many agents work at once. The next ones wait until one of those is done
 MOST_RUNS_AT_ONCE=3
+# Where agents work: process, which is a plain process that nothing holds back, or docker, which is a
+# container for each. The first is only for an agent that pretends
+AGENT_HOST=process
+# Where workers find Redis, without a password, as each gets a user of its own
+AGENT_REDIS_URL=redis://127.0.0.1:8106
+# With docker, their image, and the volume with the sockets that they can get to. run:srv makes both
+AGENT_IMAGE=octopon-agent-worker
+AGENT_SOCKETS_VOLUME=octopon-dev-sockets

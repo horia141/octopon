@@ -51,7 +51,7 @@ What must always be true.
 - An app changes only when a member accepts a quick edit
 - An app never has more than one open quick edit, also when two people start one at the same moment
 - Nothing that an agent finished is lost because something of ours stopped (planned, 0010)
-- An agent can reach only the app that it works on, and nothing else that is in ThoughtForge (planned, 0010)
+- An agent can reach only the app that it works on, and nothing else that is in ThoughtForge
 - Whoever follows a run sees all of it, once and in order, however often they lose the connection
 - An address cannot be invited if it is a member already, or has a pending invite to the same
   organisation

@@ -21,6 +21,18 @@ def test_tools_have_fixed_versions() -> None:
     } == {}
 
 
+def test_agents_have_the_tools_of_the_templates() -> None:
+    """They are in the image already, so they need not be downloaded for each change to an app."""
+    image = ROOT / "src/agent-worker/image.mise.toml"
+    there = tomllib.loads(image.read_text())["tools"]
+    locked = tomllib.loads(image.with_suffix(".lock").read_text())["tools"]
+    assert {
+        name: [it["version"] for it in these] for name, these in locked.items()
+    } == {name: [version] for name, version in there.items()}
+    for template in (ROOT / "templates").glob("*/files/mise.toml"):
+        assert tomllib.loads(template.read_text())["tools"].items() <= there.items()
+
+
 def _image_versions() -> dict[str, str]:
     """The images that an instance runs, in `src/Config.global`."""
     lines = (ROOT / "src/Config.global").read_text().splitlines()

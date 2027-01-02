@@ -7,6 +7,7 @@ import logging
 import os
 import signal
 import sys
+from typing import Final
 
 import octopon.core
 from jupiter.framework import run as framework_run
@@ -20,6 +21,8 @@ from jupiter.framework.object_store.impl.folder import FolderObjectStore
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
 from jupiter.framework.run.agent_use_case import find_agent_use_cases
 from jupiter.framework.run.bus.impl.redis import RedisRunBus
+from jupiter.framework.run.keeper.host.host import RunHost
+from jupiter.framework.run.keeper.host.impl.docker import DockerRunHost
 from jupiter.framework.run.keeper.host.impl.process import ProcessRunHost
 from jupiter.framework.run.keeper.keeper import RunKeeper
 from jupiter.framework.run.service.record import RecordRunService
@@ -33,17 +36,47 @@ from octopon.core.app import AppComponent
 from octopon.core.apps.sub.source.impl.git import GitAppSource
 from octopon.core.config import (
     OctoponComponentProperties,
+    OctoponGlobalProperties,
     OctoponPorts,
     build_global_properties,
 )
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
 from octopon.core.notifications.impl.noop import NoOpNotificationSender
 from octopon.core.users.sub.email_verification.impl.noop import NoOpEmailSender
-from octopon.webapi_runs.config import build_web_api_properties
+from octopon.webapi_runs.config import (
+    OctoponAgentHost,
+    OctoponWebApiProperties,
+    build_web_api_properties,
+)
 from redis.asyncio import Redis
 from rich import print as rich_print
 
 LOGGER = logging.getLogger(__name__)
+
+WORKER: Final[str] = "octopon.agent_worker.main"
+
+
+def _build_run_host(
+    global_properties: OctoponGlobalProperties,
+    service_properties: OctoponWebApiProperties,
+) -> RunHost:
+    """Build where workers run. They get only what they need, as an agent can read all of it."""
+    environment = {"REDIS_URL": service_properties.agent_redis_url}
+    match service_properties.agent_host:
+        case OctoponAgentHost.PROCESS:
+            return ProcessRunHost(
+                [sys.executable, "-m", WORKER],
+                # The path is where its git is.
+                {**environment, "PATH": os.environ["PATH"]},
+            )
+        case OctoponAgentHost.DOCKER:
+            return DockerRunHost(
+                service_properties.agent_image,
+                ["/opt/octopon/venv/bin/python", "-m", WORKER],
+                environment,
+                sockets_volume=service_properties.agent_sockets_volume,
+                name_prefix=f"octopon-{global_properties.instance}",
+            )
 
 
 async def main() -> None:
@@ -105,11 +138,7 @@ async def main() -> None:
 
     agent_use_cases = find_agent_use_cases(octopon.core)
     # It gets only what it needs, as the agent can read all of it.
-    run_host = ProcessRunHost(
-        [sys.executable, "-m", "octopon.agent_worker.main"],
-        # The path is where its git is.
-        {"REDIS_URL": service_properties.redis_url, "PATH": os.environ["PATH"]},
-    )
+    run_host = _build_run_host(global_properties, service_properties)
     run_keeper = RunKeeper(
         ports,
         realm_codec_registry,
@@ -132,6 +161,7 @@ async def main() -> None:
     rich_print(f"  Environment: {global_properties.env}")
     rich_print(f"  Instance: {global_properties.instance}")
     rich_print(f"  Agent: {global_properties.agent_backend}")
+    rich_print(f"  Agent Host: {service_properties.agent_host}")
     rich_print(f"  Most Runs At Once: {service_properties.most_runs_at_once}")
     rich_print(f"  Agent Use Cases: {', '.join(agent_use_cases) or 'none'}")
     rich_print("-" * 80)

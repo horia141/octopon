@@ -90,6 +90,7 @@ require_docker() {
 prepare_instance() {
   local folder="${RUN_ROOT:?}/${1:?}" image
   mkdir -p "$folder/pgdata" "$folder/redisdata" "$folder/pm2"
+  chmod 700 "$folder"
   rm -f "$folder"/*.log "$folder"/*.url "$folder/pm2"/*
 
   export INSTANCE="$1"
@@ -108,8 +109,41 @@ prepare_instance() {
     fi
   done
 
+  prepare_passwords "$folder"
+  cat >"$folder/redis.conf" <<END
+requirepass $REDIS_PASSWORD
+unixsocket /sockets/redis.sock
+unixsocketperm 777
+END
+  # In memory, and for everybody, as Redis runs as another user than the agents.
+  docker volume create --opt type=tmpfs --opt device=tmpfs --opt o=mode=1777,size=1m \
+    "octopon-$1-sockets" >/dev/null
+
   echo $$ >"$folder/run.pid"
   trap 'stop_our_instance "$INSTANCE"' EXIT
+}
+
+# The passwords of its Postgres and Redis, which are made the first time and stay the same.
+prepare_passwords() {
+  local file="$1/passwords" name
+  if [[ ! -f "$file" ]]; then
+    for name in POSTGRES_PASSWORD REDIS_PASSWORD; do
+      echo "$name=$(head -c 24 /dev/urandom | od -An -v -tx1 | tr -d ' \n')"
+    done >"$file"
+    chmod 600 "$file"
+  fi
+  # shellcheck source=/dev/null
+  source "$file"
+  export POSTGRES_PASSWORD REDIS_PASSWORD
+
+  # Databases from before there were any all had the same one. This is without a server, and only once.
+  if [[ -d "$1/pgdata/18" && ! -f "$1/pgdata/has-own-password" ]]; then
+    docker run --rm --interactive ${CONTAINER_USER:+"--user=$CONTAINER_USER"} \
+      --volume="$PWD/$1/pgdata:/var/lib/postgresql" "postgres:$POSTGRES_VERSION" \
+      postgres --single -D /var/lib/postgresql/18/docker octopon \
+      >/dev/null <<<"ALTER ROLE octopon PASSWORD '$POSTGRES_PASSWORD'"
+  fi
+  touch "$1/pgdata/has-own-password"
 }
 
 # Not if it was stopped already, and somebody else has started it since.
@@ -124,7 +158,12 @@ stop_instance() {
     if [[ -n "$name" ]]; then pm2 --silent delete "$name"; fi
   done < <(instance_processes "$1")
   # They stop with their processes, unless one of those was killed.
-  docker rm --force "octopon-$1-postgres" "octopon-$1-redis" >/dev/null 2>&1 || true
+  docker rm --force "octopon-$1-postgres" "octopon-$1-redis" "octopon-$1-outside" >/dev/null 2>&1 || true
+  # Agents go on without the rest, and another worker takes over from them the next time.
+  while IFS= read -r name; do
+    if [[ -n "$name" ]]; then docker rm --force "$name" >/dev/null 2>&1 || true; fi
+  done < <(docker ps --all --format '{{.Names}}' 2>/dev/null | grep -E "^octopon-$1-run-[0-9]+-[0-9]+$")
+  docker volume rm "octopon-$1-sockets" >/dev/null 2>&1 || true
 }
 
 # Only the data. The logs and addresses of the last run stay.
@@ -167,7 +206,7 @@ wait_for_postgres() {
     pg_isready --host=127.0.0.1 --username=octopon --dbname=octopon
 }
 
-# Where the database is, by its port. Only this machine can reach it, so the password is no secret.
+# Where the database is, by its port.
 postgres_url() {
-  echo "postgresql://octopon:secret@127.0.0.1:$1/octopon"
+  echo "postgresql://octopon:$POSTGRES_PASSWORD@127.0.0.1:$1/octopon"
 }

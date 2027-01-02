@@ -25,6 +25,8 @@ not real, and notifications. One of yours does so only if you start it with
 
 - There is a folder for each part of ThoughtForge that people open, such as `webui`, and in it a file
   for each thing they do there.
+- `worker` is for the containers that agents work in. Those take an image, so `mise run test:int` leaves them
+  out, and `mise run test:worker` has only them.
 - `page.goto("/")` opens the web UI of the instance: `conftest.py` says where that is.
 - `helpers.py` has the steps that several tests take, such as signing up.
 - A test looks for what a person would, such as a heading or a button by its name, and never for a

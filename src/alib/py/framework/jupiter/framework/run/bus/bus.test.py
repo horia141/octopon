@@ -146,6 +146,11 @@ async def test_runs_do_not_hear_each_other(bus: RunBus) -> None:
     assert await bus.told_worker(other, None, AT_ONCE) == []
 
 
+async def test_each_run_lets_in_somebody_else(bus: RunBus) -> None:
+    """So a worker is never taken for that of another run."""
+    assert (await bus.let_in(RUN)).user != (await bus.let_in(EntityId("11"))).user
+
+
 async def test_nothing_is_left_of_one_that_is_removed(bus: RunBus) -> None:
     """Removing it again is fine."""
     await bus.publish(RUN, [event(1, 1)])

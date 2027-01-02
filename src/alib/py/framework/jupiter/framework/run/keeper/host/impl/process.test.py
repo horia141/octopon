@@ -9,10 +9,12 @@ from pathlib import Path
 
 import pytest
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.run.bus.access import RunBusAccess
 from jupiter.framework.run.keeper.host.impl import process
 from jupiter.framework.run.keeper.host.impl.process import ProcessRunHost
 
 RUN = EntityId("7")
+ACCESS = RunBusAccess("run-7", "hush")
 
 
 async def until(such: Callable[[], bool]) -> None:
@@ -43,7 +45,7 @@ async def test_a_worker_knows_what_it_is_for_and_nothing_else(
     )
 
     with caplog.at_level(logging.INFO):
-        await workers.start(RUN, 3)
+        await workers.start(RUN, 3, ACCESS)
         async with asyncio.timeout(10):
             while await workers.is_there(RUN, 3):
                 await asyncio.sleep(0.01)
@@ -57,7 +59,7 @@ async def test_a_worker_knows_what_it_is_for_and_nothing_else(
 async def test_a_worker_can_be_stopped() -> None:
     """One that is gone already stays so, and there is none of a later number."""
     workers = host("import time; time.sleep(60)")
-    await workers.start(RUN, 1)
+    await workers.start(RUN, 1, ACCESS)
     assert await workers.is_there(RUN, 1)
     assert not await workers.is_there(RUN, 2)
 
@@ -80,7 +82,7 @@ async def test_a_worker_that_does_not_want_to_stop_is_killed(
         "time.sleep(60)\n",
         READY=str(ready),
     )
-    await workers.start(RUN, 1)
+    await workers.start(RUN, 1, ACCESS)
     await until(ready.exists)
 
     await workers.stop(RUN, 1)
@@ -98,7 +100,7 @@ async def test_they_all_stop_with_this_program(tmp_path: Path) -> None:
         OUT=str(tmp_path),
     )
     for ref_id in ("1", "2"):
-        await workers.start(EntityId(ref_id), 1)
+        await workers.start(EntityId(ref_id), 1, ACCESS)
     pid_files = [tmp_path / "1", tmp_path / "2"]
     await until(lambda: all(it.exists() and it.read_text() for it in pid_files))
 

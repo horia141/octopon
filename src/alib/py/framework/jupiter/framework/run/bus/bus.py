@@ -7,6 +7,7 @@ from typing import TypeVar
 
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.realm.realm import RealmCodecRegistry
+from jupiter.framework.run.bus.access import RunBusAccess
 from jupiter.framework.run.message.event import RunEvent
 from jupiter.framework.run.message.event_id import RunEventId
 from jupiter.framework.run.message.input import RunInput
@@ -75,8 +76,16 @@ class RunBus(abc.ABC):
         """Throw away what happened up to an event, which somebody has saved."""
 
     @abc.abstractmethod
+    async def let_in(self, run_ref_id: EntityId) -> RunBusAccess:
+        """Let the next worker of a run in, and the one before it out.
+
+        With that it hears what the run is told, and says what happens in it. It can do
+        nothing else.
+        """
+
+    @abc.abstractmethod
     async def remove(self, run_ref_id: EntityId) -> None:
-        """Throw away all there is of a run."""
+        """Throw away all there is of a run. Its worker is not let in any more."""
 
     def _to_text(self, message: CompositeValue) -> str:
         """A message, in the form that is carried."""

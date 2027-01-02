@@ -13,18 +13,9 @@ from itests.helpers import (
     open_members,
     sign_up_and_go_on,
     sign_up_with_invite,
+    start_quick_edit,
     wait_for_hydration,
 )
-
-
-def _start(page: Page, wish: str) -> None:
-    """Start a quick edit in the app that is open."""
-    page.get_by_role("link", name=re.compile("^Quick edits")).click()
-    page.wait_for_url("**/quick-edits")
-    page.locator("#leaf-panel").get_by_role("link", name="New").click()
-    page.get_by_label("What should change?").fill(wish)
-    page.get_by_role("button", name="Start").click()
-    expect(page).to_have_url(re.compile(r"/quick-edits/\d+$"))
 
 
 def _say(page: Page, field: str, text: str) -> None:
@@ -42,7 +33,7 @@ def test_a_member_has_an_app_changed_and_accepts_that(page: Page) -> None:
     create_organisation(page)
     create_app(page, "Groceries")
     app = page.url
-    _start(page, "Write the total, slowly")
+    start_quick_edit(page, "Write the total, slowly")
     quick_edit = page.url
 
     # As it happens, without loading the page again.
@@ -93,7 +84,7 @@ def test_all_members_see_the_same_one(
     sign_up_with_invite(member, link, "Zoe")
 
     page.goto(app)
-    _start(page, "Ask me a question")
+    start_quick_edit(page, "Ask me a question")
     _expect_status(page, "Has a question")
     member.goto(app)
     member.get_by_role("link", name=re.compile("^Quick edits Has a")).click()

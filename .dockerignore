@@ -1,0 +1,18 @@
+# Only what an image needs, so that a key never gets into one.
+*
+!pyproject.toml
+!uv.lock
+!itests/pyproject.toml
+!src
+**/node_modules
+**/__pycache__
+**/.react-router
+**/Config.project.secret
+**/*.test.*
+src/core/**/*.ts
+src/core/**/*.tsx
+src/desktop
+src/landing
+src/mobile
+src/shell
+src/webui
