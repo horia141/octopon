@@ -21,10 +21,13 @@ Two sections under each other. Either can be opened beside the other, as section
 
 - What a member said has their name. What the agent says has none, and is the plain text of the page.
 - What the agent does is one line each, such as "Read `README.md`" or "Ran `mise run test`". The line opens
-  to show more. Many in a row fold into one line that says how many.
+  to show all of it. Many in a row fold into one line that says how many.
 - Above the field at the end is what the agent is working through, as a list with what is done, if it made
   one.
 - It follows the end as more comes, unless somebody scrolled up. Then a button leads back to the end.
+- What was said while it works says "Not read yet" until the agent took it up. If it is stopped
+  before that, it says "Not read", and the agent never gets it.
+- What it was saying when it was stopped stays, and says that it was cut off.
 - A question has its choices as buttons, and a field to say something else.
 
 ### What changed
@@ -36,7 +39,8 @@ Two sections under each other. Either can be opened beside the other, as section
 
 | It says | The field at the end | The actions |
 | --- | --- | --- |
-| Waiting to start, Working | Not there | Stop |
+| Waiting to start | Not there | Stop |
+| Working | "Say something while it works" | Stop |
 | Has a question | For the answer | Stop |
 | Ready | "What else should change?" | Accept, Discard |
 | Paused | "How should it go on?" | Accept and Discard. At the limit also Go on, which says how much more that can cost |
