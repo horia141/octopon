@@ -18,8 +18,11 @@ them (`WITH_GOOGLE_APPLE`).
 """
 
 import functools
+import shutil
+import tempfile
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from pathlib import Path
 from typing import Any, Final, TypeVar, cast
 
 import octopon.core
@@ -64,6 +67,7 @@ from jupiter.framework.use_case import (
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
 from octopon.core.apps.name import AppName
+from octopon.core.apps.sub.source.impl.git import GitAppSource
 from octopon.core.apps.use_case.archive import ArchiveAppArgs, ArchiveAppUseCase
 from octopon.core.apps.use_case.create import CreateAppArgs, CreateAppUseCase
 from octopon.core.backend_blend import (
@@ -294,6 +298,7 @@ class World:
         notification_sender = RecordingNotificationSender()
         google = FakeGoogleOauthClient()
         apple = FakeAppleOauthClient()
+        sources = tempfile.mkdtemp(prefix="octopon-sources-")
         try:
             async with storage_engine.get_unit_of_work() as uow:
                 users = await uow.get_for(User).find_all()
@@ -305,6 +310,7 @@ class World:
                     database_check=database_check or PostgresDatabaseCheck(connection),
                     email_sender=email_sender,
                     notification_sender=notification_sender,
+                    app_source=GitAppSource(Path(sources), author="ThoughtForge"),
                     google_oauth_client=google,
                     apple_oauth_client=apple,
                 ),
@@ -329,6 +335,7 @@ class World:
             )
         finally:
             await connection.dispose()
+            shutil.rmtree(sources)
 
     @property
     def user_ref_id(self) -> EntityId:

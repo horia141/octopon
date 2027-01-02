@@ -57,6 +57,7 @@ from octopon.core.app import (
     AppShell,
     AppVersion,
 )
+from octopon.core.apps.sub.source.app_source import AppSource
 from octopon.core.backend_blend import (
     OctoponAuthProvider,
     OctoponEmailVerificationStrategy,
@@ -90,6 +91,8 @@ class OctoponPorts(DomainPorts):
     database_check: DatabaseCheck
     email_sender: EmailSender
     notification_sender: NotificationSender
+    # Not there in a program that has nothing to do with the source of apps.
+    app_source: AppSource | None = None
     # Not there in a program where nobody signs in.
     google_oauth_client: GoogleOauthClient | None = None
     apple_oauth_client: AppleOauthClient | None = None

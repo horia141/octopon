@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 #MISE description="Delete an instance, with its data and logs"
-#MISE confirm={message="This deletes the instance, and everything in its Postgres and Redis. Go on?", default="no"}
+#MISE confirm={message="This deletes the instance, and everything in its Postgres and Redis, and the source of its apps. Go on?", default="no"}
 #USAGE arg "<instance>" help="Which instance"
 #USAGE complete "instance" run="ls .build-cache/run"
 
