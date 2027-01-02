@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import type {
   Env,
   Instance,
+  OctoponAgentBackend,
   OctoponAuthProvider,
   OctoponNotificationsBackend,
   Universe,
@@ -19,6 +20,7 @@ export interface GlobalPropertiesServer {
   version: string;
   authProvider: OctoponAuthProvider;
   notificationsBackend: OctoponNotificationsBackend;
+  agentBackend: OctoponAgentBackend;
   /** Where Apple sends people back to, and Google too unless the web UI is a local one. */
   hostedGlobalWebUiUrl: string;
 }
@@ -37,6 +39,7 @@ function loadGlobalPropertiesOnServer(): GlobalPropertiesServer {
     authProvider: process.env.AUTH_PROVIDER as OctoponAuthProvider,
     notificationsBackend: process.env
       .NOTIFICATIONS as OctoponNotificationsBackend,
+    agentBackend: process.env.AGENT as OctoponAgentBackend,
     hostedGlobalWebUiUrl: process.env.HOSTED_GLOBAL_WEBUI_URL as string,
   };
 }

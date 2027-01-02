@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 from typing import Final
+from uuid import uuid4
 
 from jupiter.framework.run.agent.agent import (
     Agent,
@@ -143,7 +144,7 @@ class _PretendConversation(AgentConversation):
         if "question" in text:
             answer = await self._ask(
                 AgentQuestion(
-                    question_id=f"question-{self._step_count}",
+                    question_id=f"question-{uuid4()}",
                     text="Which color should it be?",
                     choices=["Red", "Blue"],
                 )
@@ -173,6 +174,8 @@ class _PretendConversation(AgentConversation):
             self._heard.put_nowait(AgentWriting(word if at == 0 else f" {word}"))
             await asyncio.sleep(self._pause_seconds / 5)
         self._heard.put_nowait(AgentSaid(text))
+        # So that what it does next, such as asking something, does not overtake it.
+        await asyncio.sleep(self._pause_seconds / 5)
 
     async def _use_tool(self, about: str, to_write: str) -> None:
         self._step_count += 1

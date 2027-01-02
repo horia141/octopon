@@ -1,4 +1,9 @@
-import { Box, Typography } from "@mui/material";
+import { Box, Chip, Typography } from "@mui/material";
+import {
+  isQuickEditOver,
+  quickEditStatusName,
+} from "@octopon/core/builder/sub/quick_edit/status";
+import { GLOBAL_PROPERTIES } from "@octopon/core/config-server";
 import { noErrorNoData } from "@octopon/core/infra/action-result";
 import { getLoggedInApiClient } from "@octopon/core/infra/api-clients.server";
 import { ConfirmDialog } from "@octopon/core/infra/component/confirm-dialog";
@@ -30,14 +35,19 @@ import {
   appFolder,
   appHistory,
   appPath,
+  appQuickEdits,
   organisationHome,
 } from "@octopon/core/infra/routes";
 import { standardShouldRevalidate } from "@octopon/core/infra/section-filters";
 import type { StrataHandle } from "@octopon/core/infra/strata/strata-handle";
 import type { StrataLabelInput } from "@octopon/core/infra/strata/strata-label";
 import { TopLevelInfoContext } from "@octopon/core/infra/top-level-context";
-import { AppStatus, OrganisationRole } from "@octopon/webapi-client";
-import type { LoadAppResult } from "@octopon/webapi-client";
+import {
+  AppStatus,
+  OctoponAgentBackend,
+  OrganisationRole,
+} from "@octopon/webapi-client";
+import type { LoadAppResult, QuickEditSummary } from "@octopon/webapi-client";
 import { useContext, useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import {
@@ -90,10 +100,21 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       }),
       apiClient.useCase.findAppTemplates({}),
     ]);
+    const hasAgent =
+      GLOBAL_PROPERTIES.agentBackend !== OctoponAgentBackend.NOOP;
+    const { quick_edits: quickEdits } = hasAgent
+      ? await apiClient.useCase.findQuickEdits({
+          organisation_ref_id: organisationId,
+          app_ref_id: appId,
+        })
+      : { quick_edits: [] as QuickEditSummary[] };
     const template = templates.find((it) => it.name === app.template);
     return {
       organisationId,
       app,
+      hasAgent,
+      openQuickEdit:
+        quickEdits.find(({ status }) => !isQuickEditOver(status)) ?? null,
       // What people know it by.
       templateTitle: template?.title ?? app.template,
     };
@@ -153,7 +174,8 @@ export const shouldRevalidate = standardShouldRevalidate;
 
 /** An app, which every member can change, and the places in it. */
 export default function App() {
-  const { organisationId, app, templateTitle } = useLoaderData<typeof loader>();
+  const { organisationId, app, hasAgent, openQuickEdit, templateTitle } =
+    useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const submit = useSubmit();
@@ -277,6 +299,24 @@ export default function App() {
 
       {isReady && (
         <div>
+          {hasAgent ? (
+            <EntityCard entityId="app-quick-edits">
+              <EntityLink to={appQuickEdits(organisationId, app.ref_id)}>
+                Quick edits
+                {openQuickEdit !== null && (
+                  <Chip
+                    size="small"
+                    label={quickEditStatusName(openQuickEdit.status)}
+                    sx={{ marginLeft: "auto" }}
+                  />
+                )}
+              </EntityLink>
+            </EntityCard>
+          ) : (
+            <Typography sx={{ px: "12px", pb: 1 }}>
+              There is no agent here to change this app with.
+            </Typography>
+          )}
           <EntityCard entityId="app-files">
             <EntityLink to={appFolder(organisationId, app.ref_id, "")}>
               Files

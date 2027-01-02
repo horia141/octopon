@@ -6,6 +6,7 @@ import {
   appFolder,
   appHistory,
   appPath,
+  appQuickEdits,
   devicePath,
   extractFileFromPath,
   extractFolderFromPath,
@@ -118,6 +119,9 @@ describe("the addresses in an app", () => {
     expect(appFile("12", "7", "src/a.py")).toBe(`${files}/file/src/a.py`);
     expect(appHistory("12", "7")).toBe(`${appPath("12", "7")}/history`);
     expect(appHistory("12", "7", "a1")).toBe(`${appHistory("12", "7")}/a1`);
+    const quickEdits = `${appPath("12", "7")}/quick-edits`;
+    expect(appQuickEdits("12", "7")).toBe(quickEdits);
+    expect(appQuickEdits("12", "7", "5")).toBe(`${quickEdits}/5`);
   });
 
   it.each([

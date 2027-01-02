@@ -31,6 +31,28 @@ export default [
               "routes/app/organisations/$organisationId/apps/$appId.tsx",
               [
                 route(
+                  "quick-edits",
+                  "routes/app/organisations/$organisationId/apps/$appId/quick-edits.tsx",
+                  [
+                    route(
+                      "new",
+                      "routes/app/organisations/$organisationId/apps/$appId/quick-edits/new.tsx",
+                    ),
+                    route(
+                      ":quickEditId",
+                      "routes/app/organisations/$organisationId/apps/$appId/quick-edits/$quickEditId.tsx",
+                    ),
+                    route(
+                      ":quickEditId/follow",
+                      "routes/app/organisations/$organisationId/apps/$appId/quick-edits/$quickEditId/follow.ts",
+                    ),
+                    route(
+                      ":quickEditId/outputs/:eventId",
+                      "routes/app/organisations/$organisationId/apps/$appId/quick-edits/$quickEditId/outputs/$eventId.ts",
+                    ),
+                  ],
+                ),
+                route(
                   "files",
                   "routes/app/organisations/$organisationId/apps/$appId/files.tsx",
                   [

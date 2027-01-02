@@ -1,5 +1,6 @@
 import {
   Env,
+  OctoponAgentBackend,
   OctoponAuthProvider,
   OctoponNotificationsBackend,
 } from "@octopon/webapi-client";
@@ -22,6 +23,7 @@ describe("serverToClientGlobalProperties", () => {
     const server = {
       ...known,
       hostedGlobalWebUiUrl: "https://app.example.com",
+      agentBackend: OctoponAgentBackend.PRETEND,
     };
 
     expect(serverToClientGlobalProperties(server)).toEqual(known);

@@ -260,7 +260,11 @@ class SampleRunWorld:
         return sorted(commands, key=lambda command: command.number)
 
     async def tell(
-        self, run_ref_id: EntityId, kind: RunCommandKind, text: str = ""
+        self,
+        run_ref_id: EntityId,
+        kind: RunCommandKind,
+        text: str = "",
+        question_id: str | None = None,
     ) -> RunCommand:
         """Tell a run something, as the server does."""
         tell_run = TellRunService(self.ports)
@@ -272,7 +276,7 @@ class SampleRunWorld:
                 user_ref_id=EntityId("8"),
                 kind=kind,
                 text=text,
-                question_id="question-0" if kind == RunCommandKind.ANSWER else None,
+                question_id=question_id,
             )
         await tell_run.send(run_ref_id)
         return command

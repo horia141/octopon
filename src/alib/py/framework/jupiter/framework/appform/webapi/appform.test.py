@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from jupiter.framework.appform.webapi.appform import (
     WebApiAppForm,
     _build_composite_field,
+    _build_composite_schema,
 )
 from jupiter.framework.appform.webapi.exception import (
     WebApiError,
@@ -26,6 +27,7 @@ from jupiter.framework.errors import InputValidationError
 from jupiter.framework.mutation_inovcation.invocation_record import (
     MutationInvocationResult,
 )
+from jupiter.framework.run.news import RunNews
 from jupiter.framework.storage.repository import EntityNotFoundError
 from jupiter.framework.telemetry.log_context import current_log_context
 from jupiter.framework.testing import sample_app
@@ -524,6 +526,9 @@ def test_the_openapi_has_a_schema_for_every_kind_of_thing(client: TestClient) ->
         "title": "Library RefId",
         "type": "string",
     }
+    # What happened to an entity is not for people. Others can have a field of that name.
+    assert "events" not in schemas["Shelf"]["properties"]
+    assert _build_composite_schema(RunNews)["required"] == ["events"]
     assert "ErrorResponse" in schemas
     assert "GreetGuestArgs" in schemas
 
@@ -677,6 +682,7 @@ def test_something_can_be_followed(web_api: SampleWebApi, client: TestClient) ->
     assert response.status_code == 200
     assert response.headers["Content-Type"].startswith("text/event-stream")
     assert response.text.split("\n\n") == [
+        "retry: 500",
         'data: {"count": 0}',
         'id: 1\ndata: {"count": 1}',
         'id: 2\ndata: {"count": 2}',

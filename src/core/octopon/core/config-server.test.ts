@@ -26,6 +26,7 @@ describe("the config of a site", () => {
     vi.stubEnv("VERSION", "1.2.3");
     vi.stubEnv("AUTH_PROVIDER", "local");
     vi.stubEnv("NOTIFICATIONS", "push");
+    vi.stubEnv("AGENT", "pretend");
     vi.stubEnv("HOSTED_GLOBAL_WEBUI_URL", "https://app.example.com");
   });
 
@@ -50,6 +51,7 @@ describe("the config of a site", () => {
       version: "1.2.3",
       authProvider: "local",
       notificationsBackend: "push",
+      agentBackend: "pretend",
       hostedGlobalWebUiUrl: "https://app.example.com",
     });
   });
