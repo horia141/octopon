@@ -44,7 +44,10 @@ def test_ours_can_be_read() -> None:
 
     assert [(str(it.name), it.title) for it in templates.all] == [
         ("python-cli", "Command line program"),
+        ("docs-site", "Docs site"),
         ("empty", "Empty"),
+        ("presentation-site", "Presentation site"),
+        ("single-page-app", "Single page app"),
     ]
     assert all(it.purpose and it.contents for it in templates.all)
     for template in templates.all:
@@ -85,7 +88,7 @@ def test_the_names_are_filled_in(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "app_name", ['Ada\'s "Big" App 🚀', "a\\", "{{slug}}", "\ttab\x07", "# no: 'yes'"]
+    "app_name", ['Ada\'s "Big" App 🚀', "a\\", "{{slug}}", "bell\x07", "# no: 'yes'"]
 )
 def test_a_name_is_only_a_name_in_every_language(tmp_path: Path, app_name: str) -> None:
     """Whatever is in it."""
@@ -120,6 +123,37 @@ def test_a_name_is_only_a_name_in_a_text(tmp_path: Path) -> None:
     assert _files(tmp_path, "<b>*[x](y)*`\\")["README.md"] == (
         b"# \\<b\\>\\*\\[x\\](y)\\*\\`\\\\"
     )
+
+
+@pytest.mark.parametrize(
+    ("app_name", "written"),
+    [
+        ("C #", "C \\#"),
+        ("C# & F#", "C# & F#"),
+        ("# 1", "\\# 1"),
+        ("__init__ _a", "\\_\\_init\\_\\_ \\_a"),
+        ("A &amp; B & C; &#35;", "A \\&amp; B & C; \\&#35;"),
+        ("https://a.com", "https\\://a.com"),
+        ("www.a.com: me@a.com @ 5", "www\\.a.com: me\\@a.com @ 5"),
+    ],
+)
+def test_only_what_would_mean_something_is_changed(
+    tmp_path: Path, app_name: str, written: str
+) -> None:
+    """A name with a mark in it stays easy to read."""
+    _template(tmp_path, {"README.md": "{{name}}"})
+
+    assert _files(tmp_path, app_name)["README.md"].decode() == written
+
+
+def test_a_name_is_one_line(tmp_path: Path) -> None:
+    """More than one space shows as one everywhere, and a line can end something."""
+    _template(tmp_path, {"README.md": "# {{name}}", "a.json": '"{{name}}"'})
+
+    assert _files(tmp_path, " Two  spaces\n# and a line") == {
+        "README.md": b"# Two spaces \\# and a line",
+        "a.json": b'"Two spaces # and a line"',
+    }
 
 
 @pytest.mark.parametrize(

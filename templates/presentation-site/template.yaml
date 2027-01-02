@@ -1,0 +1,7 @@
+---
+name: presentation-site
+title: Presentation site
+purpose: Visitors who read about a product, company or event
+contents: One page with a title and a line of text, in React. With linters, types and tests
+version: 0.3.0
+checksum: 79e5e7524c07baec97c6644cec3310a2a3d23c20a3cbe807ae64f6fb94f8154e

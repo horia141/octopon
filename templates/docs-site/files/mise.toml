@@ -1,0 +1,14 @@
+# The tools, each at a fixed version, and where the tasks are.
+[tools]
+python = "3.13.18"
+uv = "0.11.32"
+
+[env]
+# uv makes `.venv` with the Python from above, and what it installs is on the path of every task.
+UV_PYTHON_PREFERENCE = "only-system"
+_.path = [".venv/bin"]
+# Material's notice about MkDocs 2.0, which this site isn't on (it is pinned below 2).
+NO_MKDOCS_2_WARNING = "true"
+
+[task_config]
+includes = ["tasks", "root.mise.toml"]

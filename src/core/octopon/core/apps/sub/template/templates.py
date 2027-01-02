@@ -19,6 +19,18 @@ from octopon.core.apps.sub.template.version import AppTemplateVersion
 _LOCK_FILES: Final[tuple[str, ...]] = ("uv.lock", "pnpm-lock.yaml")
 # What macOS and Python leave behind in a folder.
 _LEFT_BEHIND: Final[tuple[str, ...]] = (".DS_Store", "__pycache__")
+# What means something in Markdown. Most names have none of it, and are easy to read there.
+_MARKDOWN: Final[re.Pattern[str]] = re.compile(
+    r"[\\`*\[\]<>]"
+    # A heading, and the end of one.
+    r"|(?<!\S)#"
+    # Emphasis, but not what is within a word, as in `my_app`.
+    r"|(?<![^\W_])_+|_+(?![^\W_])"
+    # The name of a character, as in `&amp;`.
+    r"|&(?=#?\w+;)"
+    # Addresses, which would become links.
+    r"|:(?=//)|(?<=\bwww)\.|(?<=\w)@(?=\w)"
+)
 
 
 class AppTemplates:
@@ -132,8 +144,10 @@ class AppTemplates:
     @staticmethod
     def _written_in(path: SourcePath, app_name: AppName) -> str:
         """A name so that it is only a name in a file, whatever is in it."""
+        # Spaces in a row show as one, and a line that ends could be the end of more.
+        name = " ".join(app_name.the_name.split())
         if path.name.endswith(".md"):
-            return re.sub(r"[\\`*\[\]<>]", r"\\\g<0>", app_name.the_name)
+            return _MARKDOWN.sub(lambda it: re.sub(".", r"\\\g<0>", it[0]), name)
         # Everywhere else it is between double quotes, and every language that we have
         # templates for reads what JSON has there.
-        return json.dumps(app_name.the_name, ensure_ascii=False)[1:-1]
+        return json.dumps(name, ensure_ascii=False)[1:-1]

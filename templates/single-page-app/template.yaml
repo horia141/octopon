@@ -1,0 +1,7 @@
+---
+name: single-page-app
+title: Single page app
+purpose: People who come to do something, in the browser
+contents: One empty screen in light or dark, in React with Material UI. With linters, types and tests
+version: 0.3.0
+checksum: 42eaa0a2fd8356fd45f51f1f667bfb437b702221238e4730ede7957eecb26d26

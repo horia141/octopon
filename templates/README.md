@@ -24,7 +24,7 @@ here.
 | `{{package}}` | `ada_s_big_app` | For a Python package |
 
 The last two also go in the names of files and folders. Code is better off without the name, as a
-formatter may want to write it in another way.
+formatter may want to write it in another way. It can read it from a JSON file, as the sites do.
 
 ## Changing one
 
@@ -34,5 +34,5 @@ formatter may want to write it in another way.
 - Tools have fixed versions, and packages a lock file.
 - To change or update the packages of one, make an app from it and work there:
   1. `mise exec -- python tasks/_resources/test/make_apps.py <folder> <template> --name Placeholder` makes one.
-  2. Change its packages there, say with `uv lock --upgrade`.
-  3. Copy the lock file back, and put `{{slug}}` where it says `placeholder`.
+  2. Change its packages there, say with `uv lock --upgrade`, or `pnpm update`.
+  3. Copy the lock file back, and put `{{slug}}` where `uv.lock` says `placeholder`.

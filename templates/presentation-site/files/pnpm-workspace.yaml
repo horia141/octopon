@@ -1,0 +1,5 @@
+---
+# There is one package, at the root. This is for the settings of pnpm, which also looks no further
+# up for others once it has found this file.
+packages:
+  - "."

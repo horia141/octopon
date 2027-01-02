@@ -1,0 +1,13 @@
+# The tools, each at a fixed version, and where the tasks are.
+[tools]
+node = "22.24.0"
+# From pnpm's own releases: the registry that mise's "pnpm" comes from does not know the
+# archives it has been published as since version 11.
+"github:pnpm/pnpm" = "11.0.9"
+
+[env]
+# What pnpm installs is on the path of every task.
+_.path = ["node_modules/.bin"]
+
+[task_config]
+includes = ["tasks", "root.mise.toml"]
