@@ -11,6 +11,7 @@ from unittest.mock import Mock
 
 import pytest
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.run.agent.impl.pretend import PretendAgent
 from jupiter.framework.run.agent.question import AgentQuestion
 from jupiter.framework.run.agent.said import AgentSaid
 from jupiter.framework.run.agent.writing import AgentWriting
@@ -55,6 +56,9 @@ QUICK: Final[RunKeeperPace] = RunKeeperPace(
     before_retry=0.01,
 )
 START, SAY, ANSWER, STOP = RunCommandKind
+# What is told to do something slowly takes about a second, or is not done before it is stopped.
+SLOW: Final[PretendAgent] = PretendAgent(pause_seconds=0.05)
+AT_WORK: Final[PretendAgent] = PretendAgent(pause_seconds=600)
 
 
 @pytest.fixture()
@@ -200,6 +204,7 @@ async def test_a_question_can_be_answered(
 
 async def test_a_run_can_be_stopped(world: SampleRunWorld, host: SampleRunHost) -> None:
     """While the agent works."""
+    host.agent = AT_WORK
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)
@@ -219,6 +224,7 @@ async def test_whoever_follows_can_go_from_one_server_to_the_other(
     async with run_bus(kind) as bus:
         world = SampleRunWorld.on(sample_world, bus, tmp_path)
         host = SampleRunHost(bus, tmp_path)
+        host.agent = SLOW
         servers = [
             FollowRunService(world.ports, run_codecs(), lasts_seconds, 0.02)
             for lasts_seconds in (0.03, 0.05)
@@ -249,6 +255,7 @@ async def test_another_one_goes_on_if_the_first_one_stops(
     world: SampleRunWorld, host: SampleRunHost
 ) -> None:
     """The worker does not notice, and nothing is lost or saved twice."""
+    host.agent = SLOW
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)
@@ -283,6 +290,7 @@ async def test_there_are_only_so_many_at_work_at_once(
     slow_to_leave = SampleRunHost(
         world.bus, host.folder, replace(QUICK_WORKER, idle=60)
     )
+    slow_to_leave.agent = AT_WORK
     first, second = [await world.start_review("slowly") for _ in range(2)]
     async with keeping(world, slow_to_leave, most_at_work=1):
         await until_it_is(world, first, RunStatus.WORKING)
@@ -299,9 +307,12 @@ async def test_a_worker_that_is_gone_is_replaced(
     world: SampleRunWorld, host: SampleRunHost
 ) -> None:
     """The next one does it again."""
+    quick = host.agent
+    host.agent = AT_WORK
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)
+        host.agent = quick
         await host.stop_all()
         run = await until_it_is(world, run_ref_id, RunStatus.IDLE)
 
@@ -372,6 +383,7 @@ async def test_runs_wait_for_the_next_one_if_their_workers_stop_with_this_one(
 ) -> None:
     """That is nothing that went wrong with them, however often it happens."""
     workers = HostOfThisProgram(world.bus, tmp_path)
+    workers.agent = AT_WORK
     run_ref_id = await world.start_review("slowly")
     for epoch in range(1, 4):
         async with keeping(world, workers):
@@ -385,6 +397,7 @@ async def test_the_worker_of_a_run_that_is_over_is_stopped(
     world: SampleRunWorld, host: SampleRunHost
 ) -> None:
     """Nobody needs what it does."""
+    host.agent = AT_WORK
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)
@@ -482,6 +495,7 @@ async def test_it_lets_go_of_a_run_that_somebody_else_has(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """It could not say in time that it is still there."""
+    host.agent = SLOW
     async with keeping(world, host):
         run_ref_id = await world.start_review("slowly")
         await until_it_is(world, run_ref_id, RunStatus.WORKING)
