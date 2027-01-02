@@ -7,6 +7,9 @@ from jupiter.framework.update_action import UpdateAction
 from octopon.core.apps.description import AppDescription
 from octopon.core.apps.name import AppName
 from octopon.core.apps.root import App
+from octopon.core.apps.status import AppStatus
+from octopon.core.apps.sub.template.name import AppTemplateName
+from octopon.core.apps.sub.template.version import AppTemplateVersion
 from octopon.core.archival_reason import OctoponArchivalReason
 from octopon.core.testing.config import make_domain_context
 
@@ -15,8 +18,26 @@ _CTX = make_domain_context()
 
 def _app() -> App:
     return App.new_app(
-        _CTX, EntityId("12"), AppName("Groceries"), AppDescription("What to buy")
+        _CTX,
+        EntityId("12"),
+        AppName("Groceries"),
+        AppDescription("What to buy"),
+        AppTemplateName("empty"),
+        AppTemplateVersion("1.0.0"),
     )
+
+
+def test_an_app_is_ready_once_it_has_its_source() -> None:
+    """Which is its own, and can be made from a later version than it was to be."""
+    app = _app()
+    assert app.status == AppStatus.CREATING
+    assert app.source_key != _app().source_key
+
+    ready = app.start_from(_CTX, AppTemplateVersion("1.1.0")).mark_ready(_CTX)
+
+    assert ready.status == AppStatus.READY
+    assert ready.template_version == AppTemplateVersion("1.1.0")
+    assert ready.source_key == app.source_key
 
 
 def test_only_what_should_change_does() -> None:

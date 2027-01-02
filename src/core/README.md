@@ -18,6 +18,9 @@ ThoughtForge itself: its use cases, entities and what they are kept in. It is bu
   says nothing of git or of folders on a disk. Its tests use real repositories, in a folder of their own.
 - `octopon/core/apps/sub/template` reads the [templates](../../templates/README.md) and fills in the name of an
   app.
+- An app is saved before its source is made, as `octopon/core/apps/service/finish.py` does. So whatever
+  goes wrong can be tried again, by somebody or by the job that finishes apps. The source of an app
+  that is deleted goes after it, and what stays behind is deleted once a day.
 - `octopon/core/testing` has what the tests are built on. A test of a use case runs it in a `World`,
   which has a real database of its own, a user and a clock that stands still. A test of a component
   shows it with `renderWithProviders`, and one of a page with `renderRoute`. Its loader and action

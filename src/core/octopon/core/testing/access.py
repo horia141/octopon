@@ -16,9 +16,15 @@ from jupiter.framework.update_action import UpdateAction
 from jupiter.framework.use_case import UseCase
 from jupiter.framework.use_case_io import UseCaseArgsBase
 from octopon.core.apps.name import AppName
+from octopon.core.apps.sub.template.name import AppTemplateName
+from octopon.core.apps.sub.template.use_case.find import (
+    FindAppTemplatesArgs,
+    FindAppTemplatesUseCase,
+)
 from octopon.core.apps.use_case.archive import ArchiveAppArgs, ArchiveAppUseCase
 from octopon.core.apps.use_case.create import CreateAppArgs, CreateAppUseCase
 from octopon.core.apps.use_case.find import FindAppsArgs, FindAppsUseCase
+from octopon.core.apps.use_case.finish import FinishAppArgs, FinishAppUseCase
 from octopon.core.apps.use_case.load import LoadAppArgs, LoadAppUseCase
 from octopon.core.apps.use_case.remove import RemoveAppArgs, RemoveAppUseCase
 from octopon.core.apps.use_case.restore import RestoreAppArgs, RestoreAppUseCase
@@ -613,6 +619,16 @@ ACCESS: Final[
             organisation_ref_id=scene.organisation,
             name=AppName("Another"),
             description=None,
+            template=AppTemplateName("empty"),
+        ),
+    ),
+    FindAppTemplatesUseCase: Access(
+        A_USER, lambda _who, _scene: FindAppTemplatesArgs()
+    ),
+    FinishAppUseCase: Access(
+        A_MEMBER,
+        lambda _who, scene: FinishAppArgs(
+            organisation_ref_id=scene.organisation, ref_id=scene.app
         ),
     ),
     FindAppsUseCase: Access(

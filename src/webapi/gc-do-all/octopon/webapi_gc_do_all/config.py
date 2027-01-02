@@ -30,6 +30,8 @@ class OctoponWebApiProperties(ServiceProperties):
     postgres_db_url: str
     alembic_ini_path: Path
     alembic_migrations_path: Path
+    # The folder with the repositories of the apps.
+    app_sources_path: Path
 
 
 def build_web_api_properties() -> OctoponWebApiProperties:
@@ -47,6 +49,7 @@ def build_web_api_properties() -> OctoponWebApiProperties:
     )
     alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
     alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
+    app_sources_path = Path(cast(str, os.getenv("APP_SOURCES_PATH")))
 
     if not alembic_ini_path.is_absolute():
         alembic_ini_path = find_up_the_dir_tree(Path(__file__).parent, alembic_ini_path)
@@ -54,12 +57,16 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         alembic_migrations_path = find_up_the_dir_tree(
             Path(__file__).parent, alembic_migrations_path
         )
+    # It is made by who needs it first, so it may not be there yet.
+    if not app_sources_path.is_absolute():
+        app_sources_path = (service_config_path.parent / app_sources_path).resolve()
 
     return OctoponWebApiProperties(
         execution_mode=execution_mode,
         postgres_db_url=postgres_db_url,
         alembic_ini_path=alembic_ini_path,
         alembic_migrations_path=alembic_migrations_path,
+        app_sources_path=app_sources_path,
     )
 
 

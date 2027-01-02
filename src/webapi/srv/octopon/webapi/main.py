@@ -31,6 +31,7 @@ from jupiter.framework.storage.postgres.storage_engine import (
 from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import PerRequestTimeProvider
 from octopon.core.apps.sub.source.impl.git import GitAppSource
+from octopon.core.apps.sub.template.templates import AppTemplates
 from octopon.core.backend_blend import (
     OctoponNotificationsBackend,
     OctoponWebApiEmailSender,
@@ -177,6 +178,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
     app_source = GitAppSource(
         service_properties.app_sources_path, author=global_properties.public_name
     )
+    app_templates = AppTemplates(service_properties.templates_path)
 
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
@@ -184,6 +186,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
         email_sender=email_sender,
         notification_sender=notification_sender,
         app_source=app_source,
+        app_templates=app_templates,
         google_oauth_client=google_oauth_client,
         apple_oauth_client=apple_oauth_client,
     )
@@ -257,6 +260,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
                 f"{', '.join(it.value for it in notification_sender.channels) or 'none'}"
             )
             rich_print(f"  App Source: {app_source.__class__.__name__}")
+            rich_print(f"  App Templates: {app_templates.__class__.__name__}")
             rich_print(
                 f"  Google OAuth Client: {google_oauth_client.__class__.__name__}"
             )

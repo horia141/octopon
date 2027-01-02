@@ -13,6 +13,8 @@ of its own, such as `/health-check`. Outside of production and staging it descri
   `mise run generate-client-code`.
 - The source of each app is a git repository in the folder `APP_SOURCES_PATH`, which the server makes. It
   needs `git` 2.32 or later, and does not start without. Back the folder up together with the database.
+  What an app is made from is in `TEMPLATES_PATH`, which are our [templates](../../../templates/README.md).
+  The program that [finishes apps](../finish-apps-do-all/README.md) makes the source where that failed.
 - With `EMAIL_VERIFICATION_STRATEGY=verify`, whoever signs up has to enter a code that is sent to
   their address. `WEBAPI_EMAIL_SENDER=resend` sends it through [Resend](https://resend.com), which
   needs a real `RESEND_API_KEY`, and a `RESEND_FROM_EMAIL` of a domain that is verified there. With

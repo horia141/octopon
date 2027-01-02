@@ -58,6 +58,7 @@ from octopon.core.app import (
     AppVersion,
 )
 from octopon.core.apps.sub.source.app_source import AppSource
+from octopon.core.apps.sub.template.templates import AppTemplates
 from octopon.core.backend_blend import (
     OctoponAuthProvider,
     OctoponEmailVerificationStrategy,
@@ -93,9 +94,23 @@ class OctoponPorts(DomainPorts):
     notification_sender: NotificationSender
     # Not there in a program that has nothing to do with the source of apps.
     app_source: AppSource | None = None
+    # Not there in a program that makes no apps.
+    app_templates: AppTemplates | None = None
     # Not there in a program where nobody signs in.
     google_oauth_client: GoogleOauthClient | None = None
     apple_oauth_client: AppleOauthClient | None = None
+
+    def need_app_source(self) -> AppSource:
+        """What keeps the source of apps."""
+        if self.app_source is None:
+            raise Exception("This program does not get to the source of apps")
+        return self.app_source
+
+    def need_app_templates(self) -> AppTemplates:
+        """What apps are made from."""
+        if self.app_templates is None:
+            raise Exception("This program does not make apps")
+        return self.app_templates
 
     def google_oauth_client_if_on(
         self, global_properties: "OctoponGlobalProperties"

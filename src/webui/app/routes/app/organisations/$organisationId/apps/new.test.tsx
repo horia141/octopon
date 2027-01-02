@@ -1,10 +1,11 @@
+import { SOME_TEMPLATES } from "@octopon/core/apps/sub/template/testing/template";
 import {
   makeApiError,
   validationErrorBody,
 } from "@octopon/core/testing/api-error";
 import { apiClient } from "@octopon/core/testing/fake-api-client";
 import { renderRoute } from "@octopon/core/testing/render";
-import { actionArgs } from "@octopon/core/testing/route-args";
+import { actionArgs, loaderArgs } from "@octopon/core/testing/route-args";
 import {
   itExplainsLoadErrors,
   locationOf,
@@ -23,6 +24,26 @@ vi.mock(
 
 const PATH = "/app/organisations/12/apps/new";
 
+describe("the templates to create an app from", () => {
+  it("are all that there are", async () => {
+    apiClient.useCase.findAppTemplates.mockResolvedValue({
+      templates: SOME_TEMPLATES,
+    });
+
+    expect(
+      await page.loader(loaderArgs(PATH, { organisationId: "12" })),
+    ).toEqual({ templates: SOME_TEMPLATES });
+  });
+
+  it("fail with what the server says", async () => {
+    apiClient.useCase.findAppTemplates.mockRejectedValue(makeApiError(500));
+
+    await expect(
+      page.loader(loaderArgs(PATH, { organisationId: "12" })),
+    ).rejects.toMatchObject({ status: 500 });
+  });
+});
+
 describe("creating an app", () => {
   it.each([
     ["What to buy", "What to buy"],
@@ -35,7 +56,7 @@ describe("creating an app", () => {
     const result = await page.action(
       actionArgs(
         PATH,
-        { name: "Groceries", description: typed },
+        { name: "Groceries", description: typed, template: "empty" },
         { organisationId: "12" },
       ),
     );
@@ -44,6 +65,7 @@ describe("creating an app", () => {
       organisation_ref_id: "12",
       name: "Groceries",
       description,
+      template: "empty",
     });
     expect(locationOf(result)).toBe("/app/organisations/12/apps/3");
   });
@@ -57,7 +79,7 @@ describe("creating an app", () => {
       await page.action(
         actionArgs(
           PATH,
-          { name: "", description: "" },
+          { name: "", description: "", template: "empty" },
           { organisationId: "12" },
         ),
       ),
@@ -66,6 +88,21 @@ describe("creating an app", () => {
       fieldErrors: { "/name": "It has no name" },
     });
   });
+
+  it("needs something to start from", async () => {
+    expect(
+      await page.action(
+        actionArgs(
+          PATH,
+          { name: "Groceries", description: "" },
+          { organisationId: "12" },
+        ),
+      ),
+    ).toMatchObject({
+      fieldErrors: { "/template": "Pick what the app starts from" },
+    });
+    expect(apiClient.useCase.createApp).not.toHaveBeenCalled();
+  });
 });
 
 describe("creating an app, shown", () => {
@@ -73,6 +110,7 @@ describe("creating an app, shown", () => {
     const posts = recordPosts();
     const { user } = renderRoute(page, {
       path: PATH,
+      loaderData: { templates: SOME_TEMPLATES },
       action: posts.action,
       wrapper: signedInPage(),
     });
@@ -82,11 +120,32 @@ describe("creating an app, shown", () => {
       screen.getByLabelText("Description (optional)"),
       "What to buy",
     );
+    await user.click(screen.getByRole("radio", { name: "Empty" }));
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     await expect
       .poll(() => posts.last())
-      .toMatchObject({ name: "Groceries", description: "What to buy" });
+      .toMatchObject({
+        name: "Groceries",
+        description: "What to buy",
+        template: "empty",
+      });
+  });
+
+  it("says so while it is made, and is not pressed again", async () => {
+    const { user } = renderRoute(page, {
+      path: PATH,
+      loaderData: { templates: SOME_TEMPLATES },
+      // Which takes longer than this test.
+      action: () => new Promise(() => undefined),
+      wrapper: signedInPage(),
+    });
+
+    await user.click(await screen.findByRole("button", { name: "Create" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Creating…" }),
+    ).toBeDisabled();
   });
 
   itExplainsLoadErrors(page, {

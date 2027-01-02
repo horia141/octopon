@@ -102,6 +102,8 @@ class OctoponWebApiProperties(ServiceProperties):
     alembic_migrations_path: Path
     # The folder with the repositories of the apps.
     app_sources_path: Path
+    # The folder with what they are made from.
+    templates_path: Path
     auth_token_secret: str
     email_sender_backend: OctoponWebApiEmailSender
     resend_api_key: str
@@ -145,6 +147,7 @@ def build_web_api_properties(
     alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
     alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
     app_sources_path = Path(cast(str, os.getenv("APP_SOURCES_PATH")))
+    templates_path = Path(cast(str, os.getenv("TEMPLATES_PATH")))
     auth_token_secret = cast(str, os.getenv("AUTH_TOKEN_SECRET"))
     email_sender_backend = OctoponWebApiEmailSender(
         cast(str, os.getenv("WEBAPI_EMAIL_SENDER"))
@@ -218,6 +221,8 @@ def build_web_api_properties(
         alembic_migrations_path = find_up_the_dir_tree(
             Path(__file__).parent, alembic_migrations_path
         )
+    if not templates_path.is_absolute():
+        templates_path = find_up_the_dir_tree(Path(__file__).parent, templates_path)
 
     # It is made by the server, so it may not be there yet.
     if not app_sources_path.is_absolute():
@@ -230,6 +235,7 @@ def build_web_api_properties(
         alembic_ini_path=alembic_ini_path,
         alembic_migrations_path=alembic_migrations_path,
         app_sources_path=app_sources_path,
+        templates_path=templates_path,
         auth_token_secret=auth_token_secret,
         email_sender_backend=email_sender_backend,
         resend_api_key=resend_api_key,

@@ -66,8 +66,11 @@ from jupiter.framework.use_case import (
     UseCase,
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
+from jupiter.framework.utils.find_up_the_dir_tree import find_up_the_dir_tree
 from octopon.core.apps.name import AppName
 from octopon.core.apps.sub.source.impl.git import GitAppSource
+from octopon.core.apps.sub.template.name import AppTemplateName
+from octopon.core.apps.sub.template.templates import AppTemplates
 from octopon.core.apps.use_case.archive import ArchiveAppArgs, ArchiveAppUseCase
 from octopon.core.apps.use_case.create import CreateAppArgs, CreateAppUseCase
 from octopon.core.backend_blend import (
@@ -171,6 +174,12 @@ def realm_codec_registry() -> RealmCodecRegistry:
 def concept_registry() -> ConceptRegistry:
     """The concepts of the core, which every world has the same of too."""
     return ModuleExplorerConceptRegistry.build_from_module_root(octopon.core)
+
+
+@functools.cache
+def app_templates() -> AppTemplates:
+    """The templates that we have. They do not change either."""
+    return AppTemplates(find_up_the_dir_tree(Path(__file__).parent, "templates"))
 
 
 async def _migrate(url: str) -> None:
@@ -311,6 +320,7 @@ class World:
                     email_sender=email_sender,
                     notification_sender=notification_sender,
                     app_source=GitAppSource(Path(sources), author="ThoughtForge"),
+                    app_templates=app_templates(),
                     google_oauth_client=google,
                     apple_oauth_client=apple,
                 ),
@@ -486,6 +496,7 @@ class World:
                 organisation_ref_id=organisation_ref_id,
                 name=AppName(name),
                 description=None,
+                template=AppTemplateName("empty"),
             ),
         )
         app_ref_id = result.new_app.ref_id

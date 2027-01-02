@@ -9,6 +9,7 @@ const BIN = path.resolve(__dirname, "../../../node_modules/.bin");
 
 // Only this machine can reach it, so the password is no secret.
 const POSTGRES_DB_URL = `postgresql://octopon:secret@127.0.0.1:${env.POSTGRES_PORT}/octopon`;
+const APP_SOURCES_PATH = `${env.RUN_FOLDER}/appsources`;
 
 // Where a process writes what it says. The first has all of it, and is for us. The screen of pm2
 // reads the other two when it opens, or it would not have what was said before that.
@@ -142,7 +143,13 @@ module.exports = {
       folder: "src/webapi/gc-do-all",
       main: "octopon.webapi_gc_do_all.main",
       schedule: "0 3 * * *",
-      variables: { POSTGRES_DB_URL },
+      variables: { POSTGRES_DB_URL, APP_SOURCES_PATH },
+    }),
+    job("finish-apps", {
+      folder: "src/webapi/finish-apps-do-all",
+      main: "octopon.webapi_finish_apps_do_all.main",
+      schedule: "0 * * * *",
+      variables: { POSTGRES_DB_URL, APP_SOURCES_PATH },
     }),
     program("webapi", {
       folder: "src/webapi/srv",
@@ -156,7 +163,7 @@ module.exports = {
         NOTIFICATIONS: env.NOTIFICATIONS,
         HOSTED_GLOBAL_WEBUI_URL: env.HOSTED_GLOBAL_WEBUI_URL,
         POSTGRES_DB_URL,
-        APP_SOURCES_PATH: `${env.RUN_FOLDER}/appsources`,
+        APP_SOURCES_PATH,
       },
     }),
     container("postgres", {

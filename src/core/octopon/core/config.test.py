@@ -211,6 +211,19 @@ def test_the_global_properties_are_what_the_config_says(code: Path) -> None:
     )
 
 
+async def test_only_a_program_that_is_made_to_gets_to_the_source_of_apps(
+    world: World,
+) -> None:
+    """And to what they are made from."""
+    assert world.ports.need_app_source() is world.ports.app_source
+    assert world.ports.need_app_templates() is world.ports.app_templates
+    without = dataclasses.replace(world.ports, app_source=None, app_templates=None)
+    with pytest.raises(Exception, match="does not get to the source of apps"):
+        without.need_app_source()
+    with pytest.raises(Exception, match="does not make apps"):
+        without.need_app_templates()
+
+
 async def test_only_an_instance_that_has_google_asks_it(world: World) -> None:
     """And only a program that is made to."""
     assert (

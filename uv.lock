@@ -16,6 +16,7 @@ members = [
     "octopon-itests",
     "octopon-webapi",
     "octopon-webapi-clear-abandoned-users-do-all",
+    "octopon-webapi-finish-apps-do-all",
     "octopon-webapi-gc-do-all",
     "octopon-webapi-sync-apple-user-data-do-all",
     "octopon-webapi-sync-google-user-data-do-all",
@@ -1303,6 +1304,23 @@ requires-dist = [
 name = "octopon-webapi-clear-abandoned-users-do-all"
 version = "0.1.0"
 source = { editable = "src/webapi/clear-abandoned-users-do-all" }
+dependencies = [
+    { name = "jupiter-framework" },
+    { name = "octopon-core" },
+    { name = "rich" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "jupiter-framework", editable = "src/alib/py/framework" },
+    { name = "octopon-core", editable = "src/core" },
+    { name = "rich", specifier = ">=15.0.0,<16" },
+]
+
+[[package]]
+name = "octopon-webapi-finish-apps-do-all"
+version = "0.1.0"
+source = { editable = "src/webapi/finish-apps-do-all" }
 dependencies = [
     { name = "jupiter-framework" },
     { name = "octopon-core" },

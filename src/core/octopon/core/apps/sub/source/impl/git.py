@@ -101,6 +101,10 @@ class GitAppSource(AppSource):
                     raise
         await self._remove_unfinished(key)
 
+    async def exists(self, key: AppSourceKey) -> bool:
+        """Whether there is a repository. One that is not finished has another name."""
+        return self._repository(key).exists()
+
     async def remove(self, key: AppSourceKey) -> None:
         """Delete the repository of an app."""
         await self._remove_unfinished(key)

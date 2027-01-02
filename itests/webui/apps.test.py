@@ -17,14 +17,30 @@ from itests.helpers import (
 
 
 def _create_app(page: Page, name: str) -> None:
-    """Without a mouse: `n` for something new, and `a` for an app."""
+    """Without a mouse: `n` for something new, and `a` for an app.
+
+    It starts from the first of the templates. None is picked, so nothing happens without.
+    """
     page.keyboard.press("n")
     page.keyboard.press("a")
     expect(page.get_by_label("Name", exact=True)).to_be_focused()
     page.keyboard.type(name)
     page.keyboard.press("Enter")
+    template = page.get_by_role("radio", name="Command line program")
+    expect(page.get_by_text("Pick what the app starts from")).to_be_visible()
+    # The form takes nothing until the page is done with the answer.
+    expect(template).to_be_enabled()
+    page.keyboard.press("Tab")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Space")
+    expect(template).to_be_checked()
+    page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"/apps/\d+$"))
     expect(page.get_by_role("textbox", name="Name")).to_have_value(name)
+    expect(page.get_by_label("Made from")).to_have_value(
+        re.compile("^Command line program, version")
+    )
+    expect(page.get_by_text("not ready")).to_be_hidden()
 
 
 def _in_the_list(page: Page, name: str) -> None:
