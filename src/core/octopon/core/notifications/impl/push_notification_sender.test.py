@@ -19,7 +19,11 @@ from octopon.core.notifications.push_address import PushAddress
 from octopon.core.notifications.push_answer import PushAnswer
 from octopon.core.notifications.push_channel import PushChannel
 from octopon.core.notifications.testing.builders import a_notification, an_address
-from octopon.core.notifications.testing.keys import AN_APPLE_KEY, a_firebase_account
+from octopon.core.notifications.testing.keys import (
+    AN_APPLE_KEY,
+    a_firebase_account,
+    pem_of,
+)
 
 _KEY = WebPushKey.generate()
 _AN_IPHONE = PushAddress(PushChannel.APPLE, "0a" * 32)
@@ -84,3 +88,71 @@ async def test_a_channel_with_no_keys_is_not_offered(
     assert await sender.send(address, a_notification()) == PushAnswer.TRY_AGAIN
     assert f"no keys to send to {address.channel.value}" in caplog.text
     assert address.target not in caplog.text
+
+
+_NONE = {
+    "web_push_private_key": "FAKEFAKE",
+    "apple_team_id": "FAKEFAKE",
+    "apple_push_key_id": "FAKEFAKE",
+    "apple_push_private_key": "FAKEFAKE",
+    "firebase_service_account": "FAKEFAKE",
+}
+_APPLE = {
+    "apple_team_id": "TEAM",
+    "apple_push_key_id": "KEY",
+    "apple_push_private_key": pem_of(AN_APPLE_KEY),
+}
+
+
+def _with_keys(**keys: str) -> PushNotificationSender:
+    return PushNotificationSender.with_keys(
+        FixedTimeProvider(),
+        web_push_contact_url="https://example.com",
+        apple_app_id="com.example.mobile",
+        is_apple_sandbox=True,
+        **{**_NONE, **keys},
+    )
+
+
+@pytest.mark.parametrize(
+    ("keys", "channel"),
+    [
+        (
+            {"web_push_private_key": f" {_KEY.private_key_base64url} "},
+            PushChannel.WEB_PUSH,
+        ),
+        (_APPLE, PushChannel.APPLE),
+        (
+            {"firebase_service_account": json.dumps(a_firebase_account())},
+            PushChannel.FIREBASE,
+        ),
+    ],
+)
+def test_it_has_the_channels_that_there_are_keys_of(
+    keys: dict[str, str], channel: PushChannel
+) -> None:
+    """Such as only that of Android."""
+    assert _with_keys(**keys).channels == [channel]
+
+
+@pytest.mark.parametrize("fake", [" ", "FAKEFAKE"])
+def test_it_needs_a_real_key(fake: str) -> None:
+    """Browsers are reached with it from then on, so it is not one that is in git."""
+    with pytest.raises(Exception, match="A real WEB_PUSH_PRIVATE_KEY, "):
+        _with_keys(web_push_private_key=fake)
+
+
+def test_the_team_of_apple_alone_is_no_key() -> None:
+    """It is there for signing in, too."""
+    with pytest.raises(Exception, match="A real WEB_PUSH_PRIVATE_KEY, "):
+        _with_keys(apple_team_id="TEAM")
+
+
+@pytest.mark.parametrize("missing", list(_APPLE))
+def test_half_of_what_apple_wants_is_a_mistake(missing: str) -> None:
+    """Rather than a channel that is quietly not there, even next to another."""
+    with pytest.raises(Exception, match="go together"):
+        _with_keys(
+            web_push_private_key=_KEY.private_key_base64url,
+            **{**_APPLE, missing: "FAKEFAKE"},
+        )

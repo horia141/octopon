@@ -16,6 +16,7 @@ from jupiter.framework.mutation_inovcation.invocation_record import (
 from jupiter.framework.mutation_inovcation.recorder import MutationInvocationRecorder
 from jupiter.framework.realm.realm import RealmCodecRegistry
 from jupiter.framework.run.agent_use_case import AnyAgentUseCase
+from jupiter.framework.run.bus.bus import RunBusError
 from jupiter.framework.run.command import RunCommand
 from jupiter.framework.run.command_kind import RunCommandKind
 from jupiter.framework.run.command_status import RunCommandStatus
@@ -38,6 +39,13 @@ _CAN_GO_ON: Final[tuple[RunStatus, ...]] = (
     RunStatus.STOPPED,
     RunStatus.FAILED,
     RunStatus.ASKING,
+)
+# What nothing more happens in until somebody says something, and nobody asked for.
+_WAITS_FOR_PEOPLE: Final[tuple[RunStatus, ...]] = (
+    RunStatus.ASKING,
+    RunStatus.IDLE,
+    RunStatus.AT_LIMIT,
+    RunStatus.FAILED,
 )
 
 
@@ -89,6 +97,7 @@ class RecordRunService:
         segments = await self._save_files(run_ref_id, events)
         async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
             run = await uow.get(RunRepository).load_locked(run_ref_id)
+            was = run.status
             last = await uow.get(RunSegmentRepository).find_last(run_ref_id)
             if last is not None and events[0].event_id <= last:
                 raise Exception(f"Somebody else saved this of run {run_ref_id} already")
@@ -110,6 +119,7 @@ class RecordRunService:
             run = await self._save(uow, ctx, run, before, commands)
         for what in ended:
             await self._log_end(ctx, run, problem or what.outcome.problem)
+        await self._notify(ctx, was, run)
         return run
 
     async def lose_worker(
@@ -123,6 +133,7 @@ class RecordRunService:
         """Say that the worker of a run is not there any more, and did not say so itself."""
         async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
             run = await uow.get(RunRepository).load_locked(run_ref_id)
+            was = run.status
             before = await uow.get_for(RunCommand).find_all(run_ref_id)
             commands = {command.number: command for command in before}
             # Whoever told it to stop got what they wanted.
@@ -138,7 +149,9 @@ class RecordRunService:
                         commands[command.number] = command.became(
                             ctx, RunCommandStatus.DROPPED
                         )
-            return await self._save(uow, ctx, run, before, commands)
+            run = await self._save(uow, ctx, run, before, commands)
+        await self._notify(ctx, was, run)
+        return run
 
     async def _save(
         self,
@@ -190,6 +203,39 @@ class RecordRunService:
         except Exception:
             # It is done all the same.
             LOGGER.exception("Error writing invocation record")
+
+    async def _notify(self, ctx: DomainContext, was: RunStatus, run: Run) -> None:
+        """Tell whoever said something last that it is their turn, if they do not see it."""
+        if run.status == was or run.status not in _WAITS_FOR_PEOPLE or not run.brief:
+            return
+        try:
+            async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
+                commands = await uow.get_for(RunCommand).find_all(run.ref_id)
+            last = max(
+                (it for it in commands if it.kind != RunCommandKind.STOP),
+                key=lambda command: command.number,
+            )
+            if last.user_ref_id in await self._find_followers(run.ref_id):
+                return
+            use_case = self._use_cases[run.use_case]
+            await use_case.notify(
+                self._ports,
+                ctx,
+                run.brief.unpack(self._codecs, use_case.brief_type()),
+                run.status,
+                last.user_ref_id,
+            )
+        except Exception:
+            # They see it once they look.
+            LOGGER.exception("Could not tell anybody about run %s", run.ref_id)
+
+    async def _find_followers(self, run_ref_id: EntityId) -> set[EntityId]:
+        """Who sees what happens in a run, as far as anybody knows."""
+        try:
+            return await self._ports.need_run_bus().find_followers(run_ref_id)
+        except RunBusError:
+            LOGGER.warning("Could not find out who follows run %s", run_ref_id)
+            return set()
 
     async def _apply_results(
         self, ctx: DomainContext, run_ref_id: EntityId, events: Sequence[RunEvent]

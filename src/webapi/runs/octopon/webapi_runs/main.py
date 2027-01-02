@@ -34,14 +34,20 @@ from jupiter.framework.telemetry.local.local import LocalTelemetry
 from jupiter.framework.time_provider import TimeProvider
 from octopon.core.app import AppComponent
 from octopon.core.apps.sub.source.impl.git import GitAppSource
+from octopon.core.backend_blend import OctoponNotificationsBackend
 from octopon.core.config import (
     OctoponComponentProperties,
     OctoponGlobalProperties,
     OctoponPorts,
     build_global_properties,
 )
+from octopon.core.env import Env
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
 from octopon.core.notifications.impl.noop import NoOpNotificationSender
+from octopon.core.notifications.impl.push_notification_sender import (
+    PushNotificationSender,
+)
+from octopon.core.notifications.notification_sender import NotificationSender
 from octopon.core.users.sub.email_verification.impl.noop import NoOpEmailSender
 from octopon.webapi_runs.config import (
     OctoponAgentHost,
@@ -113,9 +119,27 @@ async def main() -> None:
 
     database_check = PostgresDatabaseCheck(postgres_connection)
 
-    # Nobody is told of it yet.
+    time_provider = TimeProvider()
+
+    # Nobody gets an email about what an agent does.
     email_sender = NoOpEmailSender(env=global_properties.env)
-    notification_sender = NoOpNotificationSender()
+
+    notification_sender: NotificationSender
+    if global_properties.notifications_backend == OctoponNotificationsBackend.PUSH:
+        notification_sender = PushNotificationSender.with_keys(
+            time_provider,
+            web_push_private_key=service_properties.web_push_private_key,
+            web_push_contact_url=service_properties.web_push_contact_url,
+            apple_team_id=service_properties.apple_team_id,
+            apple_push_key_id=service_properties.apple_push_key_id,
+            apple_push_private_key=service_properties.apple_push_private_key,
+            apple_app_id=service_properties.apple_app_id,
+            # Where the apps are that somebody starts from Xcode.
+            is_apple_sandbox=global_properties.env == Env.LOCAL,
+            firebase_service_account=service_properties.firebase_service_account,
+        )
+    else:
+        notification_sender = NoOpNotificationSender()
 
     app_source = GitAppSource(
         service_properties.app_sources_path, author=global_properties.public_name
@@ -146,7 +170,7 @@ async def main() -> None:
             ports, realm_codec_registry, agent_use_cases, invocation_recorder
         ),
         run_host,
-        TimeProvider(),
+        time_provider,
         OctoponComponentProperties.for_cron(
             AppComponent("Runs"), global_properties.version
         ),
@@ -176,6 +200,10 @@ async def main() -> None:
     rich_print(f"  Database Check: {database_check.__class__.__name__}")
     rich_print(f"  Email Sender: {email_sender.__class__.__name__}")
     rich_print(f"  Notification Sender: {notification_sender.__class__.__name__}")
+    rich_print(
+        "  Notification Channels: "
+        f"{', '.join(it.value for it in notification_sender.channels) or 'none'}"
+    )
     rich_print(f"  App Source: {app_source.__class__.__name__}")
     rich_print(f"  Run Bus: {run_bus.__class__.__name__}")
     rich_print(f"  Object Store: {object_store.__class__.__name__}")

@@ -16,6 +16,8 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         *("POSTGRES_DB_URL", "REDIS_URL", "RUNS_PATH", "MOST_RUNS_AT_ONCE"),
         *("AGENT_HOST", "AGENT_REDIS_URL", "AGENT_IMAGE", "AGENT_SOCKETS_VOLUME"),
         *("AGENT_MODEL", "ANTHROPIC_API_KEY"),
+        *("WEB_PUSH_PRIVATE_KEY", "APPLE_TEAM_ID", "FIREBASE_SERVICE_ACCOUNT"),
+        *("APPLE_PUSH_KEY_ID", "APPLE_PUSH_PRIVATE_KEY"),
         *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH", "APP_SOURCES_PATH"),
     ):
         os.environ.pop(name, None)
@@ -95,3 +97,21 @@ def test_claude_does_not_work_anywhere(host: str, key: str, problem: str) -> Non
 
     with pytest.raises(Exception, match=problem):
         build_web_api_properties().worker_environment(OctoponAgentBackend.CLAUDE)
+
+
+def test_it_has_the_keys_that_notifications_are_sent_with(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """They are those of the server, and what sends them finds out which are real."""
+    monkeypatch.setenv("HOSTED_GLOBAL_WEBUI_URL", "https://app.example.com")
+    monkeypatch.setenv("BUNDLE_ID", "com.example.mobile")
+    monkeypatch.setenv("APPLE_TEAM_ID", "TEAM")
+    monkeypatch.setenv("APPLE_PUSH_KEY_ID", "KEY")
+    properties = build_web_api_properties()
+    assert properties.web_push_private_key == "FAKEFAKE"
+    assert properties.web_push_contact_url == "https://app.example.com"
+    assert properties.apple_team_id == "TEAM"
+    assert properties.apple_push_key_id == "KEY"
+    assert properties.apple_push_private_key == "FAKEFAKE"
+    assert properties.apple_app_id == "com.example.mobile"
+    assert properties.firebase_service_account == "FAKEFAKE"

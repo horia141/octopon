@@ -174,7 +174,9 @@ module.exports = {
       main: "octopon.webapi_runs.main.run",
       code: ["../../agent-worker", "../../core", "../../alib/py/framework"],
       variables: {
+        NOTIFICATIONS: env.NOTIFICATIONS,
         AGENT: env.AGENT,
+        HOSTED_GLOBAL_WEBUI_URL: env.HOSTED_GLOBAL_WEBUI_URL,
         POSTGRES_DB_URL,
         REDIS_URL,
         APP_SOURCES_PATH,

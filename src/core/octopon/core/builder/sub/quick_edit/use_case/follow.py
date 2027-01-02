@@ -66,7 +66,7 @@ class FollowQuickEditUseCase(
             quick_edit = await self._load_in_organisation(uow, QuickEdit, args.ref_id)
         follow_run = FollowRunService(self._ports, self._realm_codec_registry)
         async with aclosing(
-            follow_run.follow(quick_edit.run_ref_id, args.after)
+            follow_run.follow(quick_edit.run_ref_id, args.after, context.user.ref_id)
         ) as all_news:
             async for news in all_news:
                 summary = messages = None

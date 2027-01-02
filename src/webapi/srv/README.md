@@ -60,3 +60,5 @@ of its own, such as `/health-check`. Outside of production and staging it descri
     to the sandbox, which is what knows an app that is started from Xcode, and others to production.
   - Our app on Android takes `FIREBASE_SERVICE_ACCOUNT`. In the settings of a project in Firebase, make a
     key for a service account, and put the file on one line, in single quotes.
+  - [What looks after runs](../runs/README.md) sends those about quick edits, and this only tests. So it
+    needs the same keys, in a `Config.project.secret` of its own.

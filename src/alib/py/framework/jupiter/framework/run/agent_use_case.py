@@ -17,6 +17,7 @@ from jupiter.framework.run.payload import RunPayload
 from jupiter.framework.run.ports import RunPorts
 from jupiter.framework.run.run import Run
 from jupiter.framework.run.service.tell import TellRunService
+from jupiter.framework.run.status import RunStatus
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.use_case import (
     LoggedInMutationContext,
@@ -77,8 +78,8 @@ class AgentUseCase(
 
     Executing it only starts a run, and a worker does the rest. So its parts run in different
     places. The server executes it, which is `prepare`. The others are static, as the
-    programs that they run in do not execute it: `equip` and `apply` are where the runs are
-    looked after, and the rest next to the agent, without any of the ports.
+    programs that they run in do not execute it: `equip`, `apply` and `notify` are where
+    the runs are looked after, and the rest next to the agent, without any of the ports.
     """
 
     async def _perform_mutation(
@@ -184,6 +185,20 @@ class AgentUseCase(
         """Take over what came out, in a transaction of its own.
 
         The same can come twice, and then the second time must change nothing.
+        """
+
+    @staticmethod
+    async def notify(
+        ports: _PortsT,
+        ctx: DomainContext,
+        brief: _BriefT,
+        status: RunStatus,
+        user_ref_id: EntityId,
+    ) -> None:
+        """Tell a user that the agent is done, asks something, or cannot go on.
+
+        It is the one who said something last, and only if they do not follow the run at the
+        moment. This is outside of any transaction, and nobody tries again if it fails.
         """
 
 

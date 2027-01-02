@@ -37,6 +37,14 @@ class OctoponWebApiProperties(ServiceProperties):
     # What Claude needs, if that is the agent.
     agent_model: str
     anthropic_api_key: str
+    # What sends notifications, as in the server.
+    web_push_private_key: str
+    web_push_contact_url: str
+    apple_team_id: str
+    apple_push_key_id: str
+    apple_push_private_key: str
+    apple_app_id: str
+    firebase_service_account: str
     alembic_ini_path: Path
     alembic_migrations_path: Path
     # The folder with the sources of apps.
@@ -83,6 +91,13 @@ def build_web_api_properties() -> OctoponWebApiProperties:
     agent_sockets_volume = cast(str, os.getenv("AGENT_SOCKETS_VOLUME"))
     agent_model = cast(str, os.getenv("AGENT_MODEL"))
     anthropic_api_key = cast(str, os.getenv("ANTHROPIC_API_KEY"))
+    web_push_private_key = cast(str, os.getenv("WEB_PUSH_PRIVATE_KEY"))
+    web_push_contact_url = cast(str, os.getenv("HOSTED_GLOBAL_WEBUI_URL"))
+    apple_team_id = cast(str, os.getenv("APPLE_TEAM_ID"))
+    apple_push_key_id = cast(str, os.getenv("APPLE_PUSH_KEY_ID"))
+    apple_push_private_key = cast(str, os.getenv("APPLE_PUSH_PRIVATE_KEY"))
+    apple_app_id = cast(str, os.getenv("BUNDLE_ID"))
+    firebase_service_account = cast(str, os.getenv("FIREBASE_SERVICE_ACCOUNT"))
     alembic_ini_path = Path(cast(str, os.getenv("ALEMBIC_INI_PATH")))
     alembic_migrations_path = Path(cast(str, os.getenv("ALEMBIC_MIGRATIONS_PATH")))
     app_sources_path = Path(cast(str, os.getenv("APP_SOURCES_PATH")))
@@ -110,6 +125,13 @@ def build_web_api_properties() -> OctoponWebApiProperties:
         agent_sockets_volume=agent_sockets_volume,
         agent_model=agent_model,
         anthropic_api_key=anthropic_api_key,
+        web_push_private_key=web_push_private_key,
+        web_push_contact_url=web_push_contact_url,
+        apple_team_id=apple_team_id,
+        apple_push_key_id=apple_push_key_id,
+        apple_push_private_key=apple_push_private_key,
+        apple_app_id=apple_app_id,
+        firebase_service_account=firebase_service_account,
         alembic_ini_path=alembic_ini_path,
         alembic_migrations_path=alembic_migrations_path,
         app_sources_path=app_sources_path,

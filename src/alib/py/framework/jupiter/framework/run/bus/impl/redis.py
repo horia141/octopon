@@ -2,6 +2,7 @@
 
 import math
 import secrets
+import time
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from typing import Final, cast
@@ -119,6 +120,37 @@ class RedisRunBus(RunBus):
                 approximate=False,
             )
 
+    async def note_follower(
+        self, run_ref_id: EntityId, user_ref_id: EntityId, name: str, seconds: float
+    ) -> None:
+        """Say that a user follows a run, for so long."""
+        key, now = _follower_key(run_ref_id), time.time()
+        async with _reaching_redis():
+            async with self._redis.pipeline() as pipeline:
+                pipeline.zremrangebyscore(key, "-inf", now)
+                pipeline.zadd(key, {f"{user_ref_id}/{name}": now + seconds})
+                # The others last no longer than that either.
+                pipeline.expire(key, math.ceil(seconds))
+                await pipeline.execute()
+
+    async def forget_follower(
+        self, run_ref_id: EntityId, user_ref_id: EntityId, name: str
+    ) -> None:
+        """Say that a user does not follow a run any more."""
+        async with _reaching_redis():
+            await self._redis.zrem(_follower_key(run_ref_id), f"{user_ref_id}/{name}")
+
+    async def find_followers(self, run_ref_id: EntityId) -> set[EntityId]:
+        """The users who follow a run at the moment."""
+        async with _reaching_redis():
+            followers = cast(
+                list[bytes],
+                await self._redis.zrangebyscore(
+                    _follower_key(run_ref_id), time.time(), "+inf"
+                ),
+            )
+        return {EntityId(it.decode().split("/")[0]) for it in followers}
+
     async def let_in(self, run_ref_id: EntityId) -> RunBusAccess:
         """Let the next worker of a run in, and the one before it out."""
         access = RunBusAccess(_user(run_ref_id), secrets.token_urlsafe(32))
@@ -140,7 +172,7 @@ class RedisRunBus(RunBus):
                 await self._let_in(run_ref_id, f"#{password_hash}")
 
     async def remove(self, run_ref_id: EntityId) -> None:
-        """Throw away all there is of a run."""
+        """Throw away all that was said in a run."""
         self._password_hashes.pop(_user(run_ref_id), None)
         async with _reaching_redis():
             await self._redis.acl_deluser(_user(run_ref_id))
@@ -203,3 +235,8 @@ def _input_key(run_ref_id: EntityId) -> str:
 
 def _event_key(run_ref_id: EntityId) -> str:
     return f"run:{run_ref_id}:out"
+
+
+def _follower_key(run_ref_id: EntityId) -> str:
+    """Nothing that its worker can reach."""
+    return f"run:{run_ref_id}:followers"

@@ -132,7 +132,11 @@ async def until_it_is(
 async def saved_events(world: SampleRunWorld, run_ref_id: EntityId) -> list[RunEvent]:
     """All that is saved of what happened."""
     service = FollowRunService(world.ports, run_codecs(), lasts_seconds=0)
-    return [e async for news in service.follow(run_ref_id, None) for e in news.events]
+    return [
+        e
+        async for news in service.follow(run_ref_id, None, EntityId("7"))
+        for e in news.events
+    ]
 
 
 def texts(events: list[RunEvent]) -> list[str]:
@@ -237,7 +241,9 @@ async def test_whoever_follows_can_go_from_one_server_to_the_other(
         async with keeping(world, host):
             run_ref_id = await world.start_review("slowly")
             while not turns(heard):
-                async for news in servers[visits % 2].follow(run_ref_id, after):
+                async for news in servers[visits % 2].follow(
+                    run_ref_id, after, EntityId("7")
+                ):
                     heard += news.events
                     after = news.through
                 visits += 1

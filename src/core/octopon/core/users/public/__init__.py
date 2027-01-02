@@ -13,11 +13,13 @@ from octopon.core.users.sub.device.service.remove_unseen import (
     RemoveUnseenDevicesService,
 )
 from octopon.core.users.sub.organisation.sub.membership.role import OrganisationRole
+from octopon.core.users.sub.organisation.sub.membership.root import Membership
 
 __all__ = [
     "DeviceId",
     "LoadCurrentDeviceService",
     "LoadDeviceForUserService",
+    "Membership",
     "OrganisationRole",
     "RemoveUnseenDevicesService",
     "User",

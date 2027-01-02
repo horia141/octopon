@@ -23,3 +23,10 @@ AGENT_SOCKETS_VOLUME=octopon-dev-sockets
 # can read that key
 AGENT_MODEL=sonnet
 ANTHROPIC_API_KEY=FAKEFAKE
+# What sends notifications, and only used with NOTIFICATIONS=push. Each is the same as that of the
+# server, whose Config.project says how to get it
+WEB_PUSH_PRIVATE_KEY=FAKEFAKE
+APPLE_TEAM_ID=FAKEFAKE
+APPLE_PUSH_KEY_ID=FAKEFAKE
+APPLE_PUSH_PRIVATE_KEY=FAKEFAKE
+FIREBASE_SERVICE_ACCOUNT=FAKEFAKE

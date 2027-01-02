@@ -7,5 +7,12 @@ from octopon.core.notifications.device_notification_settings import (
     DeviceNotificationSettings,
     DeviceNotificationSettingsRepository,
 )
+from octopon.core.notifications.notification import Notification
+from octopon.core.notifications.service.send_to_user import SendToUserService
 
-__all__ = ["DeviceNotificationSettings", "DeviceNotificationSettingsRepository"]
+__all__ = [
+    "DeviceNotificationSettings",
+    "DeviceNotificationSettingsRepository",
+    "Notification",
+    "SendToUserService",
+]
