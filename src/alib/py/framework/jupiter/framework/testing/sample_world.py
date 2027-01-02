@@ -16,9 +16,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import inflection
+from jupiter.framework import run
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.entity_name import EntityName
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
+from jupiter.framework.run.command import RunCommand
+from jupiter.framework.run.run import Run
 from jupiter.framework.storage.postgres import events as postgres_events
 from jupiter.framework.storage.postgres.connection import PostgresConnection
 from jupiter.framework.storage.postgres.repository import PostgresEntityRepository
@@ -154,7 +157,17 @@ AnySampleWorld = PostgresSampleWorld
 def sample_metadata() -> MetaData:
     """The tables of the sample domain, as the repositories build them."""
     metadata = MetaData()
-    for entity_type in [Library, LibraryCard, Shelf, Book, Bookmark, Room, Display]:
+    for entity_type in [
+        Library,
+        LibraryCard,
+        Shelf,
+        Book,
+        Bookmark,
+        Room,
+        Display,
+        Run,
+        RunCommand,
+    ]:
         name = inflection.underscore(entity_type.__name__)
         PostgresEntityRepository._build_table_for_entity(name, metadata, entity_type)
     book_table = metadata.tables["book"]
@@ -194,9 +207,9 @@ async def postgres_sample_world(
         # The sample domain has no migrations: its tables are in the template.
         PostgresConnection.Config(url, Path("no-alembic.ini"), Path("no-migrations"))
     )
-    codecs = ModuleExplorerRealmCodecRegistry.build_from_module_root(sample)
+    codecs = ModuleExplorerRealmCodecRegistry.build_from_module_root(sample, run)
     storage_engine = PostgresDomainStorageEngine.build_from_module_root(
-        codecs, connection, sample, sample_postgres_storage
+        codecs, connection, sample, sample_postgres_storage, run
     )
     await storage_engine.initialize()
     try:

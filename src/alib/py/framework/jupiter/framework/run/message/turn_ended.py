@@ -1,0 +1,17 @@
+"""The agent of a run is not working any more."""
+
+from typing import Literal
+
+from jupiter.framework.run.agent.outcome import AgentOutcome
+from jupiter.framework.run.payload import RunPayload
+from jupiter.framework.value import CompositeValue, value
+
+
+@value
+class RunTurnEnded(CompositeValue):
+    """The agent of a run is not working any more, and this is what came out."""
+
+    outcome: AgentOutcome
+    # Not there if getting at it failed.
+    result: RunPayload | None
+    kind: Literal["run-turn-ended"] = "run-turn-ended"

@@ -1,0 +1,87 @@
+"""What carries the messages of runs."""
+
+import abc
+import json
+from collections.abc import Sequence
+from typing import TypeVar
+
+from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.realm.realm import RealmCodecRegistry
+from jupiter.framework.run.message.event import RunEvent
+from jupiter.framework.run.message.event_id import RunEventId
+from jupiter.framework.run.message.input import RunInput
+from jupiter.framework.value import CompositeValue
+
+_MessageT = TypeVar("_MessageT", bound=CompositeValue)
+
+
+class RunBusError(Exception):
+    """Error raised when the bus cannot be reached. Trying again later may work."""
+
+
+class RunBus(abc.ABC):
+    """What carries the messages between the server and the workers of runs.
+
+    Each run has two streams: of what its worker is told, and of what that says. Any number
+    of others can read either of them, each from where they want to. It only carries them.
+    What has to last is saved by others.
+    """
+
+    _codecs: RealmCodecRegistry
+
+    def __init__(self, codecs: RealmCodecRegistry) -> None:
+        """Constructor."""
+        self._codecs = codecs
+
+    @abc.abstractmethod
+    async def tell_worker(self, run_ref_id: EntityId, message: RunInput) -> None:
+        """Tell the worker of a run something."""
+
+    @abc.abstractmethod
+    async def told_worker(
+        self, run_ref_id: EntityId, after: str | None, wait_seconds: float
+    ) -> list[tuple[str, RunInput]]:
+        """What the worker was told after the message with an id, each with its own id.
+
+        If there is nothing, it waits for a while for something to come.
+        """
+
+    @abc.abstractmethod
+    async def publish(self, run_ref_id: EntityId, events: Sequence[RunEvent]) -> None:
+        """Say what happened in a run, in order.
+
+        What is not after all that is there already is left out. So saying something twice
+        changes nothing, and a worker is not heard any more once the next one spoke.
+        """
+
+    @abc.abstractmethod
+    async def last_published(self, run_ref_id: EntityId) -> RunEventId | None:
+        """The id of the last event that is there, which can be none.
+
+        A worker that said more than that knows from it that something was lost.
+        """
+
+    @abc.abstractmethod
+    async def published(
+        self, run_ref_id: EntityId, after: RunEventId | None, wait_seconds: float
+    ) -> list[RunEvent]:
+        """What happened in a run after an event, of what is still there.
+
+        If there is nothing, it waits for a while for something to come.
+        """
+
+    @abc.abstractmethod
+    async def forget_published(self, run_ref_id: EntityId, through: RunEventId) -> None:
+        """Throw away what happened up to an event, which somebody has saved."""
+
+    @abc.abstractmethod
+    async def remove(self, run_ref_id: EntityId) -> None:
+        """Throw away all there is of a run."""
+
+    def _to_text(self, message: CompositeValue) -> str:
+        """A message, in the form that is carried."""
+        return json.dumps(self._codecs.db_encode(message), default=str)
+
+    def _from_text(self, the_type: type[_MessageT], text: str | bytes) -> _MessageT:
+        """A message that was carried."""
+        return self._codecs.db_decode(the_type, json.loads(text))
