@@ -11,3 +11,21 @@ commit `0707e63`, at the same path and with the same name.
 - The ADRs that its comments give a number for, such as ADR 0027, are those of Thrive.
 - A fix can move between the two as a patch, in either direction. Update the commit above once
   this copy has everything of a newer one.
+
+## Runs
+
+What an agent does is a use case too, an `AgentUseCase`, and this part is not from Thrive.
+[This ADR](../../../../changes/0010.quick-edit/adrs/agent-work-is-a-use-case.md) says why.
+
+| Part of `run` | What it is for |
+| --- | --- |
+| `agent_use_case.py` | What a product says of the work: how to start it, and what to do with what comes out |
+| `run.py` and `command.py` | What is saved: how far a run is, and all that people told it |
+| `message` | What the server and a worker tell each other |
+| `bus` | How that gets there: within a process, or through Redis |
+| `service` | Telling a run something, and giving it to a worker |
+| `runner` | What a worker does with its run |
+| `agent` | What every agent can do, and one that only pretends |
+
+The tests use a Redis that is part of their process. To run them on a real one, which they
+empty, say where it is: `TEST_REDIS_URL=redis://127.0.0.1:6379/0`.
