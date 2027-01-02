@@ -31,4 +31,3 @@ async def test_any_member_can_have_it_go_on(world: World) -> None:
     assert (await edit.load(ref_id)).status == QuickEditStatus.WAITING
     start = await edit.begin_work(ref_id)
     assert [it.text for it in start.commands] == ["And red"]
-    assert start.session_id == "a-session"

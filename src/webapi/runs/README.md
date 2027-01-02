@@ -16,8 +16,13 @@ not work, and everything else does.
 - In an instance, pm2 starts it once the server is up, as only that migrates the database.
   `mise run run:dev:logs runs` shows what it does, and what the workers say.
 
+`AGENT` says what the agent is. For Claude put a key of the [Claude Console](https://platform.claude.com) in
+`Config.project.secret`, as `ANTHROPIC_API_KEY`, and run `mise run run:srv --agent claude`. That key pays for
+what agents do, and they can read it, so use one of your own with a limit. `AGENT_MODEL` is the model, as
+Claude Code calls it. What a quick edit may cost is in [`Config.global`](../../Config.global).
+
 `AGENT_HOST` says where workers run. With `process` they are plain processes, which stop together with
-this. That is only for the agent that pretends, as nothing keeps such a process from anything that this
+this. Claude does not start with that, as nothing keeps such a process from anything that this
 program can do. With `docker` each is in a container, which goes on when this stops, and is found again. For
 that it runs the `docker` command, which it needs on its path. [The README of the
 worker](../../agent-worker/README.md#where-it-runs) has the rest.

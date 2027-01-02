@@ -15,13 +15,9 @@ class AgentOutcome(CompositeValue):
     problem: str
     # Of this turn alone.
     cost_usd: float
-    # What another worker needs to go on with the same conversation.
-    session_id: str | None
     kind: Literal["agent-outcome"] = "agent-outcome"
 
     @staticmethod
     def failed(problem: str) -> "AgentOutcome":
         """The agent broke, and could not even say what it took."""
-        return AgentOutcome(
-            end=AgentTurnEnd.FAILED, problem=problem, cost_usd=0, session_id=None
-        )
+        return AgentOutcome(end=AgentTurnEnd.FAILED, problem=problem, cost_usd=0)

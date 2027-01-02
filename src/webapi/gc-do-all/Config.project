@@ -8,3 +8,5 @@ ALEMBIC_INI_PATH=../../core/migrations/alembic.ini
 ALEMBIC_MIGRATIONS_PATH=../../core/migrations
 # Where the source of each app is, in a git repository of its own. The instance dev, as above
 APP_SOURCES_PATH=../../../.build-cache/run/dev/appsources
+# Where what happened in runs is, in files. The instance dev, as above
+RUNS_PATH=../../../.build-cache/run/dev/runs

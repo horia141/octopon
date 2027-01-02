@@ -12,6 +12,7 @@ from jupiter.framework.run.message.event import RunEvent
 from jupiter.framework.run.message.event_id import RunEventId
 from jupiter.framework.run.run import RunNotFoundError
 from jupiter.framework.run.segment import RunSegmentRepository
+from jupiter.framework.run.service.record import memory_key
 from jupiter.framework.run.service.remove import RemoveRunService
 from jupiter.framework.run.service.tell import TellRunService
 from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
@@ -49,3 +50,18 @@ async def test_all_of_it_is_gone(sample_world: AnySampleWorld, tmp_path: Path) -
     with pytest.raises(ObjectNotFoundError):
         await world.ports.need_object_store().load(key)
     assert await world.ports.need_object_store().load(other_key)
+
+
+async def test_its_agent_forgets(sample_world: AnySampleWorld, tmp_path: Path) -> None:
+    """All else stays, and it does not matter if there is nothing to forget."""
+    world = SampleRunWorld.on(sample_world, InMemoryRunBus(run_codecs()), tmp_path)
+    run_ref_id, key = await _run_with_everything(world)
+    object_store = world.ports.need_object_store()
+    await object_store.save(memory_key(run_ref_id), b"All of it")
+
+    for _ in range(2):
+        await RemoveRunService(world.ports).forget(run_ref_id)
+
+    with pytest.raises(ObjectNotFoundError):
+        await object_store.load(memory_key(run_ref_id))
+    assert await object_store.load(key)

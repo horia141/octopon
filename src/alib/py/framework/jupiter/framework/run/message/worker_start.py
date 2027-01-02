@@ -14,8 +14,9 @@ class RunWorkerStart(CompositeValue):
     epoch: int
     use_case: str
     brief: RunPayload
-    # There if an earlier worker got to the end of a turn.
-    session_id: str | None
+    # What the agent knows of the conversation so far. There if an earlier worker got to the
+    # end of a turn.
+    memory: str | None
     cost_left_usd: float
     # What the run was told and no worker got done, the oldest first.
     commands: list[RunCommandGiven]

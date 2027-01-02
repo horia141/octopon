@@ -46,6 +46,16 @@ def output_key(run_ref_id: EntityId, event_id: RunEventId) -> str:
     return f"runs/{run_ref_id}/outputs/{event_id}.txt"
 
 
+def memory_folder(run_ref_id: EntityId) -> str:
+    """Where what the agent remembers is."""
+    return f"runs/{run_ref_id}/memory"
+
+
+def memory_key(run_ref_id: EntityId) -> str:
+    """Where all that it knows of the conversation is, as of the last turn."""
+    return f"{memory_folder(run_ref_id)}/conversation"
+
+
 class RecordRunService:
     """Saving what happens in a run, and what comes of it.
 
@@ -196,6 +206,11 @@ class RecordRunService:
                         run.brief.unpack(self._codecs, use_case.brief_type()),
                         event.what.result.unpack(self._codecs, use_case.result_type()),
                     )
+                    # It knows what it did to the files, so they have to be from the same turn.
+                    if event.what.memory is not None:
+                        await self._ports.need_object_store().save(
+                            memory_key(run_ref_id), event.what.memory.encode()
+                        )
             except Exception as err:
                 LOGGER.exception("Could not take over the result of run %s", run_ref_id)
                 return str(err) or repr(err)

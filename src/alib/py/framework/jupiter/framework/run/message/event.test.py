@@ -27,7 +27,7 @@ from jupiter.framework.testing.sample_run_world import there_and_back
         (AgentPlan([]), True),
         (AgentQuestion("1", "Which color?", []), True),
         (RunCommandChanged(1, RunCommandStatus.TAKEN), True),
-        (RunTurnEnded(AgentOutcome.failed("broke"), None), True),
+        (RunTurnEnded(AgentOutcome.failed("broke"), None, None), True),
         (RunWorkerSign(leaving=False), False),
     ],
 )
@@ -66,10 +66,12 @@ def test_an_output_that_is_not_long_goes_along(output: str | None) -> None:
 
 
 def test_what_came_out_is_not_for_people() -> None:
-    """It is for the use case."""
+    """It is for the use case, and what the agent remembers for the next worker."""
     outcome = AgentOutcome.failed("broke")
     event = RunEvent(
-        RunEventId(1, 2), DEFAULT_TEST_TIME, RunTurnEnded(outcome, RunPayload("{}"))
+        RunEventId(1, 2),
+        DEFAULT_TEST_TIME,
+        RunTurnEnded(outcome, RunPayload("{}"), memory="All of it"),
     )
 
-    assert event.in_short().what == RunTurnEnded(outcome, None)
+    assert event.in_short().what == RunTurnEnded(outcome, None, None)

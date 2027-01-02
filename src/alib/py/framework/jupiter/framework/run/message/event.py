@@ -57,12 +57,12 @@ class RunEvent(CompositeValue):
     def in_short(self) -> "RunEvent":
         """This event, as it is for people.
 
-        It has only the start of a long output, and not what came out of the agent. That is
-        for the use case, which takes it over before the event is saved.
+        It has only the start of a long output, and not what came out of the agent and what it
+        remembers. Others take those over before the event is saved.
         """
         what: RunHappening = self.what
         if isinstance(what, AgentToolUse) and (output := self.long_output()):
             what = replace(what, output=output[:_LONG_OUTPUT], cut_off=True)
         elif isinstance(what, RunTurnEnded):
-            what = replace(what, result=None)
+            what = replace(what, result=None, memory=None)
         return replace(self, what=what)

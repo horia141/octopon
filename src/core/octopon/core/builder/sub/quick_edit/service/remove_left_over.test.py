@@ -56,13 +56,16 @@ async def test_files_of_those_that_are_over_go(
     await edit.work(ref_id, a_txt="a")
     with monkeypatch.context() as patched:
         patched.setattr(world.ports.need_app_source(), "remove_branch", fail)
+        patched.setattr(world.ports.need_object_store(), "remove_all", fail)
         await edit.discard(ref_id)
+    assert await edit.is_remembered(ref_id)
     source, key = world.ports.need_app_source(), (await edit.app_entity()).source_key
     assert len(await source.find_branches(key)) == 1
 
     await RemoveLeftOverQuickEditsService(world.ports).do_it(world.domain_context())
 
     assert await source.find_branches(key) == []
+    assert not await edit.is_remembered(ref_id)
 
 
 async def test_one_that_fails_does_not_keep_the_others(

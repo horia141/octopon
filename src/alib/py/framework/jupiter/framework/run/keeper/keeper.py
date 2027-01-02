@@ -5,6 +5,7 @@ import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
+from contextlib import suppress
 from dataclasses import replace
 from typing import Final, TypeVar
 
@@ -12,6 +13,7 @@ from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.trace_id import TraceId
 from jupiter.framework.component_properties import ComponentProperties
 from jupiter.framework.context import DomainContext
+from jupiter.framework.object_store.object_store import ObjectNotFoundError
 from jupiter.framework.realm.realm import RealmCodecRegistry
 from jupiter.framework.run.agent.question import AgentQuestion
 from jupiter.framework.run.agent_use_case import AnyAgentUseCase
@@ -31,7 +33,7 @@ from jupiter.framework.run.payload import RunPayload
 from jupiter.framework.run.ports import RunPorts
 from jupiter.framework.run.run import Run, RunRepository
 from jupiter.framework.run.segment import RunSegmentRepository
-from jupiter.framework.run.service.record import RecordRunService
+from jupiter.framework.run.service.record import RecordRunService, memory_key
 from jupiter.framework.run.service.tell import TellRunService
 from jupiter.framework.run.status import RunStatus
 from jupiter.framework.time_provider import TimeProvider
@@ -161,7 +163,9 @@ class RunKeeper:
         """Start a worker if the run got one just now, and save all that it says."""
         if start is not None:
             try:
-                await self._tell(run_ref_id, RunInput(await self._equip(start)))
+                await self._tell(
+                    run_ref_id, RunInput(await self._equip(run_ref_id, start))
+                )
                 access = await self._insist(
                     run_ref_id, lambda: self._ports.need_run_bus().let_in(run_ref_id)
                 )
@@ -186,13 +190,22 @@ class RunKeeper:
             run = await self._check(run, heard)
         await self._ports.need_run_bus().remove(run_ref_id)
 
-    async def _equip(self, start: RunWorkerStart) -> RunWorkerStart:
-        """Add what its use case has for a worker."""
+    async def _equip(
+        self, run_ref_id: EntityId, start: RunWorkerStart
+    ) -> RunWorkerStart:
+        """Add what its use case has for a worker, and what the agent remembers."""
         use_case = self._use_cases[start.use_case]
         brief = await use_case.equip(
             self._ports, start.brief.unpack(self._codecs, use_case.brief_type())
         )
-        return replace(start, brief=RunPayload.pack(self._codecs, brief))
+        memory = None
+        with suppress(ObjectNotFoundError):
+            memory = await self._ports.need_object_store().load(memory_key(run_ref_id))
+        return replace(
+            start,
+            brief=RunPayload.pack(self._codecs, brief),
+            memory=None if memory is None else memory.decode(),
+        )
 
     async def _hear(
         self, run_ref_id: EntityId, after: RunEventId | None

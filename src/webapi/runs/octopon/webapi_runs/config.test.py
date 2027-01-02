@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import pytest
+from octopon.core.backend_blend import OctoponAgentBackend
 from octopon.webapi_runs.config import OctoponAgentHost, build_web_api_properties
 
 
@@ -14,6 +15,7 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         *("POSTGRES_DB_URL", "REDIS_URL", "RUNS_PATH", "MOST_RUNS_AT_ONCE"),
         *("AGENT_HOST", "AGENT_REDIS_URL", "AGENT_IMAGE", "AGENT_SOCKETS_VOLUME"),
+        *("AGENT_MODEL", "ANTHROPIC_API_KEY"),
         *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH", "APP_SOURCES_PATH"),
     ):
         os.environ.pop(name, None)
@@ -58,3 +60,38 @@ def test_an_instance_can_say_otherwise() -> None:
     assert properties.agent_redis_url == "unix:///sockets/redis.sock"
     assert properties.agent_image == "some-image"
     assert properties.agent_sockets_volume == "some-volume"
+
+
+def test_a_worker_gets_to_know_what_it_needs() -> None:
+    """And no more. One that pretends has no use for a key."""
+    os.environ["ANTHROPIC_API_KEY"] = "a-key"
+    os.environ["AGENT_HOST"] = "docker"
+    properties = build_web_api_properties()
+
+    assert properties.worker_environment(OctoponAgentBackend.PRETEND) == {
+        "AGENT": "pretend",
+        "REDIS_URL": "redis://127.0.0.1:8106",
+    }
+    assert properties.worker_environment(OctoponAgentBackend.CLAUDE) == {
+        "AGENT": "claude",
+        "AGENT_MODEL": "sonnet",
+        "ANTHROPIC_API_KEY": "a-key",
+        "REDIS_URL": "redis://127.0.0.1:8106",
+    }
+
+
+@pytest.mark.parametrize(
+    ("host", "key", "problem"),
+    [
+        ("process", "a-key", "only works in a container"),
+        ("docker", "FAKEFAKE", "needs a key"),
+        ("docker", "", "needs a key"),
+    ],
+)
+def test_claude_does_not_work_anywhere(host: str, key: str, problem: str) -> None:
+    """It could do anything to the machine, if it were not in a container."""
+    os.environ["AGENT_HOST"] = host
+    os.environ["ANTHROPIC_API_KEY"] = key
+
+    with pytest.raises(Exception, match=problem):
+        build_web_api_properties().worker_environment(OctoponAgentBackend.CLAUDE)

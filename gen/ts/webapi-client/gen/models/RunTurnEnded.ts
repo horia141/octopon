@@ -10,6 +10,7 @@ import type { RunPayload } from './RunPayload';
 export type RunTurnEnded = {
     outcome: AgentOutcome;
     result?: (RunPayload | null);
+    memory?: (string | null);
     kind: RunTurnEnded.kind;
 };
 export namespace RunTurnEnded {

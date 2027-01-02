@@ -25,7 +25,8 @@ def _clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(os, "environ", os.environ.copy())
     for name in (
         *("WEBAPI_CRON_EXECUTION_MODE", "POSTGRES_DB_URL"),
-        *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH", "APP_SOURCES_PATH"),
+        *("ALEMBIC_INI_PATH", "ALEMBIC_MIGRATIONS_PATH"),
+        *("APP_SOURCES_PATH", "RUNS_PATH"),
     ):
         os.environ.pop(name, None)
 
@@ -39,10 +40,11 @@ def test_the_properties_are_what_the_config_says() -> None:
     assert properties.alembic_ini_path.is_file()
     assert (properties.alembic_migrations_path / "versions").is_dir()
     # Where run:srv puts it, for the instance dev.
-    assert properties.app_sources_path == (
-        properties.alembic_migrations_path.resolve().parents[2]
-        / ".build-cache/run/dev/appsources"
+    instance = (
+        properties.alembic_migrations_path.resolve().parents[2] / ".build-cache/run/dev"
     )
+    assert properties.app_sources_path == instance / "appsources"
+    assert properties.runs_path == instance / "runs"
 
 
 @pytest.mark.usefixtures("_clean_environment")
@@ -51,10 +53,12 @@ def test_the_folders_can_be_somewhere_else() -> None:
     os.environ["ALEMBIC_INI_PATH"] = "/migrations/alembic.ini"
     os.environ["ALEMBIC_MIGRATIONS_PATH"] = "/migrations"
     os.environ["APP_SOURCES_PATH"] = "/appsources"
+    os.environ["RUNS_PATH"] = "/runs"
     properties = build_web_api_properties()
     assert properties.alembic_ini_path == Path("/migrations/alembic.ini")
     assert properties.alembic_migrations_path == Path("/migrations")
     assert properties.app_sources_path == Path("/appsources")
+    assert properties.runs_path == Path("/runs")
 
 
 async def test_the_program_does_its_work_once_and_stops(
@@ -68,6 +72,7 @@ async def test_the_program_does_its_work_once_and_stops(
         alembic_ini_path=Path("/migrations/alembic.ini"),
         alembic_migrations_path=Path("/migrations"),
         app_sources_path=Path("/appsources"),
+        runs_path=Path("/runs"),
     )
     form = OctoponWebApiCronForm.build_from_module_root(
         world.ports,

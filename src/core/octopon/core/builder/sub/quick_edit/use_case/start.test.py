@@ -135,8 +135,9 @@ async def test_what_comes_after_it_is_over_does_not_count(world: World) -> None:
 
 
 async def test_the_agent_is_told_what_was_asked(tmp_path: Path) -> None:
-    """In the same words. It cannot do anything without the app."""
+    """In the same words, and how to go about it. It cannot do anything without the app."""
     assert StartQuickEditUseCase.first_prompt(_brief()) == "Make it blue"
-    assert StartQuickEditUseCase.options(_brief(), tmp_path).instructions == ""
+    instructions = StartQuickEditUseCase.options(_brief(), tmp_path).instructions
+    assert "approve by looking at the result" in instructions
     with pytest.raises(Exception, match="no app to work on"):
         await StartQuickEditUseCase.set_up(_brief(), tmp_path)

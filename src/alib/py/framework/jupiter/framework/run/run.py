@@ -63,8 +63,6 @@ class Run(RootEntity):
     lost_worker_count: int
     # What went wrong, if something did.
     problem: str | None
-    # The conversation that the next worker goes on with.
-    session_id: str | None
     cost_limit_usd: float
     cost_usd: float
     # How many commands it was given.
@@ -96,7 +94,6 @@ class Run(RootEntity):
             has_worker=False,
             lost_worker_count=0,
             problem=None,
-            session_id=None,
             cost_limit_usd=cost_limit_usd,
             cost_usd=0.0,
             command_count=0,
@@ -170,7 +167,6 @@ class Run(RootEntity):
                     ctx,
                     status=_AFTER_A_TURN[outcome.end],
                     cost_usd=self.cost_usd + outcome.cost_usd,
-                    session_id=outcome.session_id or self.session_id,
                     lost_worker_count=0,
                     problem=outcome.problem or None,
                 )

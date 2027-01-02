@@ -13,7 +13,7 @@ def test_it_has_all_that_the_run_was_told() -> None:
         epoch=2,
         use_case="ReviewBookUseCase",
         brief=RunPayload('{"wish": "be kind"}'),
-        session_id="a-session",
+        memory="All of it",
         cost_left_usd=1.5,
         commands=[
             RunCommandGiven(2, number, RunCommandKind.SAY, "Hello", None)

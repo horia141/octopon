@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.object_store.object_store import ObjectNotFoundError
 from jupiter.framework.run.agent.outcome import AgentOutcome
 from jupiter.framework.run.agent.question import AgentQuestion
 from jupiter.framework.run.agent.said import AgentSaid
@@ -18,7 +19,7 @@ from jupiter.framework.run.message.turn_ended import RunTurnEnded
 from jupiter.framework.run.message.worker_sign import RunWorkerSign
 from jupiter.framework.run.message.worker_start import RunWorkerStart
 from jupiter.framework.run.payload import RunPayload
-from jupiter.framework.run.service.record import RecordRunService
+from jupiter.framework.run.service.record import RecordRunService, memory_key
 from jupiter.framework.run.service.tell import TellRunService
 from octopon.core.apps.public import App
 from octopon.core.builder.sub.quick_edit.brief import QuickEditBrief
@@ -66,6 +67,15 @@ class AppToEdit:
         """A new app, in an organisation of the world's user."""
         organisation = await world.create_organisation()
         return AppToEdit(world, organisation, await world.create_app(organisation))
+
+    async def is_remembered(self, ref_id: EntityId) -> bool:
+        """Whether its agent could still go on with the conversation."""
+        key = memory_key((await self.entity(ref_id)).run_ref_id)
+        try:
+            await self.world.ports.need_object_store().load(key)
+        except ObjectNotFoundError:
+            return False
+        return True
 
     async def start(
         self, wish: str = "Make it blue", as_user: EntityId | None = None
@@ -180,9 +190,7 @@ class AppToEdit:
         brief = await StartQuickEditUseCase.equip(
             self.world.ports, start.brief.unpack(realms, QuickEditBrief)
         )
-        outcome = AgentOutcome(
-            end=end, problem=problem, cost_usd=cost_usd, session_id="a-session"
-        )
+        outcome = AgentOutcome(end=end, problem=problem, cost_usd=cost_usd)
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             await StartQuickEditUseCase.set_up(brief, folder)
@@ -194,7 +202,7 @@ class AppToEdit:
             start.epoch,
             100,
             AgentSaid("It is done"),
-            RunTurnEnded(outcome, RunPayload.pack(realms, result)),
+            RunTurnEnded(outcome, RunPayload.pack(realms, result), memory="All of it"),
             RunWorkerSign(leaving=True),
         )
 

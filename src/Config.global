@@ -23,8 +23,9 @@ EMAIL_VERIFICATION_STRATEGY=none
 # Whether people can be sent notifications on their devices: noop, which is never, or push, which needs
 # a key in Config.project of the server
 NOTIFICATIONS=noop
-# What changes apps when somebody asks for it: noop, which is nothing, or pretend, which only writes
-# down what it was asked
+# What changes apps when somebody asks for it: noop, which is nothing, pretend, which only writes
+# down what it was asked, or claude, which needs a key in Config.project of the program that looks
+# after runs
 AGENT=pretend
 # Where on the internet an agent in a container can get to, and nowhere else: the model, where packages
 # come from, and GitHub. Only with https

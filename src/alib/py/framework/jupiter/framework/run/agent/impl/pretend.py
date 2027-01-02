@@ -51,13 +51,13 @@ class PretendAgent(Agent):
         folder: Path,
         *,
         cost_limit_usd: float,
-        session_id: str | None,
+        memory: str | None,
         ask: AskSomebody,
     ) -> AbstractAsyncContextManager[AgentConversation]:
         """Have it work in a folder."""
         return _conversing(
             _PretendConversation(
-                folder, cost_limit_usd, session_id, ask, self._pause_seconds
+                folder, cost_limit_usd, memory, ask, self._pause_seconds
             )
         )
 
@@ -75,15 +75,14 @@ class _PretendConversation(AgentConversation):
         self,
         folder: Path,
         cost_limit_usd: float,
-        session_id: str | None,
+        memory: str | None,
         ask: AskSomebody,
         pause_seconds: float,
     ) -> None:
         """Constructor."""
         self._folder = folder
         self._cost_limit_usd = cost_limit_usd
-        self._is_new = session_id is None
-        self._session_id = session_id or "pretend-session"
+        self._is_new = memory is None
         self._ask = ask
         self._pause_seconds = pause_seconds
         self._heard = asyncio.Queue()
@@ -111,6 +110,10 @@ class _PretendConversation(AgentConversation):
                 raise what
             yield what
 
+    def remember(self) -> str | None:
+        """That there was something before, which is all that it goes by."""
+        return None if self._is_new else "There was something"
+
     async def _take_turn(self, text: str) -> None:
         end = AgentTurnEnd.DONE
         try:
@@ -131,7 +134,6 @@ class _PretendConversation(AgentConversation):
                 cost_usd=(
                     self._cost_limit_usd if end == AgentTurnEnd.AT_LIMIT else _COST_USD
                 ),
-                session_id=self._session_id,
             )
         )
 

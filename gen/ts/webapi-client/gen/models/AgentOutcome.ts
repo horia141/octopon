@@ -10,7 +10,6 @@ export type AgentOutcome = {
     end: AgentTurnEnd;
     problem: string;
     cost_usd: number;
-    session_id?: (string | null);
     kind: AgentOutcome.kind;
 };
 export namespace AgentOutcome {
