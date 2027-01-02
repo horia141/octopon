@@ -1,0 +1,53 @@
+# The tasks of what runs next to an agent. `check` runs its `lint`, and `lint:fix` its `fix`, as
+# for every package.
+
+["package:src:agent-worker:lint:black"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.py' -- black --check --quiet"
+
+["package:src:agent-worker:lint:ruff"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.py' -- ruff check --quiet"
+
+["package:src:agent-worker:lint:pyflakes"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.py' -- pyflakes"
+
+["package:src:agent-worker:lint:mypy"]
+hide = true
+run = "bash tasks/_resources/check/lint/mypy.sh src/agent-worker"
+
+["package:src:agent-worker:lint:bandit"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.py' ':!src/agent-worker/*.test.py' -- bandit --quiet --ini=tasks/_resources/check/lint/bandit.ini"
+
+["package:src:agent-worker:lint:pydocstyle"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.py' ':!src/agent-worker/*.test.py' -- pydocstyle --config=tasks/_resources/check/lint/pydocstyle"
+
+["package:src:agent-worker:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:agent-worker:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:src:agent-worker:lint"]
+description = "Check src/agent-worker"
+depends = ["package:src:agent-worker:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:src:agent-worker:fix"]
+description = "Fix what can be fixed automatically in src/agent-worker"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.py' -- autoflake --config=tasks/_resources/check/lint/autoflake",
+  "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.py' -- ruff check --quiet --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.py' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/agent-worker/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+["package:src:agent-worker:test"]
+description = "Run the unit tests of src/agent-worker, with coverage"
+run = "bash tasks/_resources/test/python.sh src/agent-worker"

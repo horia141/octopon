@@ -9,7 +9,13 @@ const BIN = path.resolve(__dirname, "../../../node_modules/.bin");
 
 // Only this machine can reach it, so the password is no secret.
 const POSTGRES_DB_URL = `postgresql://octopon:secret@127.0.0.1:${env.POSTGRES_PORT}/octopon`;
+const REDIS_URL = `redis://127.0.0.1:${env.REDIS_PORT}`;
 const APP_SOURCES_PATH = `${env.RUN_FOLDER}/appsources`;
+const RUNS_PATH = `${env.RUN_FOLDER}/runs`;
+// What waits for the server, as only that migrates the database.
+const WAIT_FOR_SERVER = `trap exit INT
+  until curl --silent --fail --output /dev/null --noproxy '*' \
+  http://127.0.0.1:${env.WEBAPI_PORT}/healthz; do sleep 1; done`;
 
 // Where a process writes what it says. The first has all of it, and is for us. The screen of pm2
 // reads the other two when it opens, or it would not have what was said before that.
@@ -47,14 +53,18 @@ function container(name, { image, port, data, variables = {} }) {
 }
 
 // A Python program of ours, which starts again when its code changes, or that below it.
-function program(name, { folder, main, code, variables }) {
+function program(name, { folder, main, code, variables, first = ":" }) {
   return {
     name: `octopon:${env.INSTANCE}:${name}`,
     cwd: folder,
     interpreter: "none",
-    script: "python",
+    script: "bash",
     // Only Python, as the core has the TypeScript of the sites too.
-    args: ["-m", "watchfiles", "--filter", "python", main, ".", ...code],
+    args: [
+      "-c",
+      `${first}
+       exec python -m watchfiles --filter python ${main} . ${code.join(" ")}`,
+    ],
     ...logs(name),
     // Only watchfiles is told to stop, and it stops the program. It gives that 5 seconds.
     treekill: false,
@@ -65,9 +75,8 @@ function program(name, { folder, main, code, variables }) {
 }
 
 // A Python program of ours that does its work and stops, which pm2 starts again by the clock of
-// this machine. It waits for the server, as only that migrates the database.
+// this machine.
 function job(name, { folder, main, schedule, variables }) {
-  const server = `http://127.0.0.1:${env.WEBAPI_PORT}/healthz`;
   return {
     name: `octopon:${env.INSTANCE}:${name}`,
     cwd: folder,
@@ -75,7 +84,7 @@ function job(name, { folder, main, schedule, variables }) {
     script: "bash",
     args: [
       "-c",
-      `until curl --silent --fail --output /dev/null --noproxy '*' ${server}; do sleep 1; done
+      `${WAIT_FOR_SERVER}
        exec python -m ${main}`,
     ],
     ...logs(name),
@@ -151,6 +160,13 @@ module.exports = {
       schedule: "0 * * * *",
       variables: { POSTGRES_DB_URL, APP_SOURCES_PATH },
     }),
+    program("runs", {
+      folder: "src/webapi/runs",
+      main: "octopon.webapi_runs.main.run",
+      code: ["../../agent-worker", "../../core", "../../alib/py/framework"],
+      variables: { POSTGRES_DB_URL, REDIS_URL, RUNS_PATH },
+      first: WAIT_FOR_SERVER,
+    }),
     program("webapi", {
       folder: "src/webapi/srv",
       main: "octopon.webapi.main.main",
@@ -163,7 +179,9 @@ module.exports = {
         NOTIFICATIONS: env.NOTIFICATIONS,
         HOSTED_GLOBAL_WEBUI_URL: env.HOSTED_GLOBAL_WEBUI_URL,
         POSTGRES_DB_URL,
+        REDIS_URL,
         APP_SOURCES_PATH,
+        RUNS_PATH,
       },
     }),
     container("postgres", {

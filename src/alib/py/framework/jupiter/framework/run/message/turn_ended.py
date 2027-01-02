@@ -12,6 +12,6 @@ class RunTurnEnded(CompositeValue):
     """The agent of a run is not working any more, and this is what came out."""
 
     outcome: AgentOutcome
-    # Not there if getting at it failed.
+    # Not there if getting at it failed, and for those who only follow the run.
     result: RunPayload | None
     kind: Literal["run-turn-ended"] = "run-turn-ended"

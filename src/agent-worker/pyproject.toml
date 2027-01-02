@@ -1,0 +1,22 @@
+[project]
+name = "octopon-agent-worker"
+version = "0.1.0"
+description = "What runs next to an agent, and has it work"
+requires-python = ">=3.13,<4"
+readme = "README.md"
+license = "Elastic-2.0"
+dependencies = ["octopon-core", "jupiter-framework", "redis>=8.2.1,<9"]
+
+[project.urls]
+Repository = "https://github.com/horia141/octopon"
+
+[tool.uv.sources]
+octopon-core = { workspace = true }
+jupiter-framework = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+include = ["octopon"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,6 +1,7 @@
 """Telling a run something."""
 
 import logging
+from collections.abc import Mapping
 from typing import Final
 
 from jupiter.framework.base.entity_id import EntityId
@@ -14,6 +15,7 @@ from jupiter.framework.run.message.input import RunInput
 from jupiter.framework.run.message.worker_start import RunWorkerStart
 from jupiter.framework.run.ports import RunPorts
 from jupiter.framework.run.run import Run, RunRepository
+from jupiter.framework.run.status import RunStatus
 from jupiter.framework.storage.repository import DomainUnitOfWork
 
 LOGGER = logging.getLogger(__name__)
@@ -46,7 +48,7 @@ class TellRunService:
         """Save what somebody tells a run, unless this is not the time for it."""
         run = await uow.get(RunRepository).load_locked(run_ref_id)
         run = await uow.get_for(Run).save(run.take_command(ctx, kind))
-        return await uow.get_for(RunCommand).create(
+        command = await uow.get_for(RunCommand).create(
             RunCommand.new_run_command(
                 ctx,
                 run_ref_id=run_ref_id,
@@ -57,6 +59,16 @@ class TellRunService:
                 question_id=question_id,
             )
         )
+        if run.has_worker:
+            return command
+        # There may be no agent to stop, and then this is all that it takes.
+        commands = {
+            open_one.number: open_one
+            for open_one in await uow.get_for(RunCommand).find_all(run_ref_id)
+        }
+        for changed in do_stops(ctx, commands):
+            commands[changed.number] = await uow.get_for(RunCommand).save(changed)
+        return commands[command.number]
 
     async def send(self, run_ref_id: EntityId) -> None:
         """Send the worker all that it has not taken yet, which it can know already.
@@ -67,48 +79,71 @@ class TellRunService:
         async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
             run = await uow.get_for(Run).load_by_id(run_ref_id)
             commands = await _commands_of(uow, run_ref_id)
-        # The first worker gets them all when it starts.
-        if run.epoch == 0:
+        # The next worker gets them all when it starts.
+        if not run.has_worker:
             return
+        run_bus = self._ports.need_run_bus()
         try:
             for command in commands:
                 if command.status == RunCommandStatus.WAITING:
-                    await self._ports.run_bus.tell_worker(
+                    await run_bus.tell_worker(
                         run_ref_id, RunInput(RunCommandGiven.of(command, run.epoch))
                     )
         except RunBusError:
             LOGGER.warning("Could not tell run %s something", run_ref_id, exc_info=True)
 
-    async def start_worker(self, ctx: DomainContext, run_ref_id: EntityId) -> Run:
-        """Have a new worker take over a run, which gets to know all that is open.
+    async def give_to_worker(
+        self, ctx: DomainContext, run_ref_id: EntityId, at_most: int
+    ) -> RunWorkerStart | None:
+        """Have a new worker take over a run, and say what it has to know.
 
-        The one before it is not heard any more once this one spoke.
+        Not if the run does not need one any more, or if in as many runs as there may be at
+        once a worker has something to do.
         """
         async with self._ports.domain_storage_engine.get_unit_of_work() as uow:
-            run = await uow.get(RunRepository).load_locked(run_ref_id)
+            runs = uow.get(RunRepository)
+            if await runs.count_at_work() >= at_most:
+                return None
+            run = await runs.load_locked(run_ref_id)
+            if run.has_worker or run.status != RunStatus.QUEUED:
+                return None
             if run.brief is None:
                 raise Exception(f"Run {run_ref_id} has nothing for an agent")
             brief = run.brief
             run = await uow.get_for(Run).save(run.give_to_worker(ctx))
             commands = await _commands_of(uow, run_ref_id)
-        await self._ports.run_bus.tell_worker(
-            run_ref_id,
-            RunInput(
-                RunWorkerStart(
-                    epoch=run.epoch,
-                    use_case=run.use_case,
-                    brief=brief,
-                    session_id=run.session_id,
-                    cost_left_usd=run.cost_left_usd,
-                    commands=[
-                        RunCommandGiven.of(command, run.epoch)
-                        for command in commands
-                        if command.status.is_open
-                    ],
-                )
-            ),
+        return RunWorkerStart(
+            epoch=run.epoch,
+            use_case=run.use_case,
+            brief=brief,
+            session_id=run.session_id,
+            cost_left_usd=run.cost_left_usd,
+            commands=[
+                RunCommandGiven.of(command, run.epoch)
+                for command in commands
+                if command.status.is_open
+            ],
         )
-        return run
+
+
+def do_stops(
+    ctx: DomainContext, commands: Mapping[int, RunCommand]
+) -> list[RunCommand]:
+    """What becomes of what a run was told if it was told to stop, and has no worker."""
+    stops = [
+        number
+        for number, command in commands.items()
+        if command.kind == RunCommandKind.STOP
+        and command.status == RunCommandStatus.WAITING
+    ]
+    return [
+        command.became(
+            ctx,
+            RunCommandStatus.DONE if number in stops else RunCommandStatus.DROPPED,
+        )
+        for number, command in commands.items()
+        if command.status.is_open and stops and number <= max(stops)
+    ]
 
 
 async def _commands_of(uow: DomainUnitOfWork, run_ref_id: EntityId) -> list[RunCommand]:

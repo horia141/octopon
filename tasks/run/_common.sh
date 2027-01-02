@@ -130,7 +130,7 @@ stop_instance() {
 # Only the data. The logs and addresses of the last run stay.
 clear_instance() {
   local data
-  for data in pgdata redisdata appsources; do rm -rf "${RUN_ROOT:?}/${1:?}/$data"; done
+  for data in pgdata redisdata appsources runs; do rm -rf "${RUN_ROOT:?}/${1:?}/$data"; done
 }
 
 port_is_taken() {

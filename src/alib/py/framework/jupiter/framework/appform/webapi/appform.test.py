@@ -22,6 +22,7 @@ from jupiter.framework.appform.webapi.exception import (
 )
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.base.trace_id import TRACE_ID_HEADER, TraceId
+from jupiter.framework.errors import InputValidationError
 from jupiter.framework.mutation_inovcation.invocation_record import (
     MutationInvocationResult,
 )
@@ -158,6 +159,7 @@ def test_every_use_case_but_the_jobs_is_a_post_route(web_api: SampleWebApi) -> N
 
     assert {path for path, methods in routes.items() if methods == {"POST"}} == {
         "/count-shelf",
+        "/follow-shelf",
         "/greet-guest",
         "/rename-book",
         "/shelve-book",
@@ -428,6 +430,7 @@ def test_the_openapi_has_a_path_per_use_case_and_none_for_the_rest(
     """Health checks and logging in are not part of the API the clients use."""
     assert set(_openapi(client)["paths"]) == {
         "/count-shelf",
+        "/follow-shelf",
         "/greet-guest",
         "/rename-book",
         "/shelve-book",
@@ -661,3 +664,55 @@ def test_the_openapi_has_a_schema_for_each_secret_value(
         "description": "The pin a reader borrows with.",
         "type": "string",
     }
+
+
+def test_something_can_be_followed(web_api: SampleWebApi, client: TestClient) -> None:
+    """Each result is an event, with what to ask for the rest with."""
+    response = client.post(
+        "/follow-shelf",
+        json={"until": 2},
+        headers={**_signed_in_as(web_api, "7"), "Accept": "text/event-stream"},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["Content-Type"].startswith("text/event-stream")
+    assert response.text.split("\n\n") == [
+        'data: {"count": 0}',
+        'id: 1\ndata: {"count": 1}',
+        'id: 2\ndata: {"count": 2}',
+        "",
+    ]
+
+
+def test_who_does_not_follow_gets_what_there_is_now(
+    web_api: SampleWebApi, client: TestClient
+) -> None:
+    """As from any other read, which gives no stream if it is asked for one."""
+    headers = _signed_in_as(web_api, "7")
+
+    once = client.post("/follow-shelf", json={"until": 2}, headers=headers)
+    other = client.post(
+        "/count-shelf",
+        json={"genre": None, "genres": [], "include_lent": False},
+        headers={**headers, "Accept": "text/event-stream"},
+    )
+
+    assert once.json() == {"count": 0}
+    assert other.json() == {"count": 3}
+
+
+def test_an_error_before_the_first_result_is_as_any_other(
+    web_api: SampleWebApi, client: TestClient
+) -> None:
+    """Who asks does not have to look into the stream for it."""
+    headers = {"Accept": "text/event-stream"}
+    response = client.post("/follow-shelf", json={"until": 2}, headers=headers)
+    assert response.status_code == 401
+
+    web_api.ledger.fail_next_with(InputValidationError("No such shelf"))
+    response = client.post(
+        "/follow-shelf",
+        json={"until": 2},
+        headers={**_signed_in_as(web_api, "7"), **headers},
+    )
+    assert response.status_code == 422

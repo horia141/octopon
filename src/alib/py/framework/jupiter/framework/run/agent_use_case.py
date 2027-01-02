@@ -1,6 +1,7 @@
 """A use case that an agent works for."""
 
 import abc
+import types
 from pathlib import Path
 from typing import Any, Generic, TypeVar, get_args
 
@@ -27,6 +28,8 @@ from jupiter.framework.use_case_io import (
     UseCaseResultBase,
     use_case_result,
 )
+from jupiter.framework.utils.classes_defined_in import classes_defined_in
+from jupiter.framework.utils.utils import find_all_modules
 from jupiter.framework.value import CompositeValue
 
 _PortsT = TypeVar("_PortsT", bound=RunPorts)
@@ -73,8 +76,9 @@ class AgentUseCase(
     """A command that an agent works for, which can take minutes or days.
 
     Executing it only starts a run, and a worker does the rest. So its parts run in different
-    places: `prepare` and `apply` where the database is, each in a transaction of its own,
-    and the static ones where the agent is, without any of the ports.
+    places. The server executes it, which is `prepare`. The others are static, as the
+    programs that they run in do not execute it: `apply` is where the runs are looked after,
+    and the rest next to the agent, without any of the ports.
     """
 
     async def _perform_mutation(
@@ -155,16 +159,32 @@ class AgentUseCase(
         This runs next to the agent.
         """
 
+    @staticmethod
     @abc.abstractmethod
     async def apply(
-        self,
+        ports: _PortsT,
         uow: DomainUnitOfWork,
         ctx: DomainContext,
         brief: _BriefT,
         result: _ResultT,
     ) -> None:
-        """Take over what came out. The same can come twice, which must change nothing."""
+        """Take over what came out, in a transaction of its own.
+
+        The same can come twice, and then the second time must change nothing.
+        """
 
 
 # One of them, whatever it is about. What runs next to an agent is the same for all.
 AnyAgentUseCase = AgentUseCase[Any, Any, Any, Any, Any, Any, Any, Any]  # type: ignore[explicit-any]
+
+
+def find_agent_use_cases(
+    *module_roots: types.ModuleType,
+) -> dict[str, type[AnyAgentUseCase]]:
+    """All of them that there are in some modules, by the name that their runs have."""
+    found: dict[str, type[AnyAgentUseCase]] = {}
+    for module in find_all_modules(*module_roots):
+        use_case: type[AnyAgentUseCase]
+        for use_case in classes_defined_in(module, AgentUseCase):
+            found[use_case.__name__] = use_case
+    return found

@@ -1,0 +1,53 @@
+# The tasks of the program that looks after the runs of agents. `check` runs its `lint`, and
+# `lint:fix` its `fix`, as for every package.
+
+["package:src:webapi:runs:lint:black"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.py' -- black --check --quiet"
+
+["package:src:webapi:runs:lint:ruff"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.py' -- ruff check --quiet"
+
+["package:src:webapi:runs:lint:pyflakes"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.py' -- pyflakes"
+
+["package:src:webapi:runs:lint:mypy"]
+hide = true
+run = "bash tasks/_resources/check/lint/mypy.sh src/webapi/runs"
+
+["package:src:webapi:runs:lint:bandit"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.py' ':!src/webapi/runs/*.test.py' -- bandit --quiet --ini=tasks/_resources/check/lint/bandit.ini"
+
+["package:src:webapi:runs:lint:pydocstyle"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.py' ':!src/webapi/runs/*.test.py' -- pydocstyle --config=tasks/_resources/check/lint/pydocstyle"
+
+["package:src:webapi:runs:lint:toml"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.toml' -- pnpm exec eslint --max-warnings=0"
+
+["package:src:webapi:runs:lint:markdown"]
+hide = true
+run = "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.md' -- pnpm exec markdownlint-cli2 --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc"
+
+["package:src:webapi:runs:lint"]
+description = "Check src/webapi/runs"
+depends = ["package:src:webapi:runs:lint:*"]
+
+# One after the other, as they write to the same files.
+["package:src:webapi:runs:fix"]
+description = "Fix what can be fixed automatically in src/webapi/runs"
+run = [
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.py' -- autoflake --config=tasks/_resources/check/lint/autoflake",
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.py' -- ruff check --quiet --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.py' -- black --quiet",
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.toml' -- pnpm exec eslint --fix",
+  "bash tasks/_resources/check/lint/over.sh 'src/webapi/runs/*.md' -- pnpm exec markdownlint-cli2 --fix --config tasks/_resources/check/lint/.markdownlint-cli2.jsonc",
+]
+
+["package:src:webapi:runs:test"]
+description = "Run the unit tests of src/webapi/runs, with coverage"
+run = "bash tasks/_resources/test/python.sh src/webapi/runs"

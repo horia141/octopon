@@ -127,6 +127,9 @@ _ExceptionT = TypeVar("_ExceptionT", bound=Exception)
 _WebApiAppFormT = TypeVar("_WebApiAppFormT", bound="WebApiAppForm[Any, Any, Any, Any]")
 
 
+# How long requests that are still going on have, when the server is told to stop.
+_STOPS_IN_SECONDS: Final[int] = 4
+
 _JSON_TYPE_OF_PRIMITIVE: Final[dict[type[Primitive], str]] = {
     type(None): "null",
     bool: "boolean",
@@ -544,6 +547,8 @@ class WebApiAppForm(
             port=self.port,
             log_config=None,
             log_level="info",
+            # Who follows something would keep it up for as long as they do.
+            timeout_graceful_shutdown=_STOPS_IN_SECONDS,
         )
         server = uvicorn.Server(config)
         await server.serve()

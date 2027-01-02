@@ -20,12 +20,13 @@ them (`WITH_GOOGLE_APPLE`).
 import functools
 import shutil
 import tempfile
-from collections.abc import AsyncIterator, Callable
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, aclosing, asynccontextmanager
 from pathlib import Path
 from typing import Any, Final, TypeVar, cast
 
 import octopon.core
+from jupiter.framework import run as framework_run
 from jupiter.framework.auth.auth_token import AuthToken
 from jupiter.framework.auth.auth_token_ext import AuthTokenExt
 from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
@@ -41,11 +42,13 @@ from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
 from jupiter.framework.mutation_inovcation.recorders.persistent import (
     PersistentMutationInvocationRecorder,
 )
+from jupiter.framework.object_store.impl.folder import FolderObjectStore
 from jupiter.framework.progress_reporter.reporters.noop import (
     NoOpProgressReporterFactory,
 )
 from jupiter.framework.realm.realm import RealmCodecRegistry
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
+from jupiter.framework.run.bus.impl.in_memory import InMemoryRunBus
 from jupiter.framework.storage.postgres.storage_engine import (
     PostgresDomainStorageEngine,
 )
@@ -63,6 +66,7 @@ from jupiter.framework.use_case import (
     GuestReadonlyUseCase,
     LoggedInMutationUseCase,
     LoggedInReadonlyUseCase,
+    LoggedInStreamingUseCase,
     UseCase,
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
@@ -167,7 +171,9 @@ class NeedsLoggedInUserError(Exception):
 @functools.cache
 def realm_codec_registry() -> RealmCodecRegistry:
     """The codecs of the core. Finding them takes a while, so every world has the same."""
-    return ModuleExplorerRealmCodecRegistry.build_from_module_root(octopon.core)
+    return ModuleExplorerRealmCodecRegistry.build_from_module_root(
+        octopon.core, framework_run
+    )
 
 
 @functools.cache
@@ -301,13 +307,13 @@ class World:
         """A world on a database that has every migration."""
         connection = make_postgres_connection(url)
         storage_engine = PostgresDomainStorageEngine.build_from_module_root(
-            realms, connection, octopon.core
+            realms, connection, octopon.core, framework_run
         )
         email_sender = RecordingEmailSender()
         notification_sender = RecordingNotificationSender()
         google = FakeGoogleOauthClient()
         apple = FakeAppleOauthClient()
-        sources = tempfile.mkdtemp(prefix="octopon-sources-")
+        folder = Path(tempfile.mkdtemp(prefix="octopon-world-"))
         try:
             async with storage_engine.get_unit_of_work() as uow:
                 users = await uow.get_for(User).find_all()
@@ -319,10 +325,14 @@ class World:
                     database_check=database_check or PostgresDatabaseCheck(connection),
                     email_sender=email_sender,
                     notification_sender=notification_sender,
-                    app_source=GitAppSource(Path(sources), author="ThoughtForge"),
+                    app_source=GitAppSource(
+                        folder / "appsources", author="ThoughtForge"
+                    ),
                     app_templates=app_templates(),
                     google_oauth_client=google,
                     apple_oauth_client=apple,
+                    run_bus=InMemoryRunBus(realms),
+                    object_store=FolderObjectStore(folder / "runs"),
                 ),
                 email_sender=email_sender,
                 notification_sender=notification_sender,
@@ -345,7 +355,7 @@ class World:
             )
         finally:
             await connection.dispose()
-            shutil.rmtree(sources)
+            shutil.rmtree(folder)
 
     @property
     def user_ref_id(self) -> EntityId:
@@ -560,15 +570,40 @@ class World:
 
         One that anybody can use runs as a guest if there is no user yet.
         """
+        session = self._session(use_case_type, as_user)
+        _, result = await self.use_case(use_case_type).execute(session, args)
+        return cast(_ResultT, result)
+
+    async def stream(
+        self,
+        use_case_type: type[
+            LoggedInStreamingUseCase[Any, Any, Any, Any, Any, _ArgsT, _ResultT]
+        ],
+        args: _ArgsT,
+        *,
+        as_user: EntityId | AsGuest | None = None,
+    ) -> AsyncGenerator[_ResultT, None]:
+        """Follow something, as the world's user unless told otherwise."""
+        session = self._session(use_case_type, as_user)
+        use_case = self.use_case(use_case_type)
+        async with aclosing(use_case.stream(session, args)) as results:
+            async for result in results:
+                yield result
+
+    def _session(
+        self,
+        use_case_type: type[UseCase[Any, Any, Any, Any, Any, Any, Any]],
+        as_user: EntityId | AsGuest | None,
+    ) -> Any:  # type: ignore[explicit-any]
+        """What the server gives a use case to know who it runs for."""
         token = None
         user_ref_id = as_user or self._user_ref_id
         if isinstance(user_ref_id, EntityId):
             token = self.auth_token_ext(user_ref_id)
-        session: Any
         if issubclass(use_case_type, BackgroundMutationUseCase):
-            session = EmptySession()
+            return EmptySession()
         elif issubclass(use_case_type, GuestMutationUseCase | GuestReadonlyUseCase):
-            session = OctoponGuestSession(
+            return OctoponGuestSession(
                 make_component_properties(), TraceId.new(), token
             )
         elif issubclass(
@@ -578,13 +613,11 @@ class World:
                 raise NeedsLoggedInUserError(
                     f"{use_case_type.__name__} needs a logged in user"
                 )
-            session = OctoponLoggedInSession(
+            return OctoponLoggedInSession(
                 make_component_properties(), TraceId.new(), token
             )
         else:
             raise Exception(f"No world can run a {use_case_type.__name__}")
-        _, result = await self.use_case(use_case_type).execute(session, args)
-        return cast(_ResultT, result)
 
 
 # What the `make_world` fixture is. It takes what `World.open` does after the server.

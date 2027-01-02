@@ -23,9 +23,17 @@ What an agent does is a use case too, an `AgentUseCase`, and this part is not fr
 | `run.py` and `command.py` | What is saved: how far a run is, and all that people told it |
 | `message` | What the server and a worker tell each other |
 | `bus` | How that gets there: within a process, or through Redis |
-| `service` | Telling a run something, and giving it to a worker |
+| `service` | Telling a run something, giving it to a worker, saving what that says, and following it |
 | `runner` | What a worker does with its run |
+| `keeper` | What looks after all runs, and starts their workers on a `RunHost` |
 | `agent` | What every agent can do, and one that only pretends |
+
+What happened in a run is in the files of an `ObjectStore`, and the database knows which ones there are.
+Who follows a run gets those first, and then what comes through the bus. Each event has a number that says
+where it goes, so somebody who comes back says up to which one they have them.
+
+A use case that gives more than one result is a `LoggedInStreamingUseCase`. Its command on the web API sends
+them as server-sent events to whoever asks for `text/event-stream`, and only the first one to everybody else.
 
 The tests use a Redis that is part of their process. To run them on a real one, which they
 empty, say where it is: `TEST_REDIS_URL=redis://127.0.0.1:6379/0`.

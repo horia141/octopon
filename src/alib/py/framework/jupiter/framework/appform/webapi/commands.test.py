@@ -1,7 +1,10 @@
 """Tests for the Web API's commands: what a use case is called and tagged over the web."""
 
+from unittest.mock import Mock
+
 import pytest
 from jupiter.framework.appform.webapi.commands import UseCaseCommand
+from jupiter.framework.run.agent_use_case import RunStartedResult
 from jupiter.framework.testing.sample.rename_book import RenameBookArgs
 from jupiter.framework.testing.sample.shelve_book import (
     ShelveBookArgs,
@@ -14,6 +17,7 @@ from jupiter.framework.testing.sample_app.guestbook.sign_guestbook import (
 )
 from jupiter.framework.testing.sample_app.shelving.rename_book import RenameBookUseCase
 from jupiter.framework.testing.sample_app.shelving.shelve_book import ShelveBookUseCase
+from jupiter.framework.testing.sample_run_world import ReviewBookUseCase
 from jupiter.framework.testing.sample_web_api_app import sample_web_api_app
 
 
@@ -79,3 +83,9 @@ def test_a_use_case_must_say_its_arguments_and_result() -> None:
         UseCaseCommand._infer_args_class(object())  # type: ignore[type-var]
     with pytest.raises(Exception, match="No result class found"):
         UseCaseCommand._infer_result_class(object())  # type: ignore[type-var]
+
+
+def test_what_an_agent_works_for_gives_only_the_run_at_once() -> None:
+    """And not what comes out of it, which its base has too."""
+    use_case = Mock(spec=ReviewBookUseCase)
+    assert UseCaseCommand._infer_result_class(use_case) is RunStartedResult

@@ -14,6 +14,7 @@ from jupiter.framework.run.message.command_changed import RunCommandChanged
 from jupiter.framework.run.message.event import RunEvent, RunHappening
 from jupiter.framework.run.message.event_id import RunEventId
 from jupiter.framework.run.message.turn_ended import RunTurnEnded
+from jupiter.framework.run.message.worker_sign import RunWorkerSign
 from jupiter.framework.run.payload import RunPayload
 from jupiter.framework.run.run import Run
 from jupiter.framework.run.status import RunStatus
@@ -30,6 +31,7 @@ def a_run(status: RunStatus = RunStatus.QUEUED, epoch: int = 1) -> Run:
         Run.new_run(sample_ctx(), "ReviewBookUseCase", cost_limit_usd=2.0),
         status=status,
         epoch=epoch,
+        has_worker=True,
     )
 
 
@@ -168,3 +170,71 @@ def test_nothing_happens_once_it_is_over() -> None:
     assert run.status == RunStatus.ENDED
 
     assert run.after(sample_ctx(), said(TAKEN)) == run
+
+
+@pytest.mark.parametrize(
+    "status", [RunStatus.QUEUED, RunStatus.WORKING, RunStatus.ASKING]
+)
+def test_it_stops_at_once_where_there_is_no_agent(status: RunStatus) -> None:
+    """So nobody waits for one."""
+    run = replace(a_run(status), has_worker=False)
+
+    assert run.take_command(sample_ctx(), STOP).status == RunStatus.STOPPED
+
+
+def test_its_worker_says_goodbye() -> None:
+    """How far the run is stays the same."""
+    run = a_run(RunStatus.IDLE).after(sample_ctx(), said(RunWorkerSign(leaving=True)))
+
+    assert (run.has_worker, run.status) == (False, RunStatus.IDLE)
+
+
+def test_the_next_worker_does_again_what_a_lost_one_was_at() -> None:
+    """Only once, as the one after that would be lost too."""
+    run = a_run(RunStatus.WORKING).lose_worker(sample_ctx(), on_purpose=False)
+    assert (run.has_worker, run.status) == (False, RunStatus.QUEUED)
+
+    run = run.give_to_worker(sample_ctx()).lose_worker(sample_ctx(), on_purpose=False)
+    assert (run.has_worker, run.status) == (False, RunStatus.FAILED)
+    assert run.problem == "What the agent runs in stopped"
+
+
+def test_what_a_worker_finished_makes_up_for_one_that_was_lost() -> None:
+    """Then it was no more than an accident."""
+    run = a_run(RunStatus.WORKING).lose_worker(sample_ctx(), on_purpose=False)
+    run = run.give_to_worker(sample_ctx())
+
+    run = run.after(
+        sample_ctx(),
+        RunEvent(RunEventId(2, 1), DEFAULT_TEST_TIME, ended(AgentTurnEnd.DONE).what),
+    )
+
+    assert run.lost_worker_count == 0
+
+
+def test_stopping_workers_on_purpose_is_no_problem() -> None:
+    """However often."""
+    run = a_run(RunStatus.WORKING)
+    for _ in range(3):
+        run = run.lose_worker(sample_ctx(), on_purpose=True)
+        assert run.status == RunStatus.QUEUED
+        run = run.give_to_worker(sample_ctx())
+
+
+def test_a_worker_with_nothing_to_do_can_go() -> None:
+    """Nothing is lost with it."""
+    run = a_run(RunStatus.IDLE).lose_worker(sample_ctx(), on_purpose=False)
+
+    assert (run.has_worker, run.status) == (False, RunStatus.IDLE)
+
+
+def test_something_else_can_go_wrong() -> None:
+    """But not after it is over."""
+    run = a_run(RunStatus.IDLE).fail(sample_ctx(), "No such book")
+    assert (run.status, run.problem) == (RunStatus.FAILED, "No such book")
+
+    run = run.take_command(sample_ctx(), RunCommandKind.SAY)
+    assert (run.status, run.problem) == (RunStatus.QUEUED, None)
+
+    over = a_run().end(sample_ctx())
+    assert over.fail(sample_ctx(), "No such book") == over

@@ -20,7 +20,7 @@ browser ── landing
   are backed up together.
 - The work of an agent is a use case that lasts for minutes or days, which is a run. Postgres has the run,
   a folder next to the source of apps has what was said, and Redis only carries it. That folder is backed
-  up with the other two (planned, 0010).
+  up with the other two.
 - An agent works in a container of its own, which `webapi-runs` starts. All that it gets and gives goes
   through Redis, and it has no way into the database (planned, 0010).
 - A job that runs by the clock is a program of its own, which does its work and stops. pm2 starts

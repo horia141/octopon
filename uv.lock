@@ -12,12 +12,14 @@ resolution-markers = [
 members = [
     "jupiter-framework",
     "octopon",
+    "octopon-agent-worker",
     "octopon-core",
     "octopon-itests",
     "octopon-webapi",
     "octopon-webapi-clear-abandoned-users-do-all",
     "octopon-webapi-finish-apps-do-all",
     "octopon-webapi-gc-do-all",
+    "octopon-webapi-runs",
     "octopon-webapi-sync-apple-user-data-do-all",
     "octopon-webapi-sync-google-user-data-do-all",
 ]
@@ -1247,6 +1249,23 @@ dev = [
 ]
 
 [[package]]
+name = "octopon-agent-worker"
+version = "0.1.0"
+source = { editable = "src/agent-worker" }
+dependencies = [
+    { name = "jupiter-framework" },
+    { name = "octopon-core" },
+    { name = "redis" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "jupiter-framework", editable = "src/alib/py/framework" },
+    { name = "octopon-core", editable = "src/core" },
+    { name = "redis", specifier = ">=8.2.1,<9" },
+]
+
+[[package]]
 name = "octopon-core"
 version = "0.1.0"
 source = { editable = "src/core" }
@@ -1304,6 +1323,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "jupiter-framework" },
     { name = "octopon-core" },
+    { name = "redis" },
     { name = "rich" },
     { name = "starlette" },
 ]
@@ -1313,6 +1333,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.142.2,<0.143" },
     { name = "jupiter-framework", editable = "src/alib/py/framework" },
     { name = "octopon-core", editable = "src/core" },
+    { name = "redis", specifier = ">=8.2.1,<9" },
     { name = "rich", specifier = ">=15.0.0,<16" },
     { name = "starlette", specifier = ">=1.7.0,<2" },
 ]
@@ -1365,6 +1386,25 @@ dependencies = [
 requires-dist = [
     { name = "jupiter-framework", editable = "src/alib/py/framework" },
     { name = "octopon-core", editable = "src/core" },
+    { name = "rich", specifier = ">=15.0.0,<16" },
+]
+
+[[package]]
+name = "octopon-webapi-runs"
+version = "0.1.0"
+source = { editable = "src/webapi/runs" }
+dependencies = [
+    { name = "jupiter-framework" },
+    { name = "octopon-core" },
+    { name = "redis" },
+    { name = "rich" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "jupiter-framework", editable = "src/alib/py/framework" },
+    { name = "octopon-core", editable = "src/core" },
+    { name = "redis", specifier = ">=8.2.1,<9" },
     { name = "rich", specifier = ">=15.0.0,<16" },
 ]
 

@@ -2,8 +2,11 @@
 
 import abc
 import functools
+import json
 import sys
 import types
+from collections.abc import AsyncIterator
+from contextlib import aclosing
 from typing import (
     Any,
     Final,
@@ -15,8 +18,11 @@ from typing import (
 
 import inflection
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import StreamingResponse
 from jupiter.framework.global_properties import GlobalProperties
 from jupiter.framework.realm.realm import RealmCodecRegistry, WebRealm
+from jupiter.framework.run.agent_use_case import AgentUseCase, RunStartedResult
 from jupiter.framework.service_properties import ServiceProperties
 from jupiter.framework.use_case import (
     GuestMutationContext,
@@ -29,6 +35,7 @@ from jupiter.framework.use_case import (
     LoggedInReadonlyContext,
     LoggedInReadonlyUseCase,
     LoggedInSession,
+    LoggedInStreamingUseCase,
     UseCase,
 )
 from jupiter.framework.use_case_io import UseCaseArgsBase, UseCaseResultBase
@@ -68,6 +75,9 @@ _UseCaseResultT = TypeVar("_UseCaseResultT", bound=UseCaseResultBase | None)
 _STANDARD_CONFIG: Mapping[str, Any] = {
     "response_model_exclude_defaults": True,
 }
+
+
+_EVENT_STREAM: Final[str] = "text/event-stream"
 
 
 class Command:
@@ -113,6 +123,9 @@ class UseCaseCommand(
 
     @staticmethod
     def _infer_result_class(use_case: _UseCaseT) -> type[UseCaseResultBase | None]:
+        # What its base has is what comes out in the end, and not what it gives at once.
+        if isinstance(use_case, AgentUseCase):
+            return RunStartedResult
         args = first_type_args(use_case.__class__)
         if len(args) <= 1:
             raise Exception("No result class found")
@@ -326,7 +339,12 @@ class LoggedInReadonlyCommand(
         _UseCaseResultT,
     ],
 ):
-    """Base class for commands which just read and present data."""
+    """Base class for commands which just read and present data.
+
+    One that follows something gives what there is now, unless it is asked for
+    `text/event-stream`. Then it goes on for as long as the use case does, with each
+    result in an event of its own.
+    """
 
     def attach_route(self, app: FastAPI) -> None:
         """Attach the route to the app."""
@@ -347,6 +365,10 @@ class LoggedInReadonlyCommand(
 
             decoded_args_json = await request.json()
             decoded_args = args_decoder.decode(decoded_args_json)
+            if isinstance(
+                self._use_case, LoggedInStreamingUseCase
+            ) and _EVENT_STREAM in request.headers.get("Accept", ""):
+                return await self._stream(self._use_case, session, decoded_args)
             result = cast(
                 _UseCaseResultT,
                 (await self._use_case.execute(session, decoded_args))[1],
@@ -356,6 +378,36 @@ class LoggedInReadonlyCommand(
             )
             encoded_result = result_encoder.encode(result)
             return encoded_result
+
+    async def _stream(
+        self,
+        use_case: LoggedInStreamingUseCase[Any, Any, Any, Any, Any, Any, Any],
+        session: _LoggedInSessionT,
+        args: UseCaseArgsBase,
+    ) -> StreamingResponse:
+        """All results, each once it is there."""
+        encoder = self._realm_codec_registry.get_encoder(self._result_type, WebRealm)
+        results = use_case.stream(session, args)
+        # Before the answer starts, so that what is wrong with the request is an error as
+        # any other.
+        first = await anext(results)
+
+        async def events() -> AsyncIterator[str]:
+            async with aclosing(results):
+                yield _event(first)
+                async for result in results:
+                    yield _event(result)
+
+        def _event(result: UseCaseResultBase | None) -> str:
+            place = use_case.get_place(result)
+            data = json.dumps(jsonable_encoder(encoder.encode(result)))
+            return (f"id: {place}\n" if place else "") + f"data: {data}\n\n"
+
+        return StreamingResponse(
+            events(),
+            media_type=_EVENT_STREAM,
+            headers={"Cache-Control": "no-cache"},
+        )
 
     @abc.abstractmethod
     def _build_session(self, request: Request) -> _LoggedInSessionT:

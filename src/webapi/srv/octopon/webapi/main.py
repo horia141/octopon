@@ -12,6 +12,7 @@ from pathlib import Path
 import octopon.core
 import octopon.webapi.config
 import octopon.webapi.exceptions
+from jupiter.framework import run as framework_run
 from jupiter.framework.auth.auth_token_stamper import AuthTokenStamper
 from jupiter.framework.concepts.standard import ModuleExplorerConceptRegistry
 from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
@@ -20,10 +21,12 @@ from jupiter.framework.mutation_inovcation.recorders.impl.postgres import (
 from jupiter.framework.mutation_inovcation.recorders.persistent import (
     PersistentMutationInvocationRecorder,
 )
+from jupiter.framework.object_store.impl.folder import FolderObjectStore
 from jupiter.framework.progress_reporter.reporters.websocket import (
     WebsocketProgressReporterFactory,
 )
 from jupiter.framework.realm.standard import ModuleExplorerRealmCodecRegistry
+from jupiter.framework.run.bus.impl.redis import RedisRunBus
 from jupiter.framework.storage.postgres.connection import PostgresConnection
 from jupiter.framework.storage.postgres.storage_engine import (
     PostgresDomainStorageEngine,
@@ -56,6 +59,7 @@ from octopon.core.users.sub.email_verification.email_sender import EmailSender
 from octopon.core.users.sub.email_verification.impl.noop import NoOpEmailSender
 from octopon.core.users.sub.email_verification.impl.resend import ResendEmailSender
 from octopon.webapi.config import OctoponWebApiAppForm, build_web_api_properties
+from redis.asyncio import Redis
 from rich import print as rich_print
 
 LOGGER = logging.getLogger(__name__)
@@ -72,7 +76,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
 
     # Basic infrastructure
     realm_codec_registry = ModuleExplorerRealmCodecRegistry.build_from_module_root(
-        octopon.core
+        octopon.core, framework_run
     )
     concept_registry = ModuleExplorerConceptRegistry.build_from_module_root(
         octopon.core
@@ -104,7 +108,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
 
     # Domain ports
     domain_storage_engine = PostgresDomainStorageEngine.build_from_module_root(
-        realm_codec_registry, postgres_connection, octopon.core
+        realm_codec_registry, postgres_connection, octopon.core, framework_run
     )
 
     database_check = PostgresDatabaseCheck(postgres_connection)
@@ -180,6 +184,10 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
     )
     app_templates = AppTemplates(service_properties.templates_path)
 
+    redis = Redis.from_url(service_properties.redis_url)
+    run_bus = RedisRunBus(realm_codec_registry, redis)
+    object_store = FolderObjectStore(service_properties.runs_path)
+
     ports = OctoponPorts(
         domain_storage_engine=domain_storage_engine,
         database_check=database_check,
@@ -189,6 +197,8 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
         app_templates=app_templates,
         google_oauth_client=google_oauth_client,
         apple_oauth_client=apple_oauth_client,
+        run_bus=run_bus,
+        object_store=object_store,
     )
 
     # Build the app form
@@ -265,6 +275,8 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
                 f"  Google OAuth Client: {google_oauth_client.__class__.__name__}"
             )
             rich_print(f"  Apple OAuth Client: {apple_oauth_client.__class__.__name__}")
+            rich_print(f"  Run Bus: {run_bus.__class__.__name__}")
+            rich_print(f"  Object Store: {object_store.__class__.__name__}")
             rich_print("=" * 80)
 
             # Run the app form
@@ -273,6 +285,7 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
             LOGGER.info("Stopped")
         finally:
             # On its own, as what stops the server also cancels everything it still does.
+            runner.run(redis.aclose())
             runner.run(postgres_connection.dispose())
 
 
