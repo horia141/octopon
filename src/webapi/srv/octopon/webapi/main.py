@@ -42,16 +42,10 @@ from octopon.core.backend_blend import (
 from octopon.core.config import OctoponPorts, build_global_properties
 from octopon.core.env import Env
 from octopon.core.health.impl.postgres_database_check import PostgresDatabaseCheck
-from octopon.core.notifications.impl.apple_push import ApplePush
-from octopon.core.notifications.impl.apple_push_key import ApplePushKey
-from octopon.core.notifications.impl.firebase_account import FirebaseAccount
-from octopon.core.notifications.impl.firebase_push import FirebasePush
 from octopon.core.notifications.impl.noop import NoOpNotificationSender
 from octopon.core.notifications.impl.push_notification_sender import (
     PushNotificationSender,
 )
-from octopon.core.notifications.impl.web_push import WebPush
-from octopon.core.notifications.impl.web_push_key import WebPushKey
 from octopon.core.notifications.notification_sender import NotificationSender
 from octopon.core.users.sub.auth_apple.oauth_client import AppleOauthClient
 from octopon.core.users.sub.auth_google.oauth_client import GoogleOauthClient
@@ -144,37 +138,17 @@ def main(only_migrate: bool = False, only_describe: Path | None = None) -> None:
 
     notification_sender: NotificationSender
     if global_properties.notifications_backend == OctoponNotificationsBackend.PUSH:
-        web_push = None
-        if service_properties.web_push_private_key is not None:
-            web_push = WebPush(
-                WebPushKey.from_base64url(service_properties.web_push_private_key),
-                service_properties.web_push_contact_url,
-                request_time_provider,
-            )
-        apple_push = None
-        if (
-            service_properties.apple_push_key_id is not None
-            and service_properties.apple_push_private_key is not None
-        ):
-            apple_push = ApplePush(
-                ApplePushKey.from_pem(
-                    service_properties.apple_team_id,
-                    service_properties.apple_push_key_id,
-                    service_properties.apple_push_private_key,
-                ),
-                service_properties.apple_native_client_id,
-                request_time_provider,
-                # Where the apps are that somebody starts from Xcode.
-                is_sandbox=global_properties.env == Env.LOCAL,
-            )
-        firebase_push = None
-        if service_properties.firebase_service_account is not None:
-            firebase_push = FirebasePush(
-                FirebaseAccount.from_json(service_properties.firebase_service_account),
-                request_time_provider,
-            )
-        notification_sender = PushNotificationSender(
-            web_push, apple_push, firebase_push
+        notification_sender = PushNotificationSender.with_keys(
+            request_time_provider,
+            web_push_private_key=service_properties.web_push_private_key,
+            web_push_contact_url=service_properties.web_push_contact_url,
+            apple_team_id=service_properties.apple_team_id,
+            apple_push_key_id=service_properties.apple_push_key_id,
+            apple_push_private_key=service_properties.apple_push_private_key,
+            apple_app_id=service_properties.apple_native_client_id,
+            # Where the apps are that somebody starts from Xcode.
+            is_apple_sandbox=global_properties.env == Env.LOCAL,
+            firebase_service_account=service_properties.firebase_service_account,
         )
     else:
         notification_sender = NoOpNotificationSender()

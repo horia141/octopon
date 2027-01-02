@@ -36,7 +36,6 @@ from octopon.core.app import (
 )
 from octopon.core.backend_blend import (
     OctoponEmailVerificationStrategy,
-    OctoponNotificationsBackend,
     OctoponWebApiEmailSender,
 )
 from octopon.core.config import (
@@ -120,13 +119,13 @@ class OctoponWebApiProperties(ServiceProperties):
     apple_native_client_id: str
     apple_private_key: str
     apple_refresh_token_encryption_key: str
-    # What sends notifications. None for a channel that this copy does not have.
-    web_push_private_key: str | None
+    # What sends notifications. A channel that this copy does not have has a fake key.
+    web_push_private_key: str
     # Whom a push service can turn to about what we send.
     web_push_contact_url: str
-    apple_push_key_id: str | None
-    apple_push_private_key: str | None
-    firebase_service_account: str | None
+    apple_push_key_id: str
+    apple_push_private_key: str
+    firebase_service_account: str
 
 
 def build_web_api_properties(
@@ -176,11 +175,11 @@ def build_web_api_properties(
         str, os.getenv("APPLE_REFRESH_TOKEN_ENCRYPTION_KEY")
     )
 
-    web_push_private_key = _real_key("WEB_PUSH_PRIVATE_KEY")
+    web_push_private_key = cast(str, os.getenv("WEB_PUSH_PRIVATE_KEY"))
     web_push_contact_url = cast(str, os.getenv("HOSTED_GLOBAL_WEBUI_URL"))
-    apple_push_key_id = _real_key("APPLE_PUSH_KEY_ID")
-    apple_push_private_key = _real_key("APPLE_PUSH_PRIVATE_KEY")
-    firebase_service_account = _real_key("FIREBASE_SERVICE_ACCOUNT")
+    apple_push_key_id = cast(str, os.getenv("APPLE_PUSH_KEY_ID"))
+    apple_push_private_key = cast(str, os.getenv("APPLE_PUSH_PRIVATE_KEY"))
+    firebase_service_account = cast(str, os.getenv("FIREBASE_SERVICE_ACCOUNT"))
 
     # The fake key is in git, so with it anybody could sign in as anybody.
     if global_properties.env.is_live and auth_token_secret in ("", "FAKEFAKE"):
@@ -203,22 +202,6 @@ def build_web_api_properties(
             "WEBAPI_EMAIL_SENDER=resend is required when "
             f"EMAIL_VERIFICATION_STRATEGY=verify and ENV={global_properties.env}"
         )
-
-    if global_properties.notifications_backend == OctoponNotificationsBackend.PUSH:
-        apple_push = (apple_push_key_id, apple_push_private_key)
-        if apple_push != (None, None) and None in (
-            *apple_push,
-            _real_key("APPLE_TEAM_ID"),
-        ):
-            raise Exception(
-                "APPLE_PUSH_KEY_ID, APPLE_PUSH_PRIVATE_KEY and APPLE_TEAM_ID go together"
-            )
-        if (web_push_private_key, *apple_push, firebase_service_account) == (None,) * 4:
-            raise Exception(
-                "A real WEB_PUSH_PRIVATE_KEY, APPLE_PUSH_PRIVATE_KEY or "
-                "FIREBASE_SERVICE_ACCOUNT is required when NOTIFICATIONS=push. "
-                "To make the first: mise run generate-web-push-key"
-            )
 
     if not alembic_ini_path.is_absolute():
         alembic_ini_path = find_up_the_dir_tree(Path(__file__).parent, alembic_ini_path)
@@ -264,12 +247,6 @@ def build_web_api_properties(
         apple_push_private_key=apple_push_private_key,
         firebase_service_account=firebase_service_account,
     )
-
-
-def _real_key(name: str) -> str | None:
-    """A key from the environment, or None if it is only the fake one that is in git."""
-    key = os.getenv(name, "").strip()
-    return None if key in ("", "FAKEFAKE") else key
 
 
 class OctoponGuestMutationCommand(

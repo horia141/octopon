@@ -2,9 +2,11 @@
 
 import logging
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 from jupiter.framework.base.entity_id import EntityId
+from jupiter.framework.context import DomainContext
 from jupiter.framework.mutation_inovcation.invocation_record import (
     MutationInvocationResult,
 )
@@ -14,6 +16,7 @@ from jupiter.framework.run.agent.said import AgentSaid
 from jupiter.framework.run.agent.tool_use import AgentToolUse
 from jupiter.framework.run.agent.turn_end import AgentTurnEnd
 from jupiter.framework.run.agent.writing import AgentWriting
+from jupiter.framework.run.bus.bus import RunBusError
 from jupiter.framework.run.command_kind import RunCommandKind
 from jupiter.framework.run.command_status import RunCommandStatus
 from jupiter.framework.run.message.command_changed import RunCommandChanged
@@ -22,6 +25,7 @@ from jupiter.framework.run.message.event_id import RunEventId
 from jupiter.framework.run.message.turn_ended import RunTurnEnded
 from jupiter.framework.run.message.worker_sign import RunWorkerSign
 from jupiter.framework.run.payload import RunPayload
+from jupiter.framework.run.ports import RunPorts
 from jupiter.framework.run.run import Run
 from jupiter.framework.run.segment import RunSegment, RunSegmentRepository
 from jupiter.framework.run.service.record import memory_key, output_key
@@ -33,6 +37,7 @@ from jupiter.framework.testing.sample_context import sample_ctx
 from jupiter.framework.testing.sample_run_world import (
     ReviewBookBrief,
     ReviewBookResult,
+    ReviewBookUseCase,
     SampleRunWorld,
     run_bus,
     run_codecs,
@@ -425,3 +430,162 @@ async def test_what_a_run_says_after_it_is_over_is_only_saved(
     assert (run.status, run.cost_usd) == (RunStatus.ENDED, 0.0)
     assert len(await segments_of(world, run_ref_id)) == 1
     assert caplog.text == ""
+
+
+@pytest.fixture()
+def notified(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, RunStatus, EntityId]]:
+    """Who was told what of which wish."""
+    told: list[tuple[str, RunStatus, EntityId]] = []
+
+    async def notify(
+        ports: RunPorts,
+        ctx: DomainContext,
+        brief: ReviewBookBrief,
+        status: RunStatus,
+        user_ref_id: EntityId,
+    ) -> None:
+        told.append((brief.wish, status, user_ref_id))
+
+    monkeypatch.setattr(ReviewBookUseCase, "notify", staticmethod(notify))
+    return told
+
+
+@pytest.mark.parametrize(
+    ("what", "status"),
+    [
+        (ended(), RunStatus.IDLE),
+        (ended("Nonsense"), RunStatus.FAILED),
+        (ended(end=AgentTurnEnd.FAILED), RunStatus.FAILED),
+        (ended(end=AgentTurnEnd.AT_LIMIT), RunStatus.AT_LIMIT),
+        (AgentQuestion("1", "Which one?", []), RunStatus.ASKING),
+    ],
+)
+async def test_whoever_started_it_is_told_that_it_waits(
+    world: SampleRunWorld,
+    run_ref_id: EntityId,
+    notified: list[tuple[str, RunStatus, EntityId]],
+    what: RunHappening,
+    status: RunStatus,
+) -> None:
+    """Once, also if the worker says more after that."""
+    record = world.record_run().record
+    await record(sample_ctx(), run_ref_id, events(START_TAKEN))
+    assert notified == []
+
+    await record(sample_ctx(), run_ref_id, events(what, first=2))
+    await record(sample_ctx(), run_ref_id, events(AgentSaid("Bye"), first=3))
+
+    assert notified == [("be kind", status, EntityId("7"))]
+
+
+async def test_whoever_said_something_last_is_told(
+    world: SampleRunWorld,
+    run_ref_id: EntityId,
+    notified: list[tuple[str, RunStatus, EntityId]],
+) -> None:
+    """And nobody of what is not the end yet."""
+    record = world.record_run().record
+    await record(sample_ctx(), run_ref_id, events(START_TAKEN))
+    await world.tell(run_ref_id, SAY, "And short")
+
+    await record(sample_ctx(), run_ref_id, events(ended(), first=2))
+    assert (await world.load_run(run_ref_id)).status == RunStatus.QUEUED
+    assert notified == []
+
+    await record(
+        sample_ctx(),
+        run_ref_id,
+        events(RunCommandChanged(2, TAKEN), ended(), first=3),
+    )
+    assert notified == [("be kind", RunStatus.IDLE, EntityId("8"))]
+
+
+async def test_nobody_is_told_of_what_they_stopped(
+    world: SampleRunWorld,
+    run_ref_id: EntityId,
+    notified: list[tuple[str, RunStatus, EntityId]],
+) -> None:
+    """That was not them saying something, if it ends by itself all the same."""
+    record = world.record_run().record
+    await record(sample_ctx(), run_ref_id, events(START_TAKEN))
+    await world.tell(run_ref_id, STOP)
+    await record(
+        sample_ctx(), run_ref_id, events(ended(end=AgentTurnEnd.STOPPED), first=2)
+    )
+    assert notified == []
+
+    other = await world.start_review("be brief")
+    await new_worker(world, other)
+    await world.tell(other, STOP)
+    await record(sample_ctx(), other, events(START_TAKEN, ended()))
+    assert notified == [("be brief", RunStatus.IDLE, EntityId("7"))]
+
+
+async def test_who_follows_it_is_not_told(
+    world: SampleRunWorld,
+    run_ref_id: EntityId,
+    notified: list[tuple[str, RunStatus, EntityId]],
+) -> None:
+    """They see it. That somebody else does is no reason."""
+    await world.bus.note_follower(run_ref_id, EntityId("7"), "a", 60)
+    await world.record_run().record(
+        sample_ctx(), run_ref_id, events(START_TAKEN, ended())
+    )
+    assert notified == []
+
+    other = await world.start_review("be brief")
+    await new_worker(world, other)
+    await world.bus.note_follower(other, EntityId("8"), "b", 60)
+    await world.record_run().record(sample_ctx(), other, events(START_TAKEN, ended()))
+    assert notified == [("be brief", RunStatus.IDLE, EntityId("7"))]
+
+
+async def test_it_is_told_rather_twice_than_not(
+    world: SampleRunWorld,
+    run_ref_id: EntityId,
+    notified: list[tuple[str, RunStatus, EntityId]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When nobody can say who follows."""
+    monkeypatch.setattr(
+        world.bus, "find_followers", AsyncMock(side_effect=RunBusError("Gone"))
+    )
+
+    await world.record_run().record(
+        sample_ctx(), run_ref_id, events(START_TAKEN, ended())
+    )
+
+    assert len(notified) == 1
+
+
+async def test_a_run_that_lost_too_many_workers_is_told_of(
+    world: SampleRunWorld,
+    run_ref_id: EntityId,
+    notified: list[tuple[str, RunStatus, EntityId]],
+) -> None:
+    """And not of the first one, as it goes on by itself."""
+    await world.record_run().lose_worker(sample_ctx(), run_ref_id)
+    assert notified == []
+
+    await new_worker(world, run_ref_id)
+    await world.record_run().lose_worker(sample_ctx(), run_ref_id)
+    assert notified == [("be kind", RunStatus.FAILED, EntityId("7"))]
+
+
+async def test_what_was_done_stays_if_nobody_can_be_told(
+    world: SampleRunWorld,
+    run_ref_id: EntityId,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """They see it once they look."""
+    monkeypatch.setattr(
+        ReviewBookUseCase, "notify", AsyncMock(side_effect=OSError("No way out"))
+    )
+
+    run = await world.record_run().record(
+        sample_ctx(), run_ref_id, events(START_TAKEN, ended())
+    )
+
+    assert run.status == RunStatus.IDLE
+    assert f"Could not tell anybody about run {run_ref_id}" in caplog.text

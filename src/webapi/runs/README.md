@@ -15,6 +15,9 @@ not work, and everything else does.
   to is killed. How fast all of this goes is `RunKeeperPace`.
 - When it starts, and then every minute, it stops workers that no run has any more, such as of an app that
   was deleted.
+- When an agent is done, asks something or cannot go on, whoever said something last is sent a notification,
+  unless they have the quick edit in front of them. With `NOTIFICATIONS=push` it needs the keys for that, which are
+  those of [the server](../srv/README.md).
 - `Config.project` has its settings. The database, the Redis, and the folders of the sources and of the runs
   have to be those of the same server.
 - `octopon/webapi_runs/config.py` has how it is set up, and `main.py` next to it starts it.

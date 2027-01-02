@@ -53,6 +53,14 @@ if [[ "$AGENT" == "claude" ]]; then
   fi
 fi
 
+# The server says itself what it is missing, and people see that it does not start. This they may not.
+if [[ "$NOTIFICATIONS" == "push" && -z "${WEB_PUSH_PRIVATE_KEY:-}${APPLE_PUSH_PRIVATE_KEY:-}${FIREBASE_SERVICE_ACCOUNT:-}" ]] &&
+  ! grep --quiet --no-messages --extended-regexp \
+    "^(WEB_PUSH_PRIVATE_KEY|APPLE_PUSH_PRIVATE_KEY|FIREBASE_SERVICE_ACCOUNT)=." src/webapi/runs/Config.project.secret; then
+  log error "What looks after runs sends notifications too: put the keys for them in src/webapi/runs/Config.project.secret, as in src/webapi/srv"
+  exit 1
+fi
+
 instance="$(instance_name "${usage_instance:-}")"
 wake_pm2
 require_stopped "$instance"

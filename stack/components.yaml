@@ -4,7 +4,7 @@
 
 components:
   framework:
-    status: changing
+    status: built
     change: "0010"
     type: library
     path: src/alib/py/framework
@@ -23,7 +23,7 @@ components:
         how: has the model of an agent, which only the container of a run talks to
 
   core:
-    status: changing
+    status: built
     change: "0010"
     type: library
     path: src/core
@@ -58,7 +58,7 @@ components:
         how: sends notifications through them, where that is on
 
   webapi:
-    status: changing
+    status: built
     change: "0010"
     type: server
     path: src/webapi/srv
@@ -110,7 +110,7 @@ components:
         how: runs its use case
 
   webapi-gc:
-    status: changing
+    status: built
     change: "0010"
     type: job
     path: src/webapi/gc-do-all
@@ -136,13 +136,14 @@ components:
         how: runs its use case
 
   webapi-runs:
-    status: changing
+    status: built
     change: "0010"
     type: server
     path: src/webapi/runs
     description: >-
       Looks after the runs of agents, and is always on. It starts workers, records what they say, takes over
-      their commits, and replaces those that went silent. It takes no requests from outside.
+      their commits, and replaces those that went silent. It tells people when it is their turn. It takes
+      no requests from outside.
     tech:
       language: python
     connections:
@@ -154,7 +155,7 @@ components:
         how: hears from workers through it
 
   agent-worker:
-    status: changing
+    status: built
     change: "0010"
     type: container
     path: src/agent-worker
@@ -184,7 +185,7 @@ components:
         how: http, with code generated from its OpenAPI description
 
   webui:
-    status: changing
+    status: built
     change: "0010"
     type: web-app
     path: src/webui

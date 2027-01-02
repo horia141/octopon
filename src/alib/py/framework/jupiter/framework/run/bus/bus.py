@@ -76,6 +76,25 @@ class RunBus(abc.ABC):
         """Throw away what happened up to an event, which somebody has saved."""
 
     @abc.abstractmethod
+    async def note_follower(
+        self, run_ref_id: EntityId, user_ref_id: EntityId, name: str, seconds: float
+    ) -> None:
+        """Say that a user follows a run, for so long unless this is said again.
+
+        They can do so several times at once, each of which has a name.
+        """
+
+    @abc.abstractmethod
+    async def forget_follower(
+        self, run_ref_id: EntityId, user_ref_id: EntityId, name: str
+    ) -> None:
+        """Say that a user does not follow a run any more, at least not there."""
+
+    @abc.abstractmethod
+    async def find_followers(self, run_ref_id: EntityId) -> set[EntityId]:
+        """The users who follow a run at the moment."""
+
+    @abc.abstractmethod
     async def let_in(self, run_ref_id: EntityId) -> RunBusAccess:
         """Let the next worker of a run in, and the one before it out.
 
@@ -89,7 +108,7 @@ class RunBus(abc.ABC):
 
     @abc.abstractmethod
     async def remove(self, run_ref_id: EntityId) -> None:
-        """Throw away all there is of a run. Its worker is not let in any more."""
+        """Throw away all that was said in a run. Its worker is not let in any more."""
 
     def _to_text(self, message: CompositeValue) -> str:
         """A message, in the form that is carried."""

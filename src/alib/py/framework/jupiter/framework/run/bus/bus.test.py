@@ -168,3 +168,35 @@ async def test_nothing_is_left_of_one_that_is_removed(bus: RunBus) -> None:
 
     assert await bus.told_worker(RUN, None, AT_ONCE) == []
     assert await published(bus) == []
+
+
+async def test_it_knows_who_follows_a_run(bus: RunBus) -> None:
+    """Each user once, for as long as they do so somewhere."""
+    ada, grace = EntityId("7"), EntityId("8")
+    assert await bus.find_followers(RUN) == set()
+
+    await bus.note_follower(RUN, ada, "a", A_WHILE)
+    await bus.note_follower(RUN, ada, "b", A_WHILE)
+    await bus.note_follower(RUN, grace, "c", A_WHILE)
+    await bus.note_follower(EntityId("2"), EntityId("9"), "d", A_WHILE)
+    assert await bus.find_followers(RUN) == {ada, grace}
+
+    await bus.forget_follower(RUN, ada, "a")
+    await bus.forget_follower(RUN, grace, "c")
+    await bus.forget_follower(RUN, grace, "c")
+    assert await bus.find_followers(RUN) == {ada}
+
+    # They still do once the worker is gone.
+    await bus.remove(RUN)
+    assert await bus.find_followers(RUN) == {ada}
+
+
+async def test_who_does_not_say_so_again_does_not_follow_any_more(bus: RunBus) -> None:
+    """As when the server that they followed it from is gone."""
+    ada, grace = EntityId("7"), EntityId("8")
+    await bus.note_follower(RUN, ada, "a", AT_ONCE)
+    await bus.note_follower(RUN, grace, "b", AT_ONCE)
+    await bus.note_follower(RUN, grace, "b", A_WHILE)
+    await asyncio.sleep(AT_ONCE * 2)
+
+    assert await bus.find_followers(RUN) == {grace}

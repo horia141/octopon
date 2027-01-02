@@ -34,6 +34,8 @@ from jupiter.framework.testing.sample_run_world import (
 )
 from jupiter.framework.testing.sample_world import AnySampleWorld
 
+ADA = EntityId("7")
+
 
 @pytest.fixture(params=BUS_KINDS)
 async def world(
@@ -97,7 +99,7 @@ async def news_of(
 ) -> list[RunNews]:
     """All that there is to say of a run for a while."""
     service = follower(world, lasts_seconds)
-    return [news async for news in service.follow(run_ref_id, after)]
+    return [news async for news in service.follow(run_ref_id, after, ADA)]
 
 
 @asynccontextmanager
@@ -108,7 +110,7 @@ async def following(
     heard: list[RunNews] = []
 
     async def follow() -> None:
-        async for news in follower(world, 60).follow(run_ref_id, None):
+        async for news in follower(world, 60).follow(run_ref_id, None, ADA):
             heard.append(news)
 
     task = asyncio.create_task(follow())
@@ -295,3 +297,46 @@ async def test_all_of_a_long_output_is_there_to_look_at(
         assert isinstance(event.what, AgentToolUse)
         assert (len(event.what.output or ""), event.what.cut_off) == (10_000, True)
     assert await service.load_output(run_ref_id, what[0].event_id) == output
+
+
+async def test_others_can_tell_who_follows(
+    world: SampleRunWorld, run_ref_id: EntityId
+) -> None:
+    """Until they leave, and not if they only had a look."""
+    await news_of(world, run_ref_id)
+    assert await world.bus.find_followers(run_ref_id) == set()
+
+    async with following(world, run_ref_id):
+        async with asyncio.timeout(10):
+            while await world.bus.find_followers(run_ref_id) != {ADA}:
+                await asyncio.sleep(0.001)
+        async with following(world, run_ref_id):
+            pass
+        # They still do in the other place.
+        assert await world.bus.find_followers(run_ref_id) == {ADA}
+
+    assert await world.bus.find_followers(run_ref_id) == set()
+
+
+async def test_who_is_out_of_time_still_counts_as_following(
+    world: SampleRunWorld, run_ref_id: EntityId
+) -> None:
+    """They are about to ask again."""
+    await news_of(world, run_ref_id, lasts_seconds=0.05)
+
+    assert await world.bus.find_followers(run_ref_id) == {ADA}
+
+
+async def test_following_goes_on_if_nobody_can_be_told_of_it(
+    world: SampleRunWorld, run_ref_id: EntityId, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Somebody may be sent a notification of what they see."""
+
+    async def fail(*_: object) -> None:
+        raise RunBusError("It is not there")
+
+    monkeypatch.setattr(world.bus, "note_follower", fail)
+    monkeypatch.setattr(world.bus, "forget_follower", fail)
+    async with following(world, run_ref_id) as heard:
+        await publish(world, run_ref_id, said(1, 1))
+        await until_heard(heard, AgentSaid("1"))

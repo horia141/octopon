@@ -9,6 +9,7 @@ from jupiter.framework.context import DomainContext
 from jupiter.framework.errors import InputValidationError
 from jupiter.framework.run.agent.options import AgentOptions
 from jupiter.framework.run.agent.outcome import AgentOutcome
+from jupiter.framework.run.status import RunStatus
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from jupiter.framework.use_case import mutation_use_case
 from jupiter.framework.use_case_io import use_case_args
@@ -19,6 +20,9 @@ from octopon.core.builder.sub.quick_edit.result import QuickEditResult
 from octopon.core.builder.sub.quick_edit.root import QuickEdit
 from octopon.core.builder.sub.quick_edit.service.find_open import (
     FindOpenQuickEditService,
+)
+from octopon.core.builder.sub.quick_edit.service.notify import (
+    NotifyOfQuickEditService,
 )
 from octopon.core.builder.sub.quick_edit.stage import QuickEditStage
 from octopon.core.builder.sub.quick_edit.text import QuickEditText
@@ -171,3 +175,16 @@ class StartQuickEditUseCase(
             app.source_key, quick_edit.branch, result.work
         )
         await uow.get_for(QuickEdit).save(quick_edit.take_over(ctx, has_changes))
+
+    @staticmethod
+    async def notify(
+        ports: OctoponPorts,
+        ctx: DomainContext,
+        brief: QuickEditBrief,
+        status: RunStatus,
+        user_ref_id: EntityId,
+    ) -> None:
+        """Send a notification to whoever said something last."""
+        await NotifyOfQuickEditService(ports).do_it(
+            ctx, brief.quick_edit_ref_id, status, user_ref_id
+        )

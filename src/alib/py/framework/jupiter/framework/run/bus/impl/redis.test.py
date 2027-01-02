@@ -116,6 +116,9 @@ async def test_a_worker_gets_at_nothing_else() -> None:
                 worker.published(other, None, 0.01),
                 worker.last_published(other),
                 worker.publish(other, [EVENT]),
+                worker.find_followers(RUN),
+                worker.note_follower(RUN, EntityId("7"), "a", 1),
+                worker.forget_follower(RUN, EntityId("7"), "a"),
                 worker.let_in(RUN),
                 worker.remove(RUN),
             ):
