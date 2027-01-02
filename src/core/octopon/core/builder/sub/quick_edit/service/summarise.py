@@ -4,8 +4,10 @@ from collections.abc import Iterable, Sequence
 
 from jupiter.framework.base.entity_id import EntityId
 from jupiter.framework.run.run import Run
+from jupiter.framework.run.status import RunStatus
 from jupiter.framework.storage.repository import DomainUnitOfWork
 from octopon.core.builder.sub.quick_edit.root import QuickEdit
+from octopon.core.builder.sub.quick_edit.stage import QuickEditStage
 from octopon.core.builder.sub.quick_edit.summary import QuickEditSummary
 from octopon.core.users.public import User, UserName
 
@@ -23,6 +25,16 @@ class SummariseQuickEditsService:
                 filter_ref_ids=[it.run_ref_id for it in quick_edits]
             )
         }
+        quick_edits = [
+            # Somebody accepted or discarded it since it was loaded.
+            (
+                await uow.get_for(QuickEdit).load_by_id(it.ref_id)
+                if it.stage == QuickEditStage.OPEN
+                and runs[it.run_ref_id].status == RunStatus.ENDED
+                else it
+            )
+            for it in quick_edits
+        ]
         names = await self.find_names(
             uow, {it.started_by_user_ref_id for it in quick_edits}
         )
