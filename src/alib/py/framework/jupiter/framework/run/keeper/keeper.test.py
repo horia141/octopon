@@ -23,9 +23,11 @@ from jupiter.framework.run.keeper.pace import RunKeeperPace
 from jupiter.framework.run.message.event import RunEvent
 from jupiter.framework.run.message.event_id import RunEventId
 from jupiter.framework.run.message.turn_ended import RunTurnEnded
+from jupiter.framework.run.message.worker_sign import RunWorkerSign
 from jupiter.framework.run.run import Run
 from jupiter.framework.run.service.follow import FollowRunService
 from jupiter.framework.run.status import RunStatus
+from jupiter.framework.testing.fixed_time_provider import DEFAULT_TEST_TIME
 from jupiter.framework.testing.sample_context import (
     SampleComponentProperties,
     sample_ctx,
@@ -308,15 +310,40 @@ async def test_a_run_whose_workers_are_gone_all_the_time_fails(
 
 
 async def test_what_a_worker_said_last_counts_also_if_it_is_gone(
-    world: SampleRunWorld, host: SampleRunHost
+    world: SampleRunWorld, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """It said goodbye just before."""
-    pace = replace(QUICK, until_saved=0.2, between_checks=0)
-    async with keeping(world, host, pace=pace):
-        run_ref_id = await world.start_review()
-        run = await until_it_is(world, run_ref_id, RunStatus.IDLE, has_worker=False)
+    """It says goodbye just before it is not there any more."""
 
-    assert (run.epoch, run.lost_worker_count) == (1, 0)
+    class HostOfOneThatLeaves(SampleRunHost):
+        """A place where a worker is gone at once, and says so only when it is looked for."""
+
+        async def is_there(self, run_ref_id: EntityId, epoch: int) -> bool:
+            """Whether it is there, which it is not."""
+            leaves = RunEvent(
+                RunEventId(epoch, 1),
+                DEFAULT_TEST_TIME,
+                RunWorkerSign(leaving=True),
+            )
+            await self._bus.publish(run_ref_id, [leaves])
+            return await super().is_there(run_ref_id, epoch)
+
+    # The last thing that is done for a worker that left.
+    is_over = asyncio.Event()
+    remove = world.bus.remove
+
+    async def remove_and_say_so(run_ref_id: EntityId) -> None:
+        await remove(run_ref_id)
+        is_over.set()
+
+    monkeypatch.setattr(world.bus, "remove", remove_and_say_so)
+    host = HostOfOneThatLeaves(world.bus, tmp_path)
+    host.loses_workers = True
+    async with keeping(world, host):
+        run_ref_id = await world.start_review()
+        await is_over.wait()
+
+    run = await world.load_run(run_ref_id)
+    assert (run.has_worker, run.lost_worker_count) == (False, 0)
 
 
 class HostOfThisProgram(SampleRunHost):
