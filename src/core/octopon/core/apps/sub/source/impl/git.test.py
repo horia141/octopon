@@ -19,6 +19,7 @@ from octopon.core.apps.sub.source.change_id import SourceChangeId
 from octopon.core.apps.sub.source.checkout import SourceCheckout
 from octopon.core.apps.sub.source.content import SourceContent
 from octopon.core.apps.sub.source.file_change import SourceFileChange
+from octopon.core.apps.sub.source.file_diff import SourceFileDiff
 from octopon.core.apps.sub.source.impl.git import GitAppSource
 from octopon.core.apps.sub.source.key import AppSourceKey
 from octopon.core.apps.sub.source.new_file import NewSourceFile
@@ -587,6 +588,26 @@ async def test_work_goes_on_from_what_is_there(
         "b.txt",
         "c.txt",
     ]
+
+
+async def test_a_branch_can_go_while_it_is_compared(
+    source: GitAppSource, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As when somebody discards what another one looks at."""
+    await _create(source, a_txt="a")
+    await source.take_over(
+        _KEY, _BRANCH, await _work(source, tmp_path / "1", b_txt="b")
+    )
+    diff = source._diff
+
+    async def too_late(key: AppSourceKey, *what: str) -> list[SourceFileDiff]:
+        await source.remove_branch(key, _BRANCH)
+        return await diff(key, *what)
+
+    monkeypatch.setattr(source, "_diff", too_late)
+
+    assert [str(it.path) for it in await source.compare(_KEY, _BRANCH)] == ["b.txt"]
+    assert await source.compare(_KEY, _BRANCH) == []
 
 
 async def test_work_that_changes_nothing_says_so(
