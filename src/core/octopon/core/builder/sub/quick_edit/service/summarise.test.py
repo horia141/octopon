@@ -4,6 +4,7 @@ from octopon.core.archival_reason import OctoponArchivalReason
 from octopon.core.builder.sub.quick_edit.service.summarise import (
     SummariseQuickEditsService,
 )
+from octopon.core.builder.sub.quick_edit.status import QuickEditStatus
 from octopon.core.testing.app_to_edit import AppToEdit
 from octopon.core.testing.world import World
 from octopon.core.users.public import User
@@ -36,3 +37,17 @@ async def test_there_can_be_none(world: World) -> None:
     """Then there is nothing to see."""
     async with world.uow() as uow:
         assert await SummariseQuickEditsService().do_it(uow, []) == []
+
+
+async def test_one_can_be_over_since_it_was_loaded(world: World) -> None:
+    """As when somebody discards what another one is about to see."""
+    edit = await AppToEdit.make(world)
+    ref_id = await edit.start()
+    await edit.work(ref_id)
+    while_open = await edit.entity(ref_id)
+    await edit.discard(ref_id)
+
+    async with world.uow() as uow:
+        [summary] = await SummariseQuickEditsService().do_it(uow, [while_open])
+
+    assert summary.status == QuickEditStatus.DISCARDED
